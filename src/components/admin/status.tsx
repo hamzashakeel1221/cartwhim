@@ -20,6 +20,7 @@ const pushMeta: Record<HhcPush, { label: string; cls: string }> = {
   sent: { label: "On HHC", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
   failed: { label: "Needs attention", cls: "bg-red-50 text-red-700 ring-red-200" },
   skipped: { label: "Not on HHC", cls: "bg-stone-100 text-stone-600 ring-stone-200" },
+  held: { label: "Waiting for advance", cls: "bg-violet-50 text-violet-800 ring-violet-200" },
 };
 
 export function HhcBadge({ push, orderId }: { push: HhcPush; orderId?: number }) {

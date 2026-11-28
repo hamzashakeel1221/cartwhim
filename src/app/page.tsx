@@ -78,7 +78,7 @@ export default async function Home() {
           {cats.map((c) => (
             <Link key={c.slug} href={`/category/${c.slug}`} className="group w-[38%] shrink-0 sm:w-auto">
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-                {photo(c.items[0]) && <Image src={photo(c.items[0])!} alt="" fill sizes="(max-width: 640px) 40vw, 16vw" className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]" />}
+                {photo(c.items[0]) && <Image src={photo(c.items[0])!} alt={c.items[0].name} fill sizes="(max-width: 640px) 40vw, 16vw" className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]" />}
               </div>
               <p className="mt-2 text-sm font-semibold leading-tight">{c.name}</p>
               <p className="text-xs text-stone-500">{c.items.length} product{c.items.length === 1 ? "" : "s"}</p>
@@ -222,7 +222,7 @@ function Collection({ href, title, price, items, tone }: { href: string; title: 
       <div className="absolute -right-6 top-1/2 flex -translate-y-1/2 gap-2 sm:right-6 sm:gap-3">
         {shots.map((p, i) => photo(p) && (
           <div key={p.slug} className={`relative w-[5.5rem] overflow-hidden rounded-2xl bg-white shadow-float sm:w-36 ${i ? "translate-y-6 rotate-3" : "-rotate-3"} transition duration-500 group-hover:rotate-0`}>
-            <div className="relative aspect-square"><Image src={photo(p)!} alt="" fill sizes="150px" className="photo-enhance object-cover" /></div>
+            <div className="relative aspect-square"><Image src={photo(p)!} alt={p.name} fill sizes="150px" className="photo-enhance object-cover" /></div>
           </div>
         ))}
       </div>
