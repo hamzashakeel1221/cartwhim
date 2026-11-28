@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
 import { getHhcProducts, hhcCostAndStock, HhcError, parseHhcSku } from "@/lib/hhc";
+import { profitFor } from "@/lib/pricing";
 import { listSupplierProducts, updateCostAndStock } from "@/lib/product-store";
 
 // Refresh cost and stock of every product imported from HHC. Prices you set are never changed;
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
       const { cost, stock, available } = hhcCostAndStock(p, l.ref!.variationId);
       updates.push({ slug: l.slug, cost, stock: available ? stock : 0 });
       if (!available) unavailable.push(l.slug);
-      if (l.price - cost < 500) lossMaking.push(l.slug); // margin fell under Rs. 500
+      if (l.price - cost < profitFor(cost)) lossMaking.push(l.slug); // profit fell under your policy (lib/pricing.ts)
     }
     await updateCostAndStock(updates);
     return NextResponse.json({ checked: linked.length, unavailable, lossMaking });
