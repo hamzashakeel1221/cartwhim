@@ -33,7 +33,8 @@ export function Footer() {
         <div>
           <h3 className="text-sm font-semibold text-white">Contact</h3>
           <ul className="mt-4 space-y-2 text-sm">
-            <li><a href={`https://wa.me/${store.whatsappNumber}`} className="hover:text-white">WhatsApp: {store.supportPhone}</a></li>
+            <li><a href={`https://wa.me/${store.whatsappNumber}`} className="hover:text-white">WhatsApp: {store.whatsappDisplay}</a></li>
+            <li><a href={`tel:+92${store.supportPhone.replace(/\D/g, "").slice(1)}`} className="hover:text-white">Call: {store.supportPhone}</a></li>
             <li><a href={`mailto:${store.supportEmail}`} className="hover:text-white">{store.supportEmail}</a></li>
             <li className="text-white/60">Mon to Sat, 10am to 7pm</li>
           </ul>

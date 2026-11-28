@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, RefreshCw, Send } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { SalesChart } from "@/components/admin/sales-chart";
 import { HhcBadge, StatusBadge, statusMeta } from "@/components/admin/status";
@@ -9,8 +9,8 @@ import {
 } from "@/lib/analytics";
 import { formatPKR } from "@/lib/format";
 import { ADVANCE_ACCOUNTS_KEY, advanceAccounts } from "@/lib/advance";
-import { AUTO_SEND_KEY, autoRefresh, autoSendEnabled, lastStatusSync, syncHhcStatuses, pushPendingOrders } from "@/lib/hhc-orders";
-import { orderStatuses, ordersSince, setSetting } from "@/lib/orders";
+import { AUTO_SEND_KEY, autoRefresh, autoSendEnabled, lastStatusSync, syncHhcStatuses, pushOrderToHhc, pushPendingOrders } from "@/lib/hhc-orders";
+import { orderStatuses, ordersSince, setOrderStatus, setSetting } from "@/lib/orders";
 
 export const metadata = { title: "Dashboard (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -35,6 +35,27 @@ async function saveAdvanceAccounts(form: FormData) {
 async function toggleAutoSend(form: FormData) {
   "use server";
   await setSetting(AUTO_SEND_KEY, form.get("on") === "1" ? "on" : "off");
+  revalidatePath("/admin");
+}
+
+async function sendOne(form: FormData) {
+  "use server";
+  await pushOrderToHhc(String(form.get("id") ?? ""), { manual: true });
+  revalidatePath("/admin");
+}
+
+async function sendAll() {
+  "use server";
+  const all = await ordersSince(null, 500);
+  for (const o of all) {
+    if (o.hhc && !o.hhc.orderId && o.hhc.push === "pending" && o.status !== "cancelled") await pushOrderToHhc(o.id, { manual: true });
+  }
+  revalidatePath("/admin");
+}
+
+async function cancelOrder(form: FormData) {
+  "use server";
+  await setOrderStatus(String(form.get("id") ?? ""), "cancelled");
   revalidatePath("/admin");
 }
 
@@ -64,6 +85,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const products = topProducts(inRange).slice(0, 8);
   const cities = topCities(inRange).slice(0, 8);
   const recent = all.slice(0, 8);
+  // Orders that still need to go to HHC (auto-send off, or an earlier send failed). Advance orders wait on their own page.
+  const waiting = all.filter((o) => o.hhc && !o.hhc.orderId && (o.hhc.push === "pending" || o.hhc.push === "failed") && o.status !== "cancelled" && (!autoSend || o.hhc.push === "failed")).slice(0, 30);
+  const readyCount = waiting.filter((o) => o.hhc?.push === "pending").length;
 
   return (
     <div className="container-x pb-16 pt-10">
@@ -93,6 +117,68 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </form>
         </div>
       </div>
+
+      {/* Auto-send switch + orders waiting for confirmation */}
+      <section className={`mt-6 rounded-3xl p-5 ring-1 ${autoSend ? "bg-white ring-stone-200/70" : "bg-amber-50/60 ring-amber-200"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-bold">Send orders to HHC automatically</h2>
+            <p className="mt-1 text-sm text-stone-600">
+              {autoSend
+                ? "On: every new order goes to HHC the moment the customer checks out."
+                : "Off: new orders wait below. Call the customer, then press Send to HHC."}
+            </p>
+          </div>
+          <form action={toggleAutoSend}>
+            <input type="hidden" name="on" value={autoSend ? "0" : "1"} />
+            <button
+              role="switch"
+              aria-checked={autoSend}
+              aria-label="Send orders to HHC automatically"
+              className={`relative inline-flex h-9 w-[4.5rem] shrink-0 items-center rounded-full transition-colors ${autoSend ? "bg-mint" : "bg-stone-300"}`}
+            >
+              <span className={`absolute text-[11px] font-bold text-white ${autoSend ? "left-2.5" : "right-2.5"}`}>{autoSend ? "ON" : "OFF"}</span>
+              <span className={`inline-block h-7 w-7 rounded-full bg-white shadow transition-transform ${autoSend ? "translate-x-[2.5rem]" : "translate-x-1"}`} />
+            </button>
+          </form>
+        </div>
+
+        {waiting.length > 0 && (
+          <div className="mt-4 border-t border-stone-200/70 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold">{waiting.length} order{waiting.length === 1 ? "" : "s"} waiting for you</h3>
+              {readyCount > 1 && (
+                <form action={sendAll}>
+                  <button className="btn btn-primary px-4 py-2 text-sm"><Send className="h-4 w-4" /> Send all {readyCount} to HHC</button>
+                </form>
+              )}
+            </div>
+            <ul className="mt-3 divide-y divide-stone-200/70">
+              {waiting.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 text-sm">
+                    <Link href={`/admin/orders/${o.id}`} className="font-semibold text-brand-600">{o.id}</Link>
+                    <span className="text-stone-500"> · {new Date(o.createdAt).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}</span>
+                    <p className="truncate">{o.customer.name} · <a href={`tel:${o.customer.phone}`} className="font-medium underline">{o.customer.phone}</a> · {o.customer.city}</p>
+                    <p className="truncate text-stone-500">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")} · <b className="text-ink">{formatPKR(o.total)}</b></p>
+                    {o.hhc?.push === "failed" && o.hhc.error && <p className="text-xs font-semibold text-red-700">{o.hhc.error}</p>}
+                  </div>
+                  <div className="flex gap-2">
+                    <form action={cancelOrder}>
+                      <input type="hidden" name="id" value={o.id} />
+                      <button className="btn btn-ghost px-3 py-2 text-sm">Cancel</button>
+                    </form>
+                    <form action={sendOne}>
+                      <input type="hidden" name="id" value={o.id} />
+                      <button className="btn btn-primary px-4 py-2 text-sm"><Send className="h-4 w-4" /> Send to HHC</button>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
 
       {refresh.error && (
         <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{refresh.error}</p>
@@ -197,25 +283,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
-        <div>
-          <h2 className="font-bold">Send orders to HHC automatically</h2>
-          <p className="mt-1 text-sm text-stone-500">
-            {autoSend
-              ? "On. Every new order is placed on HHC the moment the customer checks out, with the cheapest courier for their city."
-              : "Off. New orders wait here until you press Send on the order."}
-          </p>
-        </div>
-        <form action={toggleAutoSend}>
-          <input type="hidden" name="on" value={autoSend ? "0" : "1"} />
-          <button className={`btn px-5 py-2 text-sm ${autoSend ? "btn-ghost" : "btn-primary"}`}>{autoSend ? "Turn off" : "Turn on"}</button>
-        </form>
-      </section>
-
       <section className="mt-4 rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
         <h2 className="font-bold">Advance payment accounts</h2>
         <p className="mt-1 text-sm text-stone-500">
-          Customers who returned an order before pay up to 50% in advance (less when needed, so HHC still accepts the order). They see these details at checkout.
+          Customers who returned an order before pay the full amount in advance. They see these details at checkout.
         </p>
         <form action={saveAdvanceAccounts} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
           <textarea name="accounts" defaultValue={accounts} rows={3} maxLength={500} className="input flex-1 text-sm" placeholder={"JazzCash: 0300 1234567 (Your Name)\nEasypaisa: 0300 1234567 (Your Name)"} />
