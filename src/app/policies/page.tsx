@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { formatPKR } from "@/lib/format";
 import { store } from "@/lib/store-config";
 
-export const metadata: Metadata = { title: "Shipping, returns & payment" };
+export const metadata: Metadata = {
+  title: "Shipping, returns & payment",
+  description: `How CartWhim delivers across Pakistan, Cash on Delivery payment, delivery times and our ${store.returnDays} day return policy.`,
+  alternates: { canonical: "/policies" },
+};
 
 export default function Policies() {
   return (

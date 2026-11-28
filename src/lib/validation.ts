@@ -15,6 +15,8 @@ export const checkoutSchema = z.object({
   address: z.string().trim().min(10, "Please enter your full address with house and street").max(300),
   notes: z.string().trim().max(300).optional(),
   items: z.array(z.object({ slug: z.string(), qty: z.number().int().min(1).max(50) })).min(1, "Your cart is empty"),
+  // Transaction ID of the advance payment (only asked from customers who returned an order before).
+  advanceRef: z.string().trim().regex(/^[A-Za-z0-9-]{6,30}$/, "Enter the transaction ID from your JazzCash, Easypaisa or bank receipt").optional().or(z.literal("")),
 });
 
 export type CheckoutInput = z.input<typeof checkoutSchema>;

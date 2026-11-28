@@ -3,7 +3,11 @@ import { PackageSearch } from "lucide-react";
 import { findOrder, type OrderStatus } from "@/lib/orders";
 import { formatPKR } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Track your order" };
+export const metadata: Metadata = {
+  title: "Track your order",
+  description: "Track your CartWhim order with your order ID and mobile number. See when it is confirmed, dispatched and delivered.",
+  alternates: { canonical: "/track-order" },
+};
 export const dynamic = "force-dynamic";
 
 const steps: OrderStatus[] = ["placed", "confirmed", "dispatched", "delivered"];

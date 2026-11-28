@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { advanceAccounts, advanceFor, hasReturnedBefore } from "@/lib/advance";
 import { autoSendEnabled, pushOrderToHhc } from "@/lib/hhc-orders";
 import { getCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -7,6 +8,8 @@ import { findProduct } from "@/lib/product-store";
 import { newOrderId, saveOrder, type Order } from "@/lib/orders";
 import { shippingFor } from "@/lib/store-config";
 import { checkoutSchema } from "@/lib/validation";
+import { clientIp, hit, overLimit } from "@/lib/rate-limit";
+import { last10 } from "@/lib/db";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -15,6 +18,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please check the highlighted fields.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
   }
   const data = parsed.data;
+
+  // Stop bots from flooding orders (each one can be sent to HHC automatically).
+  const ipKey = "order:ip:" + clientIp(req);
+  const phoneKey = "order:phone:" + last10(data.phone);
+  const limited = await Promise.all([overLimit(ipKey, 10, 3600_000), overLimit(phoneKey, 5, 3600_000)]).catch(() => [false, false]);
+  if (limited.some(Boolean)) {
+    return NextResponse.json({ error: "Too many orders in a short time. Please wait a while or order on WhatsApp." }, { status: 429 });
+  }
 
   // Never trust prices from the browser: rebuild the order from the catalog.
   const items: Order["items"] = [];
@@ -27,6 +38,23 @@ export async function POST(req: Request) {
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   const shipping = shippingFor(subtotal);
 
+  const total = subtotal + shipping;
+
+  // Customers who returned an order before pay part of this one in advance.
+  let advance: Order["advance"];
+  if (await hasReturnedBefore(data.phone).catch(() => false)) {
+    const amount = advanceFor(items, total);
+    if (amount > 0) {
+      if (!data.advanceRef) {
+        return NextResponse.json(
+          { advanceRequired: true, amount, total, accounts: await advanceAccounts(), error: `Please pay ${amount} in advance to confirm this order.` },
+          { status: 402 },
+        );
+      }
+      advance = { amount, ref: data.advanceRef, status: "awaiting" };
+    }
+  }
+
   const order: Order = {
     id: newOrderId(),
     createdAt: new Date().toISOString(),
@@ -34,11 +62,13 @@ export async function POST(req: Request) {
     customer: { name: data.name, phone: data.phone, email: data.email || undefined, city: data.city, address: data.address, notes: data.notes || undefined },
     payment: "cod",
     customerId: customer?.id,
-    items, subtotal, shipping, total: subtotal + shipping,
+    items, subtotal, shipping, total,
+    advance,
   };
 
   try {
     await saveOrder(order);
+    await Promise.all([hit(ipKey), hit(phoneKey)]).catch(() => {});
   } catch (e) {
     console.error("Failed to save order", e);
     return NextResponse.json({ error: "We could not place your order right now. Please try again or order on WhatsApp." }, { status: 500 });
@@ -46,7 +76,7 @@ export async function POST(req: Request) {
 
   // Place the order on HHC in the background, so the customer doesn't wait for it. If this doesn't finish,
   // the admin dashboard sends it on its next visit.
-  if (order.items.some((i) => i.supplier === "hhc")) {
+  if (order.items.some((i) => i.supplier === "hhc") && !order.advance) {
     const send = autoSendEnabled()
       .then((on) => (on ? pushOrderToHhc(order.id) : null))
       .catch((e) => console.error("HHC auto-send failed", order.id, e));
@@ -62,5 +92,5 @@ export async function POST(req: Request) {
     await (await db()).prepare(`UPDATE customers SET city = ?, address = ? WHERE id = ?`).bind(data.city, data.address, customer.id).run().catch(() => {});
   }
 
-  return NextResponse.json({ id: order.id, total: order.total });
+  return NextResponse.json({ id: order.id, total: order.total, advance: order.advance?.amount ?? 0 });
 }

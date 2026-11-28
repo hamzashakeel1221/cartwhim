@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import {
   createSession, destroySession, findCustomerForLogin, getCustomer, hashPassword,
   recordFailedAttempt, tooManyAttempts, verifyPassword,
 } from "@/lib/auth";
 import { db, last10 } from "@/lib/db";
+import { clientIp, hit, overLimit } from "@/lib/rate-limit";
 import { loginSchema, profileSchema, registerSchema } from "@/lib/validation";
 
 export type FormState = { error?: string; fields?: Record<string, string[] | undefined>; ok?: string; values?: Record<string, string> } | undefined;
@@ -17,7 +19,7 @@ const keep = (form: FormData) => Object.fromEntries([...form.entries()].filter((
 // Only allow redirects back into this site.
 const safeNext = (v: FormDataEntryValue | null) => {
   const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/account";
+  return s.startsWith("/") && !s.startsWith("//") && !s.includes("\\") ? s : "/account";
 };
 
 export async function register(_: FormState, form: FormData): Promise<FormState> {
@@ -25,6 +27,8 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   if (!parsed.success) return { error: "Please check the highlighted fields.", fields: parsed.error.flatten().fieldErrors, values: keep(form) };
   const { name, email, phone, password } = parsed.data;
   const d = await db();
+  const ipKey = "register:ip:" + clientIp(await headers());
+  if (await overLimit(ipKey, 5, 3600_000)) return { error: "Too many sign-ups from this network. Please try again in an hour.", values: keep(form) };
 
   const exists = await d.prepare(`SELECT 1 FROM customers WHERE email = ? OR phone_last10 = ?`).bind(email, last10(phone)).first();
   if (exists) return { error: "An account with this email or mobile number already exists. Try logging in.", values: keep(form) };
@@ -34,9 +38,10 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
     .prepare(`INSERT INTO customers (id, name, email, phone, phone_last10, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(id, name, email, phone, last10(phone), await hashPassword(password), new Date().toISOString())
     .run();
+  await hit(ipKey).catch(() => {});
 
-  // Link earlier guest orders placed with the same mobile number.
-  await d.prepare(`UPDATE orders SET customer_id = ? WHERE customer_id IS NULL AND phone_last10 = ?`).bind(id, last10(phone)).run();
+  // Guest orders are NOT linked by phone number: anyone can type any number at sign-up, and that would show them
+  // a stranger's name and address. Guests track old orders with order ID + phone on /track.
 
   await createSession(id);
   redirect(safeNext(form.get("next")));
@@ -47,12 +52,13 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (!parsed.success) return { error: "Please check the highlighted fields.", fields: parsed.error.flatten().fieldErrors, values: keep(form) };
   const { login: who, password } = parsed.data;
   const key = who.toLowerCase();
+  const ipKey = "login:ip:" + clientIp(await headers());
 
-  if (await tooManyAttempts(key)) return { error: "Too many attempts. Please wait 15 minutes and try again.", values: keep(form) };
+  if ((await tooManyAttempts(key)) || (await overLimit(ipKey, 30, 15 * 60_000))) return { error: "Too many attempts. Please wait 15 minutes and try again.", values: keep(form) };
 
   const customer = await findCustomerForLogin(who);
   if (!customer || !(await verifyPassword(password, customer.password_hash))) {
-    await recordFailedAttempt(key);
+    await Promise.all([recordFailedAttempt(key), hit(ipKey)]);
     return { error: "Wrong email/mobile or password.", values: keep(form) };
   }
   await createSession(customer.id);

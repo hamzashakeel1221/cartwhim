@@ -20,6 +20,8 @@ export default function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [me, setMe] = useState<Me | undefined>(undefined);
+  // Set when the server asks this customer (who returned an order before) to pay part of the order in advance.
+  const [advance, setAdvance] = useState<{ amount: number; total: number; accounts: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/me").then((r) => r.json() as Promise<{ customer: Me }>).then((d) => setMe(d.customer)).catch(() => setMe(null));
@@ -46,7 +48,14 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...f, items: lines.map((l) => ({ slug: l.slug, qty: l.qty })) }),
       });
-      const data = (await res.json()) as { id?: string; total?: number; error?: string; fields?: Errors };
+      const data = (await res.json()) as { id?: string; total?: number; advance?: number; error?: string; fields?: Errors; advanceRequired?: boolean; amount?: number; accounts?: string };
+      if (res.status === 402 && data.advanceRequired) {
+        setAdvance({ amount: data.amount ?? 0, total: data.total ?? total, accounts: data.accounts ?? "" });
+        setErrors({});
+        setSubmitting(false);
+        setTimeout(() => document.getElementById("advance")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+        return;
+      }
       if (!res.ok) {
         setErrors(data.fields ?? {});
         setFormError(data.error ?? "Something went wrong.");
@@ -54,7 +63,7 @@ export default function CheckoutPage() {
         return;
       }
       clear();
-      router.push(`/order-success?id=${data.id}&total=${data.total}`);
+      router.push(`/order-success?id=${data.id}&total=${data.total}${data.advance ? `&advance=${data.advance}` : ""}`);
     } catch {
       setFormError("Network error. Please check your connection and try again.");
       setSubmitting(false);
@@ -129,6 +138,27 @@ export default function CheckoutPage() {
               </div>
             </div>
           </section>
+          {advance && (
+            <section id="advance" className="rounded-3xl bg-violet-50 p-6 ring-1 ring-violet-200">
+              <h2 className="text-lg font-bold text-violet-950">Advance payment needed</h2>
+              <p className="mt-2 text-sm leading-relaxed text-violet-900">
+                An earlier order on this number was returned, so we ask for <b className="price">{formatPKR(advance.amount)}</b> in advance.
+                You pay the remaining <b className="price">{formatPKR(advance.total - advance.amount)}</b> in cash on delivery.
+              </p>
+              <div className="mt-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-violet-200">
+                <p className="font-semibold">Send the advance to</p>
+                {advance.accounts
+                  ? <p className="mt-1 whitespace-pre-line text-stone-700">{advance.accounts}</p>
+                  : <p className="mt-1 text-stone-700">Message us on WhatsApp and we will share the JazzCash / Easypaisa number.</p>}
+              </div>
+              <label className="mt-4 block">
+                <span className="text-sm font-medium">Transaction ID</span>
+                <input name="advanceRef" className="input mt-1.5" placeholder="e.g. 0123456789" autoComplete="off" />
+                {err("advanceRef")}
+              </label>
+              <p className="mt-2 text-xs text-violet-900/80">After paying, enter the transaction ID from your receipt and place the order again.</p>
+            </section>
+          )}
         </div>
 
         <aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-line lg:sticky lg:top-40">

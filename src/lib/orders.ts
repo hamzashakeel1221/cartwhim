@@ -6,7 +6,10 @@ import { db, last10 } from "./db";
 export type OrderStatus = "placed" | "confirmed" | "dispatched" | "delivered" | "returned" | "cancelled";
 export const orderStatuses: OrderStatus[] = ["placed", "confirmed", "dispatched", "delivered", "returned", "cancelled"];
 
-export type HhcPush = "pending" | "sending" | "sent" | "failed" | "skipped";
+// held: waiting for the customer's advance payment to be confirmed before it goes to HHC.
+export type HhcPush = "pending" | "sending" | "sent" | "failed" | "skipped" | "held";
+export type AdvanceStatus = "awaiting" | "paid" | "rejected";
+export type Advance = { amount: number; ref?: string; status: AdvanceStatus };
 
 export type OrderItem = { slug: string; name: string; price: number; qty: number; supplier: string; supplierSku?: string; cost?: number };
 
@@ -34,6 +37,7 @@ export type Order = {
   shipping: number;
   total: number;
   hhc?: HhcInfo;
+  advance?: Advance;
   updatedAt?: string;
 };
 
@@ -43,6 +47,7 @@ type OrderRow = {
   customer_id: string | null; updated_at?: string | null;
   hhc_push?: HhcPush; hhc_order_id?: number | null; hhc_error?: string | null; hhc_status?: string | null; hhc_tracking?: string | null;
   hhc_courier?: string | null; hhc_cost?: number | null; hhc_profit?: number | null; hhc_attempts?: number;
+  advance_amount?: number | null; advance_ref?: string | null; advance_status?: AdvanceStatus | null;
 };
 type ItemRow = { order_id: string; slug: string; name: string; price: number; qty: number; supplier: string; supplier_sku: string | null; cost?: number | null };
 
@@ -70,18 +75,23 @@ function toOrder(row: OrderRow, items: ItemRow[]): Order {
           courier: u(row.hhc_courier), cost: u(row.hhc_cost), profit: u(row.hhc_profit), attempts: row.hhc_attempts ?? 0,
         }
       : undefined,
+    advance: row.advance_amount && row.advance_status
+      ? { amount: row.advance_amount, ref: u(row.advance_ref), status: row.advance_status }
+      : undefined,
   };
 }
 
 export async function saveOrder(order: Order) {
   const d = await db();
   const c = order.customer;
-  const push: HhcPush = order.items.some((i) => i.supplier === "hhc") ? "pending" : "skipped";
+  const hasHhc = order.items.some((i) => i.supplier === "hhc");
+  const push: HhcPush = !hasHhc ? "skipped" : order.advance?.status === "awaiting" ? "held" : "pending";
+  const adv = order.advance;
   await d.batch([
     d.prepare(
-      `INSERT INTO orders (id, created_at, updated_at, status, customer_name, phone, phone_last10, email, city, address, notes, payment, subtotal, shipping, total, customer_id, hhc_push)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(order.id, order.createdAt, order.createdAt, order.status, c.name, c.phone, last10(c.phone), c.email ?? null, c.city, c.address, c.notes ?? null, order.payment, order.subtotal, order.shipping, order.total, order.customerId ?? null, push),
+      `INSERT INTO orders (id, created_at, updated_at, status, customer_name, phone, phone_last10, email, city, address, notes, payment, subtotal, shipping, total, customer_id, hhc_push, advance_amount, advance_ref, advance_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(order.id, order.createdAt, order.createdAt, order.status, c.name, c.phone, last10(c.phone), c.email ?? null, c.city, c.address, c.notes ?? null, order.payment, order.subtotal, order.shipping, order.total, order.customerId ?? null, push, adv?.amount ?? 0, adv?.ref ?? null, adv?.status ?? null),
     ...order.items.map((i) =>
       d.prepare(`INSERT INTO order_items (order_id, slug, name, price, qty, supplier, supplier_sku, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
         .bind(order.id, i.slug, i.name, i.price, i.qty, i.supplier, i.supplierSku ?? null, i.cost ?? null),
@@ -179,3 +189,17 @@ export async function setSetting(key: string, value: string) {
     .bind(key, value, new Date().toISOString())
     .run();
 }
+
+/** Admin decision on an advance payment. Confirming releases the order to HHC; rejecting cancels it. */
+export async function setAdvanceStatus(id: string, status: "paid" | "rejected") {
+  const now = new Date().toISOString();
+  const d = await db();
+  if (status === "paid") {
+    await d.prepare(`UPDATE orders SET advance_status = 'paid', hhc_push = CASE WHEN hhc_push = 'held' THEN 'pending' ELSE hhc_push END, updated_at = ? WHERE id = ? AND advance_status IS NOT NULL`).bind(now, id).run();
+  } else {
+    await d.prepare(`UPDATE orders SET advance_status = 'rejected', status = 'cancelled', hhc_push = CASE WHEN hhc_push = 'held' THEN 'skipped' ELSE hhc_push END, updated_at = ? WHERE id = ? AND advance_status IS NOT NULL`).bind(now, id).run();
+  }
+}
+
+/** Cash the rider should collect: the total minus an advance the admin has confirmed. */
+export const codAmount = (o: Order) => o.total - (o.advance?.status === "paid" ? o.advance.amount : 0);

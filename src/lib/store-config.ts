@@ -2,7 +2,8 @@
 export const store = {
   name: "CartWhim",
   tagline: "Everything you want, on a whim.",
-  domain: "cartwhim.pk",
+  // The live address. Change NEXT_PUBLIC_SITE_DOMAIN (or this fallback) once a custom domain like cartwhim.pk points here.
+  domain: process.env.NEXT_PUBLIC_SITE_DOMAIN || "cartwhim.hamza-web.workers.dev",
   // Replace with your real WhatsApp Business number (international format, no +).
   whatsappNumber: "923000000000",
   supportEmail: "support@cartwhim.pk",

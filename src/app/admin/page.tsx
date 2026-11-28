@@ -8,6 +8,7 @@ import {
   change, daily, pct, previousRangeStart, rangeStart, ranges, summarize, topCities, topProducts, type RangeKey, type Row,
 } from "@/lib/analytics";
 import { formatPKR } from "@/lib/format";
+import { ADVANCE_ACCOUNTS_KEY, advanceAccounts } from "@/lib/advance";
 import { AUTO_SEND_KEY, autoRefresh, autoSendEnabled, lastStatusSync, syncHhcStatuses, pushPendingOrders } from "@/lib/hhc-orders";
 import { orderStatuses, ordersSince, setSetting } from "@/lib/orders";
 
@@ -22,6 +23,12 @@ async function refreshNow() {
   } catch (e) {
     console.error("HHC refresh failed", e);
   }
+  revalidatePath("/admin");
+}
+
+async function saveAdvanceAccounts(form: FormData) {
+  "use server";
+  await setSetting(ADVANCE_ACCOUNTS_KEY, String(form.get("accounts") ?? "").trim().slice(0, 500));
   revalidatePath("/admin");
 }
 
@@ -44,7 +51,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const range: RangeKey = sp.range && sp.range in ranges ? (sp.range as RangeKey) : "30d";
   const refresh = await autoRefresh();
-  const [all, autoSend, lastSync] = await Promise.all([ordersSince(null), autoSendEnabled(), lastStatusSync()]);
+  const [all, autoSend, lastSync, accounts] = await Promise.all([ordersSince(null), autoSendEnabled(), lastStatusSync(), advanceAccounts()]);
 
   const start = rangeStart(range);
   const prevStart = previousRangeStart(range);
@@ -203,6 +210,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <input type="hidden" name="on" value={autoSend ? "0" : "1"} />
           <button className={`btn px-5 py-2 text-sm ${autoSend ? "btn-ghost" : "btn-primary"}`}>{autoSend ? "Turn off" : "Turn on"}</button>
         </form>
+      </section>
+
+      <section className="mt-4 rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
+        <h2 className="font-bold">Advance payment accounts</h2>
+        <p className="mt-1 text-sm text-stone-500">
+          Customers who returned an order before pay up to 50% in advance (less when needed, so HHC still accepts the order). They see these details at checkout.
+        </p>
+        <form action={saveAdvanceAccounts} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
+          <textarea name="accounts" defaultValue={accounts} rows={3} maxLength={500} className="input flex-1 text-sm" placeholder={"JazzCash: 0300 1234567 (Your Name)\nEasypaisa: 0300 1234567 (Your Name)"} />
+          <button className="btn btn-dark px-5 py-2 text-sm">Save</button>
+        </form>
+        {!accounts && <p className="mt-2 text-xs font-semibold text-amber-700">Not set yet. Until you add them, customers are told to WhatsApp you for the number.</p>}
       </section>
     </div>
   );
