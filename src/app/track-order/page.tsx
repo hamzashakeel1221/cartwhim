@@ -20,7 +20,7 @@ export default async function TrackOrder({ searchParams }: { searchParams: Promi
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight">Track your order</h1>
         <p className="mt-2 text-stone-500">Enter the order number from your confirmation and the mobile number you ordered with.</p>
       </div>
-      <form className="mt-8 grid gap-3 rounded-3xl bg-white p-6 ring-1 ring-stone-200/70 sm:grid-cols-[1fr_1fr_auto]">
+      <form className="mt-8 grid gap-3 rounded-3xl bg-white p-6 ring-1 ring-line sm:grid-cols-[1fr_1fr_auto]">
         <input name="id" defaultValue={id} placeholder="Order no. e.g. CW-7KQ2MX" className="input" required />
         <input name="phone" defaultValue={phone} placeholder="0300 1234567" className="input" required />
         <button className="btn btn-dark">Track</button>
@@ -31,7 +31,7 @@ export default async function TrackOrder({ searchParams }: { searchParams: Promi
       )}
 
       {order && (
-        <div className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-stone-200/70">
+        <div className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-line">
           <div className="flex flex-wrap justify-between gap-2">
             <p className="font-bold">Order {order.id}</p>
             <p className="text-sm text-stone-500">{new Date(order.createdAt).toLocaleDateString("en-PK", { dateStyle: "medium" })}</p>

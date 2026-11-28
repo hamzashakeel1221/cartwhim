@@ -1,13 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Banknote, MessageCircle, RotateCcw, Truck, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, Banknote, MessageCircle, RotateCcw, Truck } from "lucide-react";
 import { Countdown } from "@/components/countdown";
 import { Faq } from "@/components/faq";
-import { Icon } from "@/components/icon";
-import { ProductArt } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
 import { RecentlyViewed } from "@/components/recently-viewed";
-import { Hero3D } from "@/components/three/hero-3d";
-import { Tilt } from "@/components/tilt";
 import { categories, type Product } from "@/lib/catalog";
 import { getCatalog } from "@/lib/product-store";
 import { storeFaqs } from "@/lib/faqs";
@@ -17,202 +14,186 @@ import { store } from "@/lib/store-config";
 
 const perks = [
   { icon: Banknote, title: "Cash on Delivery", text: "Pay when it arrives" },
-  { icon: Truck, title: "Fast delivery", text: store.shipping.deliveryDays },
-  { icon: RotateCcw, title: `${store.returnDays} day returns`, text: "Hassle free" },
+  { icon: Truck, title: "Delivery in 3 to 5 days", text: "50+ cities in Pakistan" },
+  { icon: RotateCcw, title: `${store.returnDays} day returns`, text: "Replace or refund" },
   { icon: BadgeCheck, title: "Quality checked", text: "Before every dispatch" },
 ];
 
+const photo = (p?: Product) => p?.thumbs?.[0] ?? p?.images?.[0];
+
 export default async function Home() {
   const products = await getCatalog();
-  const getProduct = (slug: string) => products.find((p) => p.slug === slug);
+  const bySlug = (slug: string) => products.find((p) => p.slug === slug);
   const trending = products.filter((p) => p.tags?.includes("trending"));
   const deals = [...products].sort((a, b) => (discountPercent(b.price, b.compareAt) ?? 0) - (discountPercent(a.price, a.compareAt) ?? 0)).slice(0, 8);
-  const fresh = products.filter((p) => p.tags?.includes("new")).slice(0, 4);
-  const heroPicks = ["tummy-trimmer-single-spring", "kids-lcd-writing-tablet-8-5", "digital-luggage-scale-50kg"].map((s) => getProduct(s)!);
+  const fresh = products.filter((p) => p.tags?.includes("new")).slice(0, 8);
+  const maxOff = Math.max(0, ...products.map((p) => discountPercent(p.price, p.compareAt) ?? 0));
+  const heroPicks = ["kids-lcd-writing-tablet-8-5", "tummy-trimmer-single-spring", "digital-luggage-scale-50kg"].map(bySlug).filter(Boolean) as Product[];
+  const inCat = (slug: string) => products.filter((p) => p.category === slug);
+  const cats = categories.map((c) => ({ ...c, items: inCat(c.slug) })).filter((c) => c.items.length);
+  const fromPrice = (slug: string) => Math.min(...inCat(slug).map((p) => p.price));
 
   return (
     <>
       <JsonLd data={[websiteLd(), faqLd(storeFaqs)]} />
 
-      {/* Hero */}
-      <section className="container-x pt-4 sm:pt-8">
-        <div className="relative overflow-hidden rounded-[2rem] bg-ink text-white">
-          <div className="pointer-events-none absolute inset-0">
-            <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand-500/50 blur-3xl" />
-            <div className="absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-rose-500/40 blur-3xl" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.08)_1px,transparent_0)] [background-size:22px_22px]" />
-          </div>
-          <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-2 px-5 pb-6 pt-9 lg:gap-8 sm:px-10 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-14 lg:py-16">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/15 backdrop-blur">
-                <Zap className="h-3.5 w-3.5 fill-brand-200 text-brand-200" /> Winter Sale · up to 45% off
-              </span>
-              <h1 className="mt-5 text-[2.35rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-                Everything you want,{" "}
-                <span className="bg-gradient-to-r from-brand-200 via-brand-500 to-rose-400 bg-clip-text text-transparent">on a whim.</span>
-              </h1>
-              <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/70 sm:text-lg">
-                Online shopping in Pakistan made easy. Trending gadgets, kitchen helpers and fashion, delivered to your door. Pay cash when it arrives.
-              </p>
-              <div className="mt-7 flex gap-3">
-                <Link href="/products" className="btn btn-primary flex-1 px-5 py-3.5 sm:flex-none sm:px-7">Shop now <ArrowRight className="h-4 w-4" /></Link>
-                <Link href="/products?tag=deal" className="btn flex-1 bg-white/10 px-5 py-3.5 text-white ring-1 ring-white/20 hover:bg-white/15 sm:flex-none sm:px-6">Deals</Link>
-              </div>
-              <div className="mt-8 hidden items-center gap-6 text-sm text-white/60 sm:flex">
-                <span className="flex items-center gap-2"><Banknote className="h-4 w-4 text-brand-200" /> Cash on Delivery</span>
-                <span className="flex items-center gap-2"><Truck className="h-4 w-4 text-brand-200" /> 50+ cities</span>
-                <span className="flex items-center gap-2"><RotateCcw className="h-4 w-4 text-brand-200" /> Easy returns</span>
-              </div>
+      {/* Hero: the message on the left, real products on the right */}
+      <section className="container-x pt-6 sm:pt-12">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+          <div>
+            <h1 className="text-[2.6rem] font-extrabold leading-[0.98] sm:text-6xl lg:text-[4.6rem]">
+              Everything you want, <span className="text-brand-600">on a whim.</span>
+            </h1>
+            <p className="mt-5 max-w-[34rem] text-[15px] leading-relaxed text-stone-600 sm:text-lg">
+              Useful gadgets, home helpers and learning toys, picked for quality and delivered anywhere in Pakistan. Open the parcel, check it, then pay the rider.
+            </p>
+            <div className="mt-7 flex gap-3">
+              <Link href="/products" className="btn btn-primary flex-1 py-3.5 sm:flex-none sm:px-8">Shop now <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/products?tag=deal" className="btn btn-ghost flex-1 py-3.5 sm:flex-none sm:px-6">Deals<span className="hidden sm:inline">{maxOff ? `, up to ${maxOff}% off` : ""}</span>{maxOff ? <span className="price rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-white sm:hidden">-{maxOff}%</span> : null}</Link>
             </div>
-
-            <div className="relative">
-              {/* Interactive 3D scene: drag to spin the bag. Static picks show until it loads (or if 3D is off). */}
-              <Hero3D
-                className="-mx-5 h-64 sm:h-80 lg:mx-0 lg:h-[480px]"
-                fallback={<div className="hidden h-full lg:block"><HeroPicks picks={heroPicks} desktop /></div>}
-              />
-              <p className="pointer-events-none absolute bottom-1 left-1/2 hidden -translate-x-1/2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-white/60 backdrop-blur lg:block">Drag to spin</p>
-            </div>
-            <div className="lg:hidden"><HeroPicks picks={heroPicks} /></div>
           </div>
+          <HeroPicks picks={heroPicks} />
         </div>
       </section>
 
-      {/* Perks */}
-      <section className="container-x mt-4" aria-label="Why shop with us">
-        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-3 sm:px-0">
-          {perks.map(({ icon: I, title, text }) => (
-            <div key={title} className="flex shrink-0 items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-stone-200/70">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><I className="h-5 w-5" /></span>
+      {/* Promises: one quiet band, not four boxes */}
+      <section className="container-x mt-10 sm:mt-14" aria-label="Why shop with us">
+        <ul className="scrollbar-none -mx-4 flex overflow-x-auto border-y border-line px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+          {perks.map(({ icon: I, title, text }, i) => (
+            <li key={title} className={`flex shrink-0 items-center gap-3 py-4 pr-6 sm:pr-4 ${i ? "border-l border-line pl-6 sm:pl-5" : ""}`}>
+              <I className="h-5 w-5 shrink-0 text-brand-600" strokeWidth={1.8} />
               <div>
                 <p className="whitespace-nowrap text-sm font-semibold">{title}</p>
                 <p className="whitespace-nowrap text-xs text-stone-500">{text}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      {/* Categories */}
-      <section className="container-x mt-12">
+      {/* Categories, shown with a real product from each */}
+      <section className="container-x mt-12 sm:mt-16">
         <SectionHead title="Shop by category" href="/categories" />
-        <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 lg:grid-cols-6">
-          {categories.map((c) => (
-            <Link key={c.slug} href={`/category/${c.slug}`} className="group flex w-[76px] shrink-0 flex-col items-center text-center sm:w-auto sm:items-start sm:rounded-3xl sm:bg-white sm:p-5 sm:text-left sm:ring-1 sm:ring-stone-200/70 sm:transition sm:hover:-translate-y-0.5 sm:hover:shadow-lg">
-              <span className={`grid h-[72px] w-[72px] place-items-center rounded-full bg-gradient-to-br ${c.hue} transition group-hover:scale-105 sm:h-14 sm:w-14 sm:rounded-2xl`}>
-                <Icon name={c.icon} className="h-7 w-7 text-ink/80" />
-              </span>
-              <p className="mt-2 text-xs font-semibold leading-tight sm:mt-5 sm:text-base">{c.name}</p>
-              <p className="mt-1 hidden text-xs text-stone-500 sm:block">{c.blurb}</p>
+        <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
+          {cats.map((c) => (
+            <Link key={c.slug} href={`/category/${c.slug}`} className="group w-[38%] shrink-0 sm:w-auto">
+              <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+                {photo(c.items[0]) && <Image src={photo(c.items[0])!} alt="" fill sizes="(max-width: 640px) 40vw, 16vw" className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]" />}
+              </div>
+              <p className="mt-2 text-sm font-semibold leading-tight">{c.name}</p>
+              <p className="text-xs text-stone-500">{c.items.length} product{c.items.length === 1 ? "" : "s"}</p>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Flash deals */}
-      <section className="container-x mt-12">
-        <div className="rounded-[2rem] bg-gradient-to-br from-brand-50 via-white to-rose-50 p-4 ring-1 ring-brand-100 sm:p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-500 text-white"><Zap className="h-5 w-5 fill-white" /></span>
-              <div>
-                <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Flash deals</h2>
-                <p className="text-xs text-stone-500">New prices every midnight</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="hidden text-sm font-medium text-stone-500 sm:inline">Ends in</span>
-              <Countdown />
-            </div>
+      {/* Today's deals */}
+      <section className="container-x mt-12 sm:mt-16">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold sm:text-4xl">Today&apos;s deals</h2>
+            <p className="mt-1 text-sm text-stone-500">Prices reset at midnight</p>
           </div>
-          <div className="snap-row">{deals.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
+          <Countdown />
         </div>
+        <div className="snap-row">{deals.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
       </section>
 
       {/* Trending */}
-      <section className="container-x mt-12">
+      <section className="container-x mt-12 sm:mt-16">
         <SectionHead title="Trending in Pakistan" href="/products?sort=popular" />
         <div className="snap-row">{trending.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
       </section>
 
-      {/* Promo tiles */}
-      <section className="container-x mt-12 grid gap-3 sm:grid-cols-2 sm:gap-4">
-        <PromoTile href="/category/home-kitchen" kicker="Kitchen upgrades" title="Organise your home" price="from Rs. 899" hue="from-amber-200 to-orange-300" icon="cooking-pot" />
-        <PromoTile href="/category/kids-toys" kicker="Kids learning" title="Screen-free learning toys" price="from Rs. 699" hue="from-lime-200 to-emerald-300" icon="baby" />
+      {/* Two collections */}
+      <section className="container-x mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 sm:gap-4">
+        <Collection href="/category/home-kitchen" title="Organise your home" price={fromPrice("home-kitchen")} items={inCat("home-kitchen")} tone="bg-[#efe6da]" />
+        <Collection href="/category/kids-toys" title="Screen-free learning toys" price={fromPrice("kids-toys")} items={inCat("kids-toys")} tone="bg-[#e3ebe1]" />
       </section>
 
       {/* New arrivals */}
-      <section className="container-x mt-12">
+      <section className="container-x mt-12 sm:mt-16">
         <SectionHead title="Just landed" href="/products?sort=new" />
         <div className="snap-row">{fresh.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
       </section>
 
       <div className="container-x"><RecentlyViewed /></div>
 
-      {/* COD + WhatsApp */}
-      <section className="container-x mt-14">
-        <div className="grid items-center gap-8 overflow-hidden rounded-[2rem] bg-ink p-7 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-brand-200">No card? No problem.</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Order now, pay cash at your doorstep.</h2>
-            <p className="mt-4 max-w-lg text-stone-300">Open the parcel, check your item, then pay the rider. Prefer chatting? Order straight from WhatsApp.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/products" className="btn btn-primary">Shop with COD</Link>
-              <a href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent("Hi CartWhim, I want to place an order.")}`} className="btn bg-[#25D366] text-white hover:bg-[#1fb857]">
-                <MessageCircle className="h-5 w-5" /> Order on WhatsApp
-              </a>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
-            {[["50+", "cities"], ["24h", "dispatch"], [`${store.returnDays} days`, "returns"]].map(([a, b]) => (
-              <div key={b} className="rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
-                <p className="text-2xl font-extrabold text-brand-200">{a}</p>
-                <p className="mt-1 text-xs text-stone-400">{b}</p>
+      {/* Cash on Delivery + WhatsApp */}
+      <section className="container-x mt-14 sm:mt-20">
+        <div className="overflow-hidden rounded-[1.75rem] bg-ink px-6 py-9 text-white sm:px-12 sm:py-14">
+          <div className="grid items-end gap-8 lg:grid-cols-[1.4fr_1fr]">
+            <div>
+              <h2 className="text-3xl font-bold leading-tight sm:text-5xl">No card? Pay cash at your door.</h2>
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">Open the parcel, check your item, then pay the rider. Prefer chatting? Send us your order on WhatsApp.</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/products" className="btn btn-primary">Start shopping</Link>
+                <a href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent("Hi CartWhim, I want to place an order.")}`} className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15">
+                  <MessageCircle className="h-5 w-5" /> Order on WhatsApp
+                </a>
               </div>
-            ))}
+            </div>
+            <dl className="grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-5 lg:border-t-0 lg:pt-0">
+              {[["50+", "cities"], ["24h", "dispatch"], [`${store.returnDays} days`, "to return"]].map(([a, b]) => (
+                <div key={b} className="px-3 first:pl-0">
+                  <dt className="sr-only">{b}</dt>
+                  <dd className="font-display text-2xl font-bold sm:text-3xl">{a}</dd>
+                  <dd className="mt-0.5 text-xs text-white/65">{b}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* FAQ + SEO copy */}
-      <section className="container-x mt-14 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
-        <div>
-          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Online shopping in Pakistan, the easy way</h2>
-          <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-stone-600">
-            <p>
-              {store.name} is an online store for everyday finds: <Link className="font-semibold text-ink underline-offset-2 hover:underline" href="/category/electronics">luggage scales and handy gadgets</Link>,{" "}
-              <Link className="font-semibold text-ink underline-offset-2 hover:underline" href="/category/home-kitchen">kitchen and home organisers</Link>,{" "}
-              <Link className="font-semibold text-ink underline-offset-2 hover:underline" href="/category/kids-toys">learning toys for kids</Link> and more.
-            </p>
-            <p>We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and 50+ cities with Cash on Delivery, so you only pay when your parcel is in your hands.</p>
+      {/* FAQ: title and store story on the left, answers on the right */}
+      <section className="container-x mt-14 sm:mt-20">
+        <div className="grid border-y border-dashed border-line lg:grid-cols-12 lg:border-x">
+          <div className="border-b border-dashed border-line py-8 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-12">
+            <h2 className="text-3xl font-bold leading-tight sm:text-5xl">Questions, answered</h2>
+            <div className="mt-5 space-y-3 text-[15px] leading-relaxed text-stone-600">
+              <p>
+                {store.name} is an online store for everyday finds: <Link className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="/category/electronics">luggage scales and handy gadgets</Link>,{" "}
+                <Link className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="/category/home-kitchen">kitchen and home organisers</Link>,{" "}
+                <Link className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="/category/kids-toys">learning toys for kids</Link> and more.
+              </p>
+              <p>We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and 50+ cities with Cash on Delivery.</p>
+            </div>
           </div>
-        </div>
-        <div>
-          <h2 className="sr-only">Frequently asked questions</h2>
-          <Faq items={storeFaqs} />
+          <div className="lg:col-span-7">
+            <Faq items={storeFaqs} />
+          </div>
         </div>
       </section>
     </>
   );
 }
 
-function HeroPicks({ picks, desktop }: { picks: Product[]; desktop?: boolean }) {
+function HeroPicks({ picks }: { picks: Product[] }) {
+  const [a, b, c] = picks;
+  const tile = (p: Product, big: boolean, priority = false) => (
+    <Link href={`/products/${p.slug}`} className="group relative block overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-line">
+      <div className="relative aspect-square">
+        {photo(p) && <Image src={big ? p.images![0] : photo(p)!} alt={p.name} fill priority={priority} sizes={big ? "(max-width: 1024px) 60vw, 30vw" : "(max-width: 1024px) 40vw, 18vw"} className="photo-enhance object-cover transition duration-700 ease-out group-hover:scale-[1.04]" />}
+      </div>
+      {big ? (
+        <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl bg-white/95 px-3 py-2 shadow-lift">
+          <p className="line-clamp-1 text-xs font-medium sm:text-sm">{p.name}</p>
+          <p className="price shrink-0 text-sm font-bold">{formatPKR(p.price)}</p>
+        </div>
+      ) : (
+        <p className="price absolute bottom-2 left-2 rounded-lg bg-white/95 px-2 py-1 text-xs font-bold shadow-lift sm:text-sm">{formatPKR(p.price)}</p>
+      )}
+    </Link>
+  );
+  if (!a) return null;
   return (
-    <div className={desktop ? "grid grid-cols-2 gap-4" : "scrollbar-none -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5"}>
-      {picks.map((p, i) => (
-        <Tilt key={p.slug} className={desktop ? `${i === 1 ? "mt-10" : ""} ${i === 2 ? "col-span-2 mx-auto -mt-4 w-1/2" : ""}` : "w-[62%] shrink-0 snap-start sm:w-[40%]"}>
-          <Link href={`/products/${p.slug}`} className="block rounded-3xl bg-white p-2.5 text-ink shadow-2xl shadow-black/30">
-            <ProductArt product={p} priority={i === 0} />
-            <div className="px-1.5 pb-1 pt-2.5">
-              <p className="line-clamp-1 text-sm font-semibold">{p.name}</p>
-              <div className="mt-0.5 flex items-baseline gap-2">
-                <span className="text-lg font-extrabold">{formatPKR(p.price)}</span>
-                {p.compareAt && <span className="text-xs text-stone-400 line-through">{formatPKR(p.compareAt)}</span>}
-              </div>
-            </div>
-          </Link>
-        </Tilt>
-      ))}
+    <div className="grid grid-cols-[1.6fr_1fr] items-start gap-3 sm:gap-4">
+      {tile(a, true, true)}
+      <div className="grid gap-3 sm:gap-4">
+        {b && tile(b, false)}
+        {c && tile(c, false)}
+      </div>
     </div>
   );
 }
@@ -220,7 +201,7 @@ function HeroPicks({ picks, desktop }: { picks: Product[]; desktop?: boolean }) 
 function SectionHead({ title, href }: { title: string; href: string }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
-      <h2 className="text-xl font-extrabold tracking-tight sm:text-3xl">{title}</h2>
+      <h2 className="text-2xl font-bold sm:text-4xl">{title}</h2>
       <Link href={href} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
         See all <ArrowRight className="h-4 w-4" />
       </Link>
@@ -228,15 +209,23 @@ function SectionHead({ title, href }: { title: string; href: string }) {
   );
 }
 
-function PromoTile({ href, kicker, title, price, hue, icon }: { href: string; kicker: string; title: string; price: string; hue: string; icon: string }) {
+function Collection({ href, title, price, items, tone }: { href: string; title: string; price: number; items: Product[]; tone: string }) {
+  const shots = items.slice(0, 2);
   return (
-    <Link href={href} className={`group relative flex min-h-44 overflow-hidden rounded-[2rem] bg-gradient-to-br ${hue} p-6 sm:min-h-56 sm:p-8`}>
-      <div className="relative z-10 max-w-[60%]">
-        <p className="text-xs font-bold uppercase tracking-wider text-ink/60">{kicker}</p>
-        <p className="mt-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{title}</p>
-        <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-sm font-semibold backdrop-blur">{price} <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></p>
+    <Link href={href} className={`group relative flex min-h-48 items-end overflow-hidden rounded-[1.75rem] ${tone} p-6 sm:min-h-64 sm:p-8`}>
+      <div className="relative z-10 max-w-[56%] sm:max-w-[50%]">
+        <p className="font-display text-[1.4rem] font-bold leading-tight sm:text-3xl">{title}</p>
+        <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">
+          {Number.isFinite(price) ? `From ${formatPKR(price)}` : "Shop now"} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+        </p>
       </div>
-      <Icon name={icon} className="absolute -bottom-6 -right-4 h-44 w-44 text-white/60 transition duration-500 group-hover:rotate-[-6deg] group-hover:scale-105 sm:h-56 sm:w-56" />
+      <div className="absolute -right-6 top-1/2 flex -translate-y-1/2 gap-2 sm:right-6 sm:gap-3">
+        {shots.map((p, i) => photo(p) && (
+          <div key={p.slug} className={`relative w-[5.5rem] overflow-hidden rounded-2xl bg-white shadow-float sm:w-36 ${i ? "translate-y-6 rotate-3" : "-rotate-3"} transition duration-500 group-hover:rotate-0`}>
+            <div className="relative aspect-square"><Image src={photo(p)!} alt="" fill sizes="150px" className="photo-enhance object-cover" /></div>
+          </div>
+        ))}
+      </div>
     </Link>
   );
 }

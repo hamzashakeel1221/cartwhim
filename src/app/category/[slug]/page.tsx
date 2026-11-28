@@ -63,7 +63,7 @@ export default async function CategoryPage({ params }: { params: Params }) {
       <div className="scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {categories.map((x) => (
           <Link key={x.slug} href={`/category/${x.slug}`} aria-current={x.slug === c.slug ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${x.slug === c.slug ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400"}`}>
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${x.slug === c.slug ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-line hover:ring-stone-400"}`}>
             {x.name}
           </Link>
         ))}
@@ -77,7 +77,7 @@ export default async function CategoryPage({ params }: { params: Params }) {
 
       <section className="mt-14 max-w-3xl">
         <h2 className="mb-4 text-xl font-extrabold tracking-tight">{c.name}: common questions</h2>
-        <Faq items={faqs} />
+        <Faq items={faqs} boxed />
       </section>
     </div>
   );

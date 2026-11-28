@@ -14,7 +14,7 @@ export function WishlistButton({ slug, className = "", withLabel }: { slug: stri
       aria-label={on ? "Remove from wishlist" : "Save to wishlist"}
       className={`inline-flex items-center justify-center gap-2 transition active:scale-90 ${className}`}
     >
-      <Heart className={`h-5 w-5 transition ${on ? "fill-brand-500 text-brand-500" : "text-ink/70"}`} />
+      <Heart className={`h-5 w-5 transition ${on ? "fill-brand-600 text-brand-600" : "text-ink/70"}`} />
       {withLabel && <span className="text-sm font-semibold">{on ? "Saved" : "Save"}</span>}
     </button>
   );

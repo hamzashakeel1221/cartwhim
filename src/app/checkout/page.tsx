@@ -69,14 +69,14 @@ export default function CheckoutPage() {
       <form key={me ? "me" : "guest"} onSubmit={onSubmit} noValidate className="mt-6 grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-8">
         <div className="space-y-6">
           {me === null && (
-            <div className="flex items-center gap-3 rounded-2xl bg-white p-4 text-sm ring-1 ring-stone-200/70">
+            <div className="flex items-center gap-3 rounded-2xl bg-white p-4 text-sm ring-1 ring-line">
               <UserRound className="h-5 w-5 shrink-0 text-brand-600" />
               <p className="flex-1">Have an account? Log in to fill your details automatically and track orders.</p>
               <Link href="/account/login?next=/checkout" className="shrink-0 font-semibold text-brand-600">Log in</Link>
             </div>
           )}
           {me && <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">Logged in as <b>{me.name}</b>. We filled in your saved details.</p>}
-          <section className="rounded-3xl bg-white p-6 ring-1 ring-stone-200/70">
+          <section className="rounded-3xl bg-white p-6 ring-1 ring-line">
             <h2 className="text-lg font-bold">Delivery details</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
@@ -114,7 +114,7 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          <section className="rounded-3xl bg-white p-6 ring-1 ring-stone-200/70">
+          <section className="rounded-3xl bg-white p-6 ring-1 ring-line">
             <h2 className="text-lg font-bold">Payment method</h2>
             <div className="mt-4 space-y-3">
               <label className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-brand-500 bg-brand-50/50 p-4">
@@ -131,12 +131,12 @@ export default function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-stone-200/70 lg:sticky lg:top-40">
+        <aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-line lg:sticky lg:top-40">
           <h2 className="text-lg font-bold">Your order</h2>
           <ul className="mt-4 space-y-3">
             {lines.map(({ product, qty }) => (
               <li key={product.slug} className="flex items-center gap-3">
-                <div className="relative w-14 shrink-0">
+                <div className="relative w-14 shrink-0 rounded-lg ring-1 ring-line [&>div:first-child]:rounded-lg">
                   <ProductArt product={product} />
                   <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[11px] font-bold text-white">{qty}</span>
                 </div>

@@ -10,7 +10,6 @@ import { ProductCard } from "@/components/product-card";
 import { Rating } from "@/components/rating";
 import { RecentlyViewed, TrackView } from "@/components/recently-viewed";
 import { ShareButton } from "@/components/share-button";
-import { Tilt } from "@/components/tilt";
 import { WishlistButton } from "@/components/wishlist-button";
 import { ProductScroll3D } from "@/components/product-scroll-3d";
 import { getCategory, hasScroll3d, productSku } from "@/lib/catalog";
@@ -71,27 +70,27 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       <div className="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-2 lg:gap-14">
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <div className="relative -mx-4 bg-white p-3 sm:mx-0 sm:rounded-[2rem] sm:p-4 sm:ring-1 sm:ring-stone-200/70">
-            <Tilt className="rounded-2xl" max={7}><Gallery product={product} /></Tilt>
+          <div className="relative -mx-4 bg-white p-3 sm:mx-0 sm:rounded-[1.75rem] sm:p-4 sm:ring-1 sm:ring-line">
+            <Gallery product={product} />
             <div className="absolute right-6 top-6 z-20 flex flex-col gap-2 sm:right-7 sm:top-7">
               <WishlistButton slug={product.slug} className="h-10 w-10 rounded-full bg-white shadow-md" />
               <ShareButton title={product.name} className="h-10 w-10 rounded-full bg-white shadow-md" />
             </div>
-            {off && <span className="absolute left-6 top-6 z-20 rounded-full bg-brand-500 px-3 py-1 text-sm font-bold text-white sm:left-7 sm:top-7">-{off}%</span>}
+            {off && <span className="absolute left-6 top-6 z-20 price rounded-lg bg-ink px-2.5 py-1 text-sm font-bold text-white sm:left-7 sm:top-7">-{off}%</span>}
           </div>
         </div>
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            {product.tags?.includes("trending") && <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">🔥 Trending</span>}
+            {product.tags?.includes("trending") && <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Trending</span>}
             {product.tags?.includes("new") && <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">New arrival</span>}
             <span className="text-xs text-stone-400">SKU {productSku(product)}</span>
           </div>
-          <h1 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
+          <h1 className="mt-3 text-[1.75rem] font-bold leading-[1.1] sm:text-5xl">{product.name}</h1>
           <div className="mt-2"><Rating value={product.rating} reviews={product.reviews} size="md" /></div>
 
-          <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-extrabold sm:text-4xl">{formatPKR(product.price)}</span>
+          <div className="price mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-display text-3xl font-bold sm:text-4xl">{formatPKR(product.price)}</span>
             {product.compareAt && <span className="text-lg text-stone-400 line-through">{formatPKR(product.compareAt)}</span>}
             {off && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-700">You save {formatPKR(product.compareAt! - product.price)}</span>}
           </div>
@@ -110,7 +109,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             <MessageCircle className="h-5 w-5" /> Order on WhatsApp
           </a>
 
-          <div className="mt-6 grid grid-cols-2 gap-2">
+          <div className="mt-6 grid grid-cols-2 border-y border-line">
             {[
               [Banknote, "Cash on Delivery"],
               [Truck, product.price >= store.shipping.freeOver ? "Free delivery" : `Delivery ${formatPKR(store.shipping.flatFee)}`],
@@ -119,14 +118,14 @@ export default async function ProductPage({ params }: { params: Params }) {
             ].map(([I, t]) => {
               const C = I as typeof Truck;
               return (
-                <div key={t as string} className="flex items-center gap-2 rounded-2xl bg-white px-3 py-3 text-sm font-medium ring-1 ring-stone-200/70">
-                  <C className="h-5 w-5 shrink-0 text-brand-600" />{t as string}
+                <div key={t as string} className="flex items-center gap-2 border-line py-3.5 text-sm font-medium odd:pr-3 even:border-l even:pl-4 [&:nth-child(n+3)]:border-t">
+                  <C className="h-5 w-5 shrink-0 text-brand-600" strokeWidth={1.8} />{t as string}
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-6 divide-y divide-stone-200 rounded-3xl bg-white ring-1 ring-stone-200/70">
+          <div className="mt-6 divide-y divide-line rounded-2xl bg-white ring-1 ring-line">
             <Section title="Description" open><p>{product.description}</p></Section>
             <Section title="Delivery & Cash on Delivery">
               <p>Ships within 24 hours from our partner warehouse. Delivery takes {store.shipping.deliveryDays} anywhere in Pakistan. Free delivery on orders over {formatPKR(store.shipping.freeOver)}, otherwise {formatPKR(store.shipping.flatFee)}. Pay the rider in cash when your parcel arrives.</p>
@@ -144,13 +143,13 @@ export default async function ProductPage({ params }: { params: Params }) {
 
     <div className="container-x">
       <section className="mt-14">
-        <h2 className="mb-5 text-xl font-extrabold tracking-tight sm:text-2xl">You may also like</h2>
+        <h2 className="mb-5 text-2xl font-bold sm:text-3xl">You may also like</h2>
         <div className="snap-row">{[...related, ...more].slice(0, 8).map((p) => <ProductCard key={p.slug} product={p} />)}</div>
       </section>
 
       <section className="mt-14 max-w-3xl">
-        <h2 className="mb-4 text-xl font-extrabold tracking-tight sm:text-2xl">Questions about this product</h2>
-        <Faq items={faqs} />
+        <h2 className="mb-4 text-2xl font-bold sm:text-3xl">Questions about this product</h2>
+        <Faq items={faqs} boxed />
       </section>
 
       <RecentlyViewed exclude={product.slug} />

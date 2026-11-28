@@ -47,7 +47,7 @@ export function Gallery({ product }: { product: Product }) {
       </div>
       <div className="mt-3 hidden flex-wrap gap-2 sm:flex">
         {media.map((m, i) => (
-          <button key={m.src} onClick={() => goTo(i)} className={`relative h-20 w-20 overflow-hidden rounded-xl bg-white ring-2 transition ${i === active ? "ring-brand-500" : "ring-transparent opacity-70 hover:opacity-100"}`} aria-label={m.kind === "video" ? "Play video" : `Show photo ${i + 1}`}>
+          <button key={m.src} onClick={() => goTo(i)} className={`relative h-20 w-20 overflow-hidden rounded-xl bg-white ring-2 transition ${i === active ? "ring-ink" : "ring-line opacity-70 hover:opacity-100"}`} aria-label={m.kind === "video" ? "Play video" : `Show photo ${i + 1}`}>
             {m.kind === "image" ? (
               <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={m.src.startsWith("/api/photo/")} className="photo-enhance object-contain" />
             ) : (
