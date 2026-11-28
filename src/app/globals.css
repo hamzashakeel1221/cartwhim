@@ -1,21 +1,34 @@
 @import "tailwindcss";
 
+/* CartWhim design system
+   Paper and ink with one warm accent. Display: Bricolage Grotesque. Text: Plus Jakarta Sans.
+   brand-600 is the accent for text and filled buttons (4.9:1 on white); brand-500 is for large shapes only. */
 @theme {
-  --color-brand-50: #fff4ef;
-  --color-brand-100: #ffe4d6;
-  --color-brand-200: #ffc4a8;
-  --color-brand-500: #f2622e;
-  --color-brand-600: #dc4d1b;
-  --color-brand-700: #b73c12;
-  --color-ink: #1c1a2e;
-  --color-mint: #12b886;
+  --color-brand-50: #fdf1ea;
+  --color-brand-100: #fbe0d2;
+  --color-brand-200: #f6bfa3;
+  --color-brand-500: #e2531f;
+  --color-brand-600: #c8431a;
+  --color-brand-700: #a33612;
+  --color-ink: #1b1a1f;
+  --color-paper: #f6f3ee;
+  --color-line: #e7e1d8;
+  --color-mint: #0f9f73;
+  --color-stone-400: #857f79;
+  --color-stone-500: #6b6560;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --shadow-lift: 0 1px 2px rgb(27 26 31 / 0.06), 0 12px 28px -14px rgb(27 26 31 / 0.22);
+  --shadow-float: 0 2px 4px rgb(27 26 31 / 0.06), 0 24px 48px -20px rgb(27 26 31 / 0.32);
 }
 
 body {
-  background: #fafaf9;
+  background: var(--color-paper);
   color: var(--color-ink);
+  caret-color: var(--color-brand-600);
 }
+h1, h2, .font-display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.025em; text-wrap: balance; }
+.price { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 
 /* Component classes live in a layer so Tailwind utilities (p-0, px-7...) can override them. */
 @layer components {
@@ -40,23 +53,24 @@ body {
   transition: background-color 150ms, transform 150ms, box-shadow 150ms;
 }
 .btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--color-brand-500); color: white; box-shadow: 0 6px 20px -8px rgb(242 98 46 / 0.7); }
-.btn-primary:hover { background: var(--color-brand-600); }
+.btn-primary { background: var(--color-brand-600); color: white; box-shadow: 0 1px 2px rgb(163 54 18 / 0.3), 0 10px 22px -12px rgb(200 67 26 / 0.8); }
+.btn-primary:hover { background: var(--color-brand-700); }
+.btn-primary:disabled { background: #b9b3ab; box-shadow: none; cursor: not-allowed; }
 .btn-dark { background: var(--color-ink); color: white; }
-.btn-dark:hover { background: #2d2a45; }
-.btn-ghost { background: white; color: var(--color-ink); border: 1px solid #e7e5e4; }
-.btn-ghost:hover { border-color: #a8a29e; }
+.btn-dark:hover { background: #34323b; }
+.btn-ghost { background: white; color: var(--color-ink); border: 1px solid var(--color-line); }
+.btn-ghost:hover { border-color: #b9b3ab; }
 
 .input {
   width: 100%;
   border-radius: 0.75rem;
-  border: 1px solid #e7e5e4;
+  border: 1px solid var(--color-line);
   background: white;
   padding: 0.7rem 0.9rem;
   outline: none;
   transition: border-color 150ms, box-shadow 150ms;
 }
-.input:focus { border-color: var(--color-brand-500); box-shadow: 0 0 0 3px rgb(242 98 46 / 0.15); }
+.input:focus { border-color: var(--color-brand-600); box-shadow: 0 0 0 3px rgb(200 67 26 / 0.15); }
 
 }
 
@@ -74,7 +88,7 @@ body {
 .snap-row {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 44%;
+  grid-auto-columns: 40%;
   gap: 0.75rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -94,8 +108,10 @@ body {
 }
 
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-::selection { background: var(--color-brand-200); }
-:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--color-brand-200); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; border-radius: 6px; }
+a { text-underline-offset: 3px; }
+html { scrollbar-color: #c9c2b8 transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

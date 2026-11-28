@@ -53,21 +53,21 @@ export function Header() {
   return (
     <>
       <Announcement />
-      <header className={`sticky top-0 z-40 bg-white/85 backdrop-blur-xl transition-shadow ${scrolled ? "shadow-[0_1px_0_#e7e5e4,0_8px_24px_-12px_rgb(0_0_0/0.12)]" : "shadow-[0_1px_0_#f0eeec]"}`}>
+      <header className={`sticky top-0 z-40 bg-paper/90 backdrop-blur-xl transition-shadow ${scrolled ? "shadow-[0_1px_0_var(--color-line),0_10px_24px_-16px_rgb(27_26_31/0.25)]" : "shadow-[0_1px_0_var(--color-line)]"}`}>
         <div className="container-x flex h-16 items-center gap-3 lg:h-[72px]">
           <Logo />
           <Suspense fallback={<div className="hidden flex-1 md:block" />}>
             <SearchBox className="mx-6 hidden max-w-xl flex-1 md:block" />
           </Suspense>
           <nav className="ml-auto flex items-center gap-1" aria-label="Account and cart">
-            <Link href="/wishlist" className="relative hidden rounded-full p-2.5 transition hover:bg-stone-100 md:block" aria-label="Wishlist">
+            <Link href="/wishlist" className="relative hidden rounded-full p-2.5 transition hover:bg-ink/5 md:block" aria-label="Wishlist">
               <Heart className="h-[22px] w-[22px]" />
               {wish.ready && wish.slugs.length > 0 && <Badge n={wish.slugs.length} />}
             </Link>
-            <Link href="/account" className="hidden rounded-full p-2.5 transition hover:bg-stone-100 md:block" aria-label="My account">
+            <Link href="/account" className="hidden rounded-full p-2.5 transition hover:bg-ink/5 md:block" aria-label="My account">
               <UserRound className="h-[22px] w-[22px]" />
             </Link>
-            <button onClick={() => setDrawerOpen(true)} className="relative rounded-full p-2.5 transition hover:bg-stone-100" aria-label={`Open cart, ${count} items`}>
+            <button onClick={() => setDrawerOpen(true)} className="relative rounded-full p-2.5 transition hover:bg-ink/5" aria-label={`Open cart, ${count} items`}>
               <ShoppingBag className="h-[22px] w-[22px]" />
               {ready && count > 0 && <Badge n={count} />}
             </button>
@@ -78,9 +78,9 @@ export function Header() {
             <SearchBox />
           </Suspense>
         </div>
-        <div className="hidden border-t border-stone-100 lg:block">
+        <div className="hidden border-t border-line lg:block">
           <nav className="container-x flex h-11 items-center gap-7 text-sm text-stone-600" aria-label="Categories">
-            <Link href="/products?tag=deal" className="font-semibold text-brand-600 hover:text-brand-700">🔥 Deals</Link>
+            <Link href="/products?tag=deal" className="font-semibold text-brand-600 hover:text-brand-700">Deals</Link>
             {categories.map((c) => (
               <Link key={c.slug} href={`/category/${c.slug}`} className="whitespace-nowrap hover:text-ink">{c.name}</Link>
             ))}
@@ -94,7 +94,7 @@ export function Header() {
 
 function Badge({ n }: { n: number }) {
   return (
-    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+    <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white ring-2 ring-paper">
       {n > 99 ? "99+" : n}
     </span>
   );

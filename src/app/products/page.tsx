@@ -58,7 +58,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
     return s ? `/products?${s}` : "/products";
   };
   const chip = (active: boolean) =>
-    `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${active ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-stone-400"}`;
+    `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${active ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-line hover:ring-stone-400"}`;
 
   return (
     <div className="container-x pt-6">
@@ -73,7 +73,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
 
       <div className="scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         <Link href={link({ category: undefined, tag: undefined })} className={chip(!cat && !tag)}>All</Link>
-        <Link href={link({ tag: tag === "deal" ? undefined : "deal" })} className={chip(tag === "deal")}>🔥 Deals</Link>
+        <Link href={link({ tag: tag === "deal" ? undefined : "deal" })} className={chip(tag === "deal")}>Deals</Link>
         {categories.map((c) => (
           <Link key={c.slug} href={link({ category: cat?.slug === c.slug ? undefined : c.slug })} className={chip(cat?.slug === c.slug)}>{c.name}</Link>
         ))}

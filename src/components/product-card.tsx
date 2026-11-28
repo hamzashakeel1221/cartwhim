@@ -5,41 +5,32 @@ import { store } from "@/lib/store-config";
 import { QuickAdd } from "./add-to-cart";
 import { ProductArt } from "./product-art";
 import { Rating } from "./rating";
-import { Tilt } from "./tilt";
 import { WishlistButton } from "./wishlist-button";
 
+// Photo first: the picture sits in its own white frame, the name and price sit on the page below it.
 export function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
   const off = discountPercent(product.price, product.compareAt);
-  const isNew = product.tags?.includes("new");
+  const soldOut = product.stock <= 0;
   return (
-    <Tilt className={`h-full rounded-3xl ${className}`} max={8}>
-    <Link
-      href={`/products/${product.slug}`}
-      className="group relative flex h-full flex-col rounded-3xl bg-white p-2 ring-1 ring-stone-200/70 transition-shadow duration-300 hover:shadow-[0_24px_48px_-20px_rgb(28_26_46/0.3)] sm:p-2.5"
-    >
-      <div className="relative overflow-hidden rounded-[1.25rem]">
-        <div className="transition duration-500 group-hover:scale-[1.04]">
+    <Link href={`/products/${product.slug}`} className={`group relative flex h-full flex-col ${className}`}>
+      <div className="relative overflow-hidden rounded-2xl bg-white ring-1 ring-line transition-shadow duration-300 group-hover:shadow-lift">
+        <div className="transition duration-500 ease-out group-hover:scale-[1.03]">
           <ProductArt product={product} />
         </div>
-        <div className="absolute left-2 top-2 z-20 flex flex-col items-start gap-1 [transform:translateZ(40px)]">
-          {off && <span className="rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">-{off}%</span>}
-          {isNew && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">NEW</span>}
-        </div>
-        <WishlistButton slug={product.slug} className="absolute right-2 top-2 z-20 h-9 w-9 rounded-full bg-white/90 shadow-sm backdrop-blur hover:bg-white [transform:translateZ(40px)]" />
+        {off ? <span className="price absolute left-2 top-2 rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-white">-{off}%</span> : null}
+        <WishlistButton slug={product.slug} className="absolute right-1.5 top-1.5 h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur hover:bg-white sm:right-2 sm:top-2 sm:h-9 sm:w-9" />
+        {!soldOut && <QuickAdd slug={product.slug} className="absolute bottom-2 right-2" />}
+        {soldOut && <span className="absolute inset-x-2 bottom-2 rounded-lg bg-white/90 py-1 text-center text-xs font-semibold text-stone-500">Sold out</span>}
       </div>
-      <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
-        <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug sm:text-sm">{product.name}</h3>
-        <div className="mt-1.5"><Rating value={product.rating} reviews={product.reviews} /></div>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <div className="min-w-0">
-            <p className="text-base font-extrabold leading-none sm:text-lg">{formatPKR(product.price)}</p>
-            {product.compareAt && <p className="mt-1 text-[11px] text-stone-400 line-through sm:text-xs">{formatPKR(product.compareAt)}</p>}
-          </div>
-          <QuickAdd slug={product.slug} />
+      <div className="flex flex-1 flex-col px-0.5 pt-2.5">
+        <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-ink sm:text-sm">{product.name}</h3>
+        {product.reviews > 0 && <div className="mt-1"><Rating value={product.rating} reviews={product.reviews} /></div>}
+        <div className="price mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-1.5">
+          <span className="text-[15px] font-bold sm:text-base">{formatPKR(product.price)}</span>
+          {product.compareAt && <span className="text-[11px] text-stone-400 line-through sm:text-xs">{formatPKR(product.compareAt)}</span>}
         </div>
-        {product.price >= store.shipping.freeOver && <p className="mt-2 text-[11px] font-semibold text-emerald-600">Free delivery</p>}
+        {product.price >= store.shipping.freeOver && <p className="mt-1 text-[11px] font-semibold text-mint">Free delivery</p>}
       </div>
     </Link>
-    </Tilt>
   );
 }

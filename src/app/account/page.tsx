@@ -44,7 +44,7 @@ export default async function AccountPage() {
         {orders.length ? (
           <ul className="mt-4 space-y-3">
             {orders.map((o) => (
-              <li key={o.id} className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
+              <li key={o.id} className="rounded-3xl bg-white p-5 ring-1 ring-line">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold">{o.id}</p>
                   <span className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${statusStyle[o.status]}`}>{o.status}</span>
@@ -56,7 +56,7 @@ export default async function AccountPage() {
             ))}
           </ul>
         ) : (
-          <div className="mt-4 flex flex-col items-center rounded-3xl bg-white p-10 text-center ring-1 ring-stone-200/70">
+          <div className="mt-4 flex flex-col items-center rounded-3xl bg-white p-10 text-center ring-1 ring-line">
             <Package className="h-10 w-10 text-stone-300" />
             <p className="mt-3 font-semibold">No orders yet</p>
             <Link href="/products" className="btn btn-primary mt-5">Start shopping</Link>
@@ -64,7 +64,7 @@ export default async function AccountPage() {
         )}
       </section>
 
-      <section className="mt-10 rounded-3xl bg-white p-6 ring-1 ring-stone-200/70">
+      <section className="mt-10 rounded-3xl bg-white p-6 ring-1 ring-line">
         <h2 className="text-xl font-extrabold tracking-tight">Delivery details</h2>
         <p className="mt-1 text-sm text-stone-500">Saved here so checkout is filled in for you.</p>
         <div className="mt-5"><ProfileForm name={me.name} phone={me.phone} city={me.city} address={me.address} /></div>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
 import { CartDrawer } from "@/components/cart-drawer";
 import { CartProvider } from "@/components/cart-provider";
@@ -17,6 +17,7 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" });
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], display: "swap" });
 
 const description =
   "Online shopping in Pakistan for gadgets, home & kitchen, fashion, beauty and more. Best prices, Cash on Delivery nationwide, fast delivery and 7 day easy returns.";
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f2622e",
+  themeColor: "#f6f3ee",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -48,7 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const overlay = await getOverlay();
   return (
     <html lang="en-PK">
-      <body className={`${jakarta.variable} font-sans antialiased`}>
+      <body className={`${jakarta.variable} ${bricolage.variable} font-sans antialiased`}>
         <JsonLd data={organizationLd()} />
         <CatalogProvider overlay={overlay}>
         <CartProvider>

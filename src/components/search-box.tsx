@@ -52,7 +52,7 @@ export function SearchBox({ className = "", autoFocus }: { className?: string; a
           placeholder="Search for products..."
           aria-label="Search products"
           enterKeyHint="search"
-          className="w-full rounded-2xl border border-transparent bg-stone-100 py-3 pl-11 pr-10 text-[15px] outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10"
+          className="w-full rounded-full border border-line bg-white py-3 pl-11 pr-10 text-[15px] outline-none transition placeholder:text-stone-500 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10"
         />
         {q && (
           <button type="button" onClick={() => setQ("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-stone-400 hover:bg-stone-200" aria-label="Clear search">
@@ -62,7 +62,7 @@ export function SearchBox({ className = "", autoFocus }: { className?: string; a
       </form>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-stone-200">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-line">
           {!q.trim() ? (
             <div className="p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Popular searches</p>

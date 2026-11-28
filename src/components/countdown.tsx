@@ -19,10 +19,10 @@ export function Countdown() {
   }, []);
   const parts = ms === null ? ["--", "--", "--"] : [ms / 3600_000, (ms / 60_000) % 60, (ms / 1000) % 60].map((n) => String(Math.floor(n)).padStart(2, "0"));
   return (
-    <div className="flex items-center gap-1 font-mono text-sm font-bold tabular-nums" aria-label="Time left for today's deals">
+    <div className="price flex items-center gap-1 text-sm font-bold" aria-label="Time left for today's deals">
       {parts.map((p, i) => (
         <span key={i} className="flex items-center gap-1">
-          <span className="rounded-md bg-ink px-1.5 py-1 text-white">{p}</span>
+          <span className="min-w-[2.1rem] rounded-lg bg-ink px-1.5 py-1 text-center text-white">{p}</span>
           {i < 2 && <span className="text-ink">:</span>}
         </span>
       ))}

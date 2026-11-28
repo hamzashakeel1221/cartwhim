@@ -43,8 +43,8 @@ export default function CartPage() {
             <div className="rounded-2xl bg-mint/10 p-4 text-sm font-medium text-emerald-700">🎉 You have unlocked free delivery!</div>
           )}
           {lines.map(({ product, qty }) => (
-            <div key={product.slug} className="flex gap-4 rounded-2xl bg-white p-3 ring-1 ring-stone-200/70">
-              <Link href={`/products/${product.slug}`} className="w-24 shrink-0 sm:w-28"><ProductArt product={product} /></Link>
+            <div key={product.slug} className="flex gap-4 rounded-2xl bg-white p-3 ring-1 ring-line">
+              <Link href={`/products/${product.slug}`} className="w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-line sm:w-28"><ProductArt product={product} /></Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex justify-between gap-3">
                   <Link href={`/products/${product.slug}`} className="line-clamp-2 font-semibold hover:text-brand-600">{product.name}</Link>
@@ -60,7 +60,7 @@ export default function CartPage() {
           ))}
         </div>
 
-        <aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-stone-200/70 lg:sticky lg:top-40">
+        <aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-line lg:sticky lg:top-40">
           <h2 className="text-lg font-bold">Order summary</h2>
           <Summary subtotal={subtotal} shipping={shipping} total={total} />
           <Link href="/checkout" className="btn btn-primary mt-6 w-full">Checkout <ArrowRight className="h-4 w-4" /></Link>

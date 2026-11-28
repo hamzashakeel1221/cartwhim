@@ -61,8 +61,8 @@ export function CartDrawer() {
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
               {lines.map(({ product, qty }) => (
-                <div key={product.slug} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-stone-200/70">
-                  <Link href={`/products/${product.slug}`} className="w-20 shrink-0"><ProductArt product={product} /></Link>
+                <div key={product.slug} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-line">
+                  <Link href={`/products/${product.slug}`} className="w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-line"><ProductArt product={product} /></Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-2">
                       <p className="line-clamp-2 text-sm font-semibold">{product.name}</p>
@@ -80,8 +80,8 @@ export function CartDrawer() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Add a little extra</p>
                   <div className="mt-3 space-y-2">
                     {upsell.map((p) => (
-                      <div key={p.slug} className="flex items-center gap-3 rounded-2xl bg-white p-2 ring-1 ring-stone-200/70">
-                        <div className="w-12 shrink-0"><ProductArt product={p} /></div>
+                      <div key={p.slug} className="flex items-center gap-3 rounded-2xl bg-white p-2 ring-1 ring-line">
+                        <div className="w-12 shrink-0 overflow-hidden rounded-lg ring-1 ring-line"><ProductArt product={p} /></div>
                         <p className="line-clamp-1 flex-1 text-sm">{p.name}</p>
                         <span className="text-sm font-semibold">{formatPKR(p.price)}</span>
                         <button onClick={() => add(p.slug, 1, { openDrawer: true })} className="grid h-8 w-8 place-items-center rounded-full bg-ink text-white hover:bg-brand-500" aria-label={`Add ${p.name}`}><Plus className="h-4 w-4" /></button>
