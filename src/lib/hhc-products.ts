@@ -177,11 +177,11 @@ export const hhcProducts: Product[] = [
   },
   {
     "slug": "kids-projection-flashlight",
-    "name": "Kids Projection Flashlight Torch",
+    "name": "Kids Projector Torch (3 Story Discs)",
     "category": "kids-toys",
     "supplier": "hhc",
-    "supplierSku": "kids-flashlight-projection-torch-toy-with-slides",
-    "cost": 315,
+    "supplierSku": "kids-projector-torch-light-fun-learning-story-projection-toy-night-light-3-disc-28-images-random-color",
+    "cost": 288,
     "price": 899,
     "compareAt": 1699,
     "rating": 0,
@@ -189,24 +189,26 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "lamp",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/11/19/b484734884c8ce5eccdd62c918e2d74c.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/11/19/a4cb19d9d2e3edf33feff3ea0d082a07.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/11/20/55afacc19e0d5dacf95aa25a1207f562.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/11/19/6632c56d5450e09a9111d2931234188a.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/11/19/00cbc7314e9c87461ef9ac72899cc026.jpg"
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/c4930369df99a02f700731c18fc494fa.jpg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/12/968e09ef820b535fe4c866eb289424c4.jpg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/85db914745718896abdb7e3cb8e110ac.jpg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/1829b05e2cdcfcf625dcee4358fffb03.jpg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/b9e94e2b66fb21518e70a5454112a933.jpg"
     ],
-    "description": "A torch toy that projects pictures on the wall from its slides. A fun bedtime story light for kids.",
+    "description": "A torch toy that projects animal pictures on the wall or ceiling. Slide in one of the 3 story discs and turn bedtime into a story time. Colour is random.",
     "highlights": [
-      "Projects pictures on the wall",
-      "Comes with slides",
+      "Projects bright pictures on the wall or ceiling",
+      "3 story discs with 8 pictures each",
       "Fits small hands",
-      "Great bedtime toy"
+      "A fun night light for bedtime stories"
     ],
     "tags": [
       "trending",
       "deal",
       "new"
-    ]
+    ],
+    "video": "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/12/d1b3feb8b9beb854f5851d54f5aaff16.mp4",
+    "shipsFrom": "Lahore"
   },
   {
     "slug": "waterproof-bike-cover",
@@ -236,37 +238,6 @@ export const hhcProducts: Product[] = [
     ],
     "tags": [
       "trending",
-      "deal",
-      "new"
-    ]
-  },
-  {
-    "slug": "mini-air-pump-bike-cycle",
-    "name": "Mini Air Pump for Bikes and Cycles",
-    "category": "electronics",
-    "supplier": "hhc",
-    "supplierSku": "mini-air-pump-for-bikes-cycle-compact-inflator-device-designed-for-portable-air-inflation-and-convenient-pumping-maintenance-routine-random-color",
-    "cost": 488,
-    "price": 999,
-    "compareAt": 1799,
-    "rating": 0,
-    "reviews": 0,
-    "stock": 20,
-    "icon": "car",
-    "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/07/22/b48a72f79a3b8340d2da07fa04216b6d.jpeg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/07/22/d5be612c8a9d5cf020ce89fbe82b0c71.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/07/22/1ad23787d6b93e8890251df22107dd2d.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/07/22/8440436de1e70dab5be6f6989db58734.jpg"
-    ],
-    "description": "A compact hand air pump for bike and cycle tyres. Keep it with you for quick top-ups on the road.",
-    "highlights": [
-      "Compact and portable",
-      "For bike and cycle tyres",
-      "Easy to carry",
-      "Colour sent at random"
-    ],
-    "tags": [
       "deal",
       "new"
     ]
@@ -435,40 +406,6 @@ export const hhcProducts: Product[] = [
     "video": "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/12/04/52962faae82bb587efbebb7216f60b02.mp4"
   },
   {
-    "slug": "hair-colour-stick",
-    "name": "Instant Hair Colour Stick 20g",
-    "category": "beauty",
-    "supplier": "hhc",
-    "supplierSku": "hairdressing-wand-instant-root-touch-up-natural-hair-color-stick-for-hair-coverage-20g",
-    "cost": 321,
-    "price": 899,
-    "compareAt": 1699,
-    "rating": 0,
-    "reviews": 0,
-    "stock": 20,
-    "icon": "sparkles",
-    "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/05/10/b974a5b61c7b342da9186dc82117b012.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/05/10/7d5e5710609b47cc5bdced413d679179.jpeg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/05/10/6e9504e3e6ebf8a82b28f42ef148d94d.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/05/10/f33da49f31cbdf62ea35dea17d6511dd.jpeg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/09/12/a104c4eab1f2017f853ad84ebe868205.jpeg"
-    ],
-    "description": "A quick root touch-up stick that covers grey hair at the roots in seconds.",
-    "highlights": [
-      "20g stick",
-      "Instant root touch-up",
-      "Easy to carry",
-      "Washes out with shampoo"
-    ],
-    "tags": [
-      "trending",
-      "deal",
-      "new"
-    ],
-    "video": "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/05/10/c3298769c7e813577545f8217bd5155d.mp4"
-  },
-  {
     "slug": "t9-hair-trimmer",
     "name": "T9 Hair Trimmer (Gold)",
     "category": "beauty",
@@ -500,37 +437,6 @@ export const hhcProducts: Product[] = [
       "new"
     ],
     "video": "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/03/02/5a3848f15074670a2b812504f53999e2.mp4"
-  },
-  {
-    "slug": "glass-salt-pepper-grinder",
-    "name": "Manual Glass Salt and Pepper Grinder",
-    "category": "home-kitchen",
-    "supplier": "hhc",
-    "supplierSku": "manual-glass-pepper-and-salt-grinder-random-color",
-    "cost": 369,
-    "price": 899,
-    "compareAt": 1699,
-    "rating": 0,
-    "reviews": 0,
-    "stock": 20,
-    "icon": "utensils",
-    "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/12/bac5163bd905bb4c5c411da80e337438.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/78e44d2a3826f9378f373e90ad1e4ca4.jpeg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/25825f113e25009937359a25dfa84547.jpeg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/69ad8e71a63394c3858ee4709484607e.jpeg"
-    ],
-    "description": "A glass grinder for fresh black pepper, salt and spices at the table.",
-    "highlights": [
-      "Glass body, see what's inside",
-      "Grind fresh pepper and salt",
-      "Refillable",
-      "Colour sent at random"
-    ],
-    "tags": [
-      "deal",
-      "new"
-    ]
   },
   {
     "slug": "c-shape-side-table",
