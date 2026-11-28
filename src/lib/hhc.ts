@@ -185,7 +185,7 @@ export type HhcOrderDetail = {
 };
 
 export async function placeHhcOrder(input: {
-  products: HhcOrderLine[]; fullName: string; address: string; destinationCity: string; phone: string; bpId: number; sellPrice: number;
+  products: HhcOrderLine[]; fullName: string; address: string; destinationCity: string; phone: string; bpId: number; sellPrice: number; prepaid?: boolean;
 }): Promise<HhcOrderDetail> {
   return hhcSend<HhcOrderDetail>("POST", "/dropshipper/open/orders", {
     products: input.products,
@@ -195,8 +195,9 @@ export async function placeHhcOrder(input: {
     phone: input.phone,
     bp_id: input.bpId,
     shp_type: 1,
-    payment_method: "cod",
-    sell_price: input.sellPrice,
+    // "ap" (advance payment): the customer already paid us in full, so the courier collects nothing and HHC
+    // charges its cost to the HHC wallet instead. "cod": the courier collects sell_price.
+    ...(input.prepaid ? { payment_method: "ap" } : { payment_method: "cod", sell_price: input.sellPrice }),
   });
 }
 

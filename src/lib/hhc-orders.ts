@@ -152,10 +152,11 @@ export async function pushOrderToHhc(id: string, opts: { manual?: boolean; city?
     const hhcItemsTotal = order.items.filter((i) => i.supplier === "hhc").reduce((s, i) => s + i.price * i.qty, 0);
     if (order.advance && order.advance.status !== "paid") throw new HhcError("Waiting for the customer's advance payment. Confirm it on this order first.", 422);
     const advancePaid = order.advance?.status === "paid" ? order.advance.amount : 0;
+    const prepaid = advancePaid >= order.total;
     const sellPrice = hhcItemsTotal + order.shipping - advancePaid; // the COD amount the courier collects
     const placed = await placeHhcOrder({
       products: lines, fullName: order.customer.name, address: order.customer.address, destinationCity: destination.id, phone,
-      bpId: await businessProfileId(), sellPrice,
+      bpId: await businessProfileId(), sellPrice, prepaid,
     });
     if (!placed?.id) throw new HhcError("HHC did not return an order number.", 502);
 

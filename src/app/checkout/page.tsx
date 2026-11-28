@@ -20,7 +20,7 @@ export default function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [me, setMe] = useState<Me | undefined>(undefined);
-  // Set when the server asks this customer (who returned an order before) to pay part of the order in advance.
+  // Set when the server asks this customer (who returned an order before) to pay the order in advance.
   const [advance, setAdvance] = useState<{ amount: number; total: number; accounts: string } | null>(null);
 
   useEffect(() => {
@@ -142,8 +142,8 @@ export default function CheckoutPage() {
             <section id="advance" className="rounded-3xl bg-violet-50 p-6 ring-1 ring-violet-200">
               <h2 className="text-lg font-bold text-violet-950">Advance payment needed</h2>
               <p className="mt-2 text-sm leading-relaxed text-violet-900">
-                An earlier order on this number was returned, so we ask for <b className="price">{formatPKR(advance.amount)}</b> in advance.
-                You pay the remaining <b className="price">{formatPKR(advance.total - advance.amount)}</b> in cash on delivery.
+                An earlier order on this number was not received, so this order needs full payment in advance:
+                {" "}<b className="price">{formatPKR(advance.amount)}</b>. We send it as soon as we confirm your payment.
               </p>
               <div className="mt-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-violet-200">
                 <p className="font-semibold">Send the advance to</p>

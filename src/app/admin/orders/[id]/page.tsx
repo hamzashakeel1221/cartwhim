@@ -107,7 +107,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
             <section className={`rounded-3xl p-5 ring-1 ${order.advance.status === "awaiting" ? "bg-violet-50 ring-violet-200" : "bg-white ring-stone-200/70"}`}>
               <h2 className="font-bold">Advance payment</h2>
               <p className="mt-2 text-sm text-stone-600">
-                This customer returned an order before, so they were asked to pay <b className="text-ink">{formatPKR(order.advance.amount)}</b> in advance.
+                This customer returned an order before, so they were asked to pay <b className="text-ink">{formatPKR(order.advance.amount)}</b> in advance (the full order).
                 Transaction ID: <b className="font-mono text-ink">{order.advance.ref ?? "–"}</b>
               </p>
               {order.advance.status === "awaiting" ? (
@@ -118,7 +118,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
                     <button className="btn btn-ghost px-5 py-2.5 text-sm">Not received, cancel order</button></form>
                 </div>
               ) : (
-                <p className="mt-2 text-sm font-semibold">{order.advance.status === "paid" ? "Received. The rider collects the rest." : "Rejected. The order was cancelled."}</p>
+                <p className="mt-2 text-sm font-semibold">{order.advance.status === "paid" ? codAmount(order) > 0 ? "Received. The rider collects the rest." : "Received. Fully paid, the rider collects nothing." : "Rejected. The order was cancelled."}</p>
               )}
             </section>
           )}

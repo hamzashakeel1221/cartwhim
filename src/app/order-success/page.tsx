@@ -15,7 +15,7 @@ export default async function OrderSuccess({ searchParams }: { searchParams: Pro
       <h1 className="mt-6 text-3xl font-extrabold tracking-tight">Shukriya! Your order is placed.</h1>
       {id && (
         <p className="mt-3 text-stone-600">
-          Order number <b className="text-ink">{id}</b>{total && <> · Pay <b className="price text-ink">{formatPKR(cod)}</b> in cash on delivery</>}
+          Order number <b className="text-ink">{id}</b>{total && (cod > 0 ? <> · Pay <b className="price text-ink">{formatPKR(cod)}</b> in cash on delivery</> : <> · Paid in advance, nothing to pay on delivery</>)}
         </p>
       )}
       {adv > 0 && (

@@ -40,10 +40,10 @@ export async function POST(req: Request) {
 
   const total = subtotal + shipping;
 
-  // Customers who returned an order before pay part of this one in advance.
+  // Customers who returned an order before pay this one in full, in advance.
   let advance: Order["advance"];
   if (await hasReturnedBefore(data.phone).catch(() => false)) {
-    const amount = advanceFor(items, total);
+    const amount = advanceFor(total);
     if (amount > 0) {
       if (!data.advanceRef) {
         return NextResponse.json(
