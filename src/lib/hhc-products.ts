@@ -19,8 +19,8 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "dumbbell",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/09/29/13fdcac0d37e57198be89fc0dab02d00.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/09/29/2b5b0ad1a49847eb76db419396e9023a.jpg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/09/29/13fdcac0d37e57198be89fc0dab02d00.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/09/29/af839d5ac8d9597a9329cb01f6e4fe5b.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/09/29/0fd3f9ce47b5d58761ff8b275dbbc4bd.jpg"
     ],
@@ -52,8 +52,8 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "pencil",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/08/15/5fee686d2052676b9e76c5270dfa1737.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/08/15/aba14682878ad04daf2ff24c037eefe2.jpeg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/08/15/5fee686d2052676b9e76c5270dfa1737.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/08/15/19763e7b01a70e10ecf8e6548a27ef2b.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/08/15/de461e53b24c8f1e45046f099a3d8337.jpeg"
     ],
@@ -121,8 +121,8 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "baby",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/01/WhatsApp-Image-2025-01-13-at-11.56.30-AM.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/2c9e6036-05f1-4532-ad6f-36cee4b822a9.jpeg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/01/WhatsApp-Image-2025-01-13-at-11.56.30-AM.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/a473657c-8bcd-4a58-a06d-ef41803bc226.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/01/WhatsApp-Image-2025-01-13-at-11.56.32-AM.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/01/WhatsApp-Image-2025-01-13-at-11.56.31-AM.jpeg",
@@ -189,10 +189,10 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "lamp",
     "images": [
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/1829b05e2cdcfcf625dcee4358fffb03.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/c4930369df99a02f700731c18fc494fa.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/12/968e09ef820b535fe4c866eb289424c4.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/85db914745718896abdb7e3cb8e110ac.jpg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/1829b05e2cdcfcf625dcee4358fffb03.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/10/14/b9e94e2b66fb21518e70a5454112a933.jpg"
     ],
     "description": "A torch toy that projects animal pictures on the wall or ceiling. Slide in one of the 3 story discs and turn bedtime into a story time. Colour is random.",
@@ -224,8 +224,8 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "car",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/Untitled-25-1.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/04/472dc51da1e0f1192f748541102e13c4.jpg",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/Untitled-25-1.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/04/9ffcc39930a02f45bf4fa12dac31440a.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/04/7c53e3d13eea8677ea494cfec37da799.jpg"
     ],
@@ -256,9 +256,9 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "utensils",
     "images": [
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/WhatsApp-Image-2024-09-20-at-1.09.40-PM.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/10/WhatsApp-Image-2024-10-10-at-5.37.25-PM.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/WhatsApp-Image-2024-09-20-at-1.09.41-PM-1.jpeg",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/WhatsApp-Image-2024-09-20-at-1.09.40-PM.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/WhatsApp-Image-2024-09-20-at-1.09.39-PM-1.jpeg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/09/WhatsApp-Image-2024-09-20-at-1.09.38-PM.jpeg"
     ],
@@ -289,8 +289,8 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "smartphone",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/05/1-22.webp",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/05/2-21.webp",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/05/1-22.webp",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/05/3-19.webp",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/05/4-11.webp",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2024/05/5-9.webp"
@@ -387,8 +387,8 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "sparkles",
     "images": [
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/11/18/593c71928522c82675ed54866a4af173.png",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/11/18/73d7aacc77d3196c3775c909943738b8.png",
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/11/18/593c71928522c82675ed54866a4af173.png",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2025/11/18/76e6a102747290a9f0f7edaff245f214.png"
     ],
     "description": "Soft knee warmers that keep your knees warm in winter. Easy to wear under clothes every day.",
@@ -419,10 +419,10 @@ export const hhcProducts: Product[] = [
     "stock": 20,
     "icon": "scissors",
     "images": [
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/03/02/57e2d310ef8a8b387d385e3371fdf234.jpg",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/02/28/fa301b9e9b53bf7d40c6bc94a2e876bc.webp",
       "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/02/28/ab7a2b94efd60c7ad78cd8c894f46177.webp",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/02/28/87cfeb775e6f293c0c975a4d958f3805.webp",
-      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/03/02/57e2d310ef8a8b387d385e3371fdf234.jpg"
+      "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/02/28/87cfeb775e6f293c0c975a4d958f3805.webp"
     ],
     "description": "The popular T9 trimmer with a gold dragon-design body, for beard lines, fades and detail work.",
     "highlights": [

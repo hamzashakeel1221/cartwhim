@@ -173,20 +173,24 @@ function HeroPicks({ picks }: { picks: Product[] }) {
   const [a, b, c] = picks;
   const tile = (p: Product, big: boolean, priority = false) => (
     <Link href={`/products/${p.slug}`} className="group relative block overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-line">
-      <div className={`relative ${big ? "aspect-[4/5]" : "aspect-square"}`}>
+      <div className="relative aspect-square">
         {photo(p) && <Image src={big ? p.images![0] : photo(p)!} alt={p.name} fill priority={priority} sizes={big ? "(max-width: 1024px) 60vw, 30vw" : "(max-width: 1024px) 40vw, 18vw"} className="photo-enhance object-cover transition duration-700 ease-out group-hover:scale-[1.04]" />}
       </div>
-      <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl bg-white/92 px-3 py-2 shadow-lift backdrop-blur">
-        <p className="line-clamp-1 text-xs font-medium sm:text-sm">{p.name}</p>
-        <p className="price shrink-0 text-sm font-bold">{formatPKR(p.price)}</p>
-      </div>
+      {big ? (
+        <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl bg-white/95 px-3 py-2 shadow-lift">
+          <p className="line-clamp-1 text-xs font-medium sm:text-sm">{p.name}</p>
+          <p className="price shrink-0 text-sm font-bold">{formatPKR(p.price)}</p>
+        </div>
+      ) : (
+        <p className="price absolute bottom-2 left-2 rounded-lg bg-white/95 px-2 py-1 text-xs font-bold shadow-lift sm:text-sm">{formatPKR(p.price)}</p>
+      )}
     </Link>
   );
   if (!a) return null;
   return (
-    <div className="grid grid-cols-[1.25fr_1fr] gap-3 sm:gap-4">
+    <div className="grid grid-cols-[1.6fr_1fr] items-start gap-3 sm:gap-4">
       {tile(a, true, true)}
-      <div className="grid content-between gap-3 sm:gap-4">
+      <div className="grid gap-3 sm:gap-4">
         {b && tile(b, false)}
         {c && tile(c, false)}
       </div>
