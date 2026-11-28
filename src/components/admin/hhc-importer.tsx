@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Search } from "lucide-react";
 import { categories } from "@/lib/catalog";
+import { priceFor, profitFor, wasPriceFor } from "@/lib/pricing";
 import { formatPKR } from "@/lib/format";
 
 type Variation = { id: number; name: string; status: number; sale_price: number; quantity: number; product_thumbnail: string | null };
@@ -23,19 +24,6 @@ export const IN_DEMAND = [
 type Loose = any;
 const H = { "x-cartwhim-admin": "1" };
 const field = "w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500";
-
-// Pricing rule: sell at HHC cost + your margin (Rs. 500 to 1,000), ending in 9.
-export const MIN_MARGIN = 500;
-export const MAX_MARGIN = 1000;
-export function priceFor(cost: number, margin: number) {
-  const m = Math.min(MAX_MARGIN, Math.max(MIN_MARGIN, margin));
-  const p = Math.ceil((cost + m + 1) / 100) * 100 - 1; // e.g. 423 + 500 → 999
-  return p - cost > MAX_MARGIN ? cost + MAX_MARGIN : p;
-}
-/** The struck-through "was" price: about 45% off, ending in 9. */
-export function wasPriceFor(price: number) {
-  return Math.ceil((price * 1.8) / 100) * 100 - 1;
-}
 
 export function HhcImporter() {
   const [q, setQ] = useState("");
@@ -65,7 +53,7 @@ export function HhcImporter() {
     if (!res.ok) { setMsg({ ok: false, text: body.error ?? "Sync failed" }); return; }
     const parts = [`Checked ${body.checked} HHC products.`];
     if (body.unavailable.length) parts.push(`${body.unavailable.length} out of stock at HHC (stock set to 0): ${body.unavailable.join(", ")}.`);
-    if (body.lossMaking.length) parts.push(`Your margin is now under Rs. 500 for: ${body.lossMaking.join(", ")}. Raise those prices.`);
+    if (body.lossMaking.length) parts.push(`Your profit is now under your pricing policy for: ${body.lossMaking.join(", ")}. Raise those prices.`);
     setMsg({ ok: !body.lossMaking.length, text: parts.join(" ") });
   }
 
@@ -113,8 +101,9 @@ function HhcCard({ p, imported, onImported }: { p: HhcProduct; imported: Record<
   const variation = variations.find((v) => v.id === variationId);
   const cost = Math.round(variation ? variation.sale_price : p.wholesalePrice);
   const stock = variation ? variation.quantity : p.quantity;
-  const [margin, setMargin] = useState(String(MIN_MARGIN));
-  const price = priceFor(cost, Number(margin) || 0);
+  const policy = profitFor(cost); // your profit policy for this cost (lib/pricing.ts)
+  const [margin, setMargin] = useState("");
+  const price = priceFor(cost, Number(margin) || policy);
   const was = wasPriceFor(price);
   const [category, setCategory] = useState(categories[0].slug);
   const [enhance, setEnhance] = useState(false);
@@ -122,7 +111,7 @@ function HhcCard({ p, imported, onImported }: { p: HhcProduct; imported: Record<
   const sku = variationId ? `${p.id}-v${variationId}` : String(p.id);
   const done = imported[sku];
   const profit = price - cost;
-  const marginOk = Number(margin) >= MIN_MARGIN && Number(margin) <= MAX_MARGIN;
+  const marginOk = !margin || Number(margin) >= policy;
 
   async function importIt() {
     setState({ busy: true });
@@ -159,8 +148,8 @@ function HhcCard({ p, imported, onImported }: { p: HhcProduct; imported: Record<
         ) : (
           <div className="space-y-2">
             <div className="flex gap-2">
-              <label className="flex-1 text-xs text-stone-500">Your margin (500–1,000)
-                <input value={margin} onChange={(e) => setMargin(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={`${field} mt-1`} />
+              <label className="flex-1 text-xs text-stone-500">Your profit (policy: {formatPKR(policy)})
+                <input value={margin} placeholder={String(policy)} onChange={(e) => setMargin(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={`${field} mt-1`} />
               </label>
               <label className="flex-1 text-xs text-stone-500">Category
                 <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${field} mt-1`}>
@@ -176,7 +165,7 @@ function HhcCard({ p, imported, onImported }: { p: HhcProduct; imported: Record<
               Sells at <b>{formatPKR(price)}</b> <span className="text-stone-400 line-through">{formatPKR(was)}</span>{" "}
               <span className="rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-bold text-white">-{Math.round((1 - price / was) * 100)}%</span>
             </p>
-            <p className={`text-xs ${marginOk ? "text-emerald-700" : "text-red-600"}`}>Your margin: {formatPKR(profit)}{!marginOk && " (keep it between 500 and 1,000)"}</p>
+            <p className={`text-xs ${marginOk ? "text-emerald-700" : "text-red-600"}`}>Your profit: {formatPKR(profit)}{!marginOk && ` (your policy is at least ${formatPKR(policy)})`}</p>
             <button onClick={importIt} disabled={state.busy || !marginOk} className="btn btn-primary w-full justify-center">{state.busy ? "Importing…" : "Import to CartWhim"}</button>
             {state.error && <p className="text-xs text-red-600">{state.error}</p>}
           </div>
