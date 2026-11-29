@@ -1,13 +1,17 @@
-import { findMedia, serveR2 } from "@/lib/media";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { findMedia, serveR2, bucket } from "@/lib/media";
 
 // Serves product photos. ?s=thumb → small card image, ?s=original → the untouched source file,
 // default → the 4K version (or the original until the 4K version exists).
-// Photo ids are random and a given URL never changes content... except the default size, which switches to 4K once
-// the upscale step has run, so it is cached for a day rather than forever.
+// ?w=400|600|800|1200|1600 → a resized WebP copy of that, so phones never download a 4K file. Resized copies are
+// kept in Cloudflare's cache. The default size switches to 4K once the upscale step has run, so it is cached for a day.
+const WIDTHS = [200, 400, 600, 800, 1200, 1600];
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
-  const s = new URL(req.url).searchParams.get("s");
+  const url = new URL(req.url);
+  const s = url.searchParams.get("s");
   const size = s === "thumb" ? "thumb" : s === "original" ? "original" : "full";
   const media = await findMedia(id, size).catch(() => null);
   if (!media || media.kind !== "image") return new Response("Not found", { status: 404 });
@@ -17,6 +21,29 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       headers: { "Content-Type": media.mime, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },
     });
   }
+
+  const w = Number(url.searchParams.get("w"));
+  if (WIDTHS.includes(w) && size !== "original") {
+    const cache = (caches as unknown as { default: Cache }).default;
+    const hit = await cache.match(req.url).catch(() => undefined);
+    if (hit) return hit;
+    try {
+      const { env } = await getCloudflareContext({ async: true });
+      const obj = await (await bucket()).get(media.key!);
+      if (obj && env.IMAGES) {
+        const out = await env.IMAGES.input(obj.body).transform({ width: w, fit: "scale-down" }).output({ format: "image/webp", quality: 88 });
+        const body = await out.response().arrayBuffer();
+        const res = new Response(body, {
+          headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" },
+        });
+        await cache.put(req.url, res.clone()).catch(() => {});
+        return res;
+      }
+    } catch (e) {
+      console.warn("Resize failed, serving the full photo", e);
+    }
+  }
+
   const res = await serveR2(media.key!, req, media.mime);
   if (size === "full" && res.ok) res.headers.set("Cache-Control", "public, max-age=86400");
   return res;

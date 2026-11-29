@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isOwnPhoto, photoSrc } from "@/lib/photo-src";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Banknote, MessageCircle, RotateCcw, Truck } from "lucide-react";
 import { Countdown } from "@/components/countdown";
@@ -78,7 +79,7 @@ export default async function Home() {
           {cats.map((c) => (
             <Link key={c.slug} href={`/category/${c.slug}`} className="group w-[38%] shrink-0 sm:w-auto">
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-                {photo(c.items[0]) && <Image src={photo(c.items[0])!} alt={c.items[0].name} fill sizes="(max-width: 640px) 40vw, 16vw" className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]" />}
+                {photo(c.items[0]) && <Image src={photoSrc(photo(c.items[0])!, 600)} unoptimized={isOwnPhoto(photo(c.items[0])!)} alt={c.items[0].name} fill sizes="(max-width: 640px) 40vw, 16vw" className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]" />}
               </div>
               <p className="mt-2 text-sm font-semibold leading-tight">{c.name}</p>
               <p className="text-xs text-stone-500">{c.items.length} product{c.items.length === 1 ? "" : "s"}</p>
@@ -174,7 +175,7 @@ function HeroPicks({ picks }: { picks: Product[] }) {
   const tile = (p: Product, big: boolean, priority = false) => (
     <Link href={`/products/${p.slug}`} className="group relative block overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-line">
       <div className="relative aspect-square">
-        {photo(p) && <Image src={big ? p.images![0] : photo(p)!} alt={p.name} fill priority={priority} sizes={big ? "(max-width: 1024px) 60vw, 30vw" : "(max-width: 1024px) 40vw, 18vw"} className="photo-enhance object-cover transition duration-700 ease-out group-hover:scale-[1.04]" />}
+        {photo(p) && <Image src={photoSrc(big ? p.images![0] : photo(p)!, big ? 1200 : 600)} unoptimized={isOwnPhoto(big ? p.images![0] : photo(p)!)} alt={p.name} fill priority={priority} sizes={big ? "(max-width: 1024px) 60vw, 30vw" : "(max-width: 1024px) 40vw, 18vw"} className="photo-enhance object-cover transition duration-700 ease-out group-hover:scale-[1.04]" />}
       </div>
       {big ? (
         <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl bg-white/95 px-3 py-2 shadow-lift">
@@ -222,7 +223,7 @@ function Collection({ href, title, price, items, tone }: { href: string; title: 
       <div className="absolute -right-6 top-1/2 flex -translate-y-1/2 gap-2 sm:right-6 sm:gap-3">
         {shots.map((p, i) => photo(p) && (
           <div key={p.slug} className={`relative w-[5.5rem] overflow-hidden rounded-2xl bg-white shadow-float sm:w-36 ${i ? "translate-y-6 rotate-3" : "-rotate-3"} transition duration-500 group-hover:rotate-0`}>
-            <div className="relative aspect-square"><Image src={photo(p)!} alt={p.name} fill sizes="150px" className="photo-enhance object-cover" /></div>
+            <div className="relative aspect-square"><Image src={photoSrc(photo(p)!, 400)} unoptimized={isOwnPhoto(photo(p)!)} alt={p.name} fill sizes="150px" className="photo-enhance object-cover" /></div>
           </div>
         ))}
       </div>

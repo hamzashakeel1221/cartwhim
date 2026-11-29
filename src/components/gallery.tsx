@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isOwnPhoto, photoSrc } from "@/lib/photo-src";
 import { Play } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Product } from "@/lib/catalog";
@@ -35,7 +36,7 @@ export function Gallery({ product }: { product: Product }) {
         {media.map((m, i) => (
           <div key={m.src} className="relative aspect-square w-full shrink-0 snap-center bg-white">
             {m.kind === "image" ? (
-              <Image src={m.src} alt={`${product.name} photo ${i + 1}`} fill priority={i === 0} quality={90} sizes="(max-width: 1024px) 100vw, 50vw" className="photo-enhance object-contain" />
+              <Image src={photoSrc(m.src, 1600)} unoptimized={isOwnPhoto(m.src)} alt={`${product.name} photo ${i + 1}`} fill priority={i === 0} quality={90} sizes="(max-width: 1024px) 100vw, 50vw" className="photo-enhance object-contain" />
             ) : (
               <video src={m.src} controls playsInline muted preload="metadata" className="h-full w-full bg-black object-contain" aria-label={`${product.name} video`} />
             )}
@@ -49,10 +50,10 @@ export function Gallery({ product }: { product: Product }) {
         {media.map((m, i) => (
           <button key={m.src} onClick={() => goTo(i)} className={`relative h-20 w-20 overflow-hidden rounded-xl bg-white ring-2 transition ${i === active ? "ring-ink" : "ring-line opacity-70 hover:opacity-100"}`} aria-label={m.kind === "video" ? "Play video" : `Show photo ${i + 1}`}>
             {m.kind === "image" ? (
-              <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={Boolean(m.thumb?.startsWith("/api/photo/"))} className="photo-enhance object-contain" />
+              <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={isOwnPhoto(m.thumb ?? m.src)} className="photo-enhance object-contain" />
             ) : (
               <>
-                {m.poster && <Image src={m.poster} alt="" fill sizes="80px" className="object-contain opacity-60" />}
+                {m.poster && <Image src={photoSrc(m.poster, 200)} unoptimized={isOwnPhoto(m.poster)} alt="" fill sizes="80px" className="object-contain opacity-60" />}
                 <span className="absolute inset-0 grid place-items-center bg-ink/40"><Play className="h-7 w-7 fill-white text-white" /></span>
               </>
             )}
