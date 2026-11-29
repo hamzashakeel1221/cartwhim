@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
 import { products as builtIn } from "@/lib/catalog";
-import { addImage, MAX_PHOTO_BYTES } from "@/lib/media";
-import { getAdminProduct, invalidateCatalog, sniffImage } from "@/lib/product-store";
+import { addImage, hasBucket, MAX_PHOTO_BYTES } from "@/lib/media";
+import { addPhoto, getAdminProduct, invalidateCatalog, sniffImage } from "@/lib/product-store";
 
 // Photos are saved byte for byte as uploaded (full resolution, no re-compression) in R2.
 // The browser also sends a small thumbnail for product cards.
@@ -23,7 +23,15 @@ export async function POST(req: Request) {
     const t = await thumb.arrayBuffer();
     if (sniffImage(new Uint8Array(t))) thumbData = t;
   }
-  const res = await addImage(slug, data, { thumb: thumbData }).catch((e) => {
+  let save: () => Promise<{ id: string } | { error: string }> = () => addImage(slug, data, { thumb: thumbData });
+  if (!(await hasBucket())) {
+    // Until R2 storage is turned on, photos go in the database, which takes files up to about 1.8 MB.
+    const mime = sniffImage(new Uint8Array(data));
+    if (!mime) return NextResponse.json({ error: "Use a JPG, PNG or WebP photo" }, { status: 415 });
+    if (data.byteLength > 1_800_000) return NextResponse.json({ error: "Photos over 1.8 MB need R2 storage turned on (see README)." }, { status: 413 });
+    save = () => addPhoto(slug, mime, data, thumbData);
+  }
+  const res = await save().catch((e) => {
     console.error(e);
     return { error: "Could not save. Has the database been updated and the MEDIA bucket connected?" };
   });

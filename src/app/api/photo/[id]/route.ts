@@ -11,6 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const size = s === "thumb" ? "thumb" : s === "original" ? "original" : "full";
   const media = await findMedia(id, size).catch(() => null);
   if (!media || media.kind !== "image") return new Response("Not found", { status: 404 });
+  if (media.link) return Response.redirect(media.link, 302);
   if (media.legacy) {
     return new Response(media.legacy, {
       headers: { "Content-Type": media.mime, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },

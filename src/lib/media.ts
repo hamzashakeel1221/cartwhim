@@ -24,6 +24,27 @@ export function sniffImage(bytes: Uint8Array): PhotoMime | null {
 
 export type VideoMime = "video/mp4" | "video/webm" | "video/quicktime";
 
+/** True once the R2 bucket is connected (wrangler.jsonc → r2_buckets). Without it, imports link to HHC's files. */
+export async function hasBucket(): Promise<boolean> {
+  const { env } = await getCloudflareContext({ async: true });
+  return Boolean(env.MEDIA);
+}
+
+/** Record a photo or video that stays on the supplier's server (no copy). Used until R2 storage is turned on. */
+export async function addLinked(slug: string, kind: "image" | "video", url: string): Promise<{ id: string } | { error: string }> {
+  const c = await counts(slug);
+  if (kind === "image" && (c.images ?? 0) >= MAX_PHOTOS) return { error: `A product can have up to ${MAX_PHOTOS} photos.` };
+  if (kind === "video" && (c.videos ?? 0) >= MAX_VIDEOS) return { error: `A product can have up to ${MAX_VIDEOS} videos.` };
+  const id = crypto.randomUUID();
+  const mime = kind === "video" ? "video/mp4" : /\.png(\?|$)/i.test(url) ? "image/png" : /\.webp(\?|$)/i.test(url) ? "image/webp" : "image/jpeg";
+  const d = await db();
+  await d
+    .prepare(`INSERT INTO product_photos (id, product_slug, position, mime, data, thumb, created_at, kind, source_url) VALUES (?, ?, ?, ?, x'', NULL, ?, ?, ?)`)
+    .bind(id, slug, c.last + 1, mime, new Date().toISOString(), kind, url)
+    .run();
+  return { id };
+}
+
 export async function bucket(): Promise<R2Bucket> {
   const { env } = await getCloudflareContext({ async: true });
   if (!env.MEDIA) throw new Error("The MEDIA R2 bucket is not connected (wrangler.jsonc → r2_buckets).");
@@ -154,7 +175,7 @@ export async function deleteAllMedia(slug: string) {
   for (let i = 0; i < keys.length; i += 1000) await b!.delete(keys.slice(i, i + 1000));
 }
 
-export type MediaFile = { id: string; kind: "image" | "video"; mime: string; key: string | null; legacy?: ArrayBuffer };
+export type MediaFile = { id: string; kind: "image" | "video"; mime: string; key: string | null; legacy?: ArrayBuffer; link?: string };
 
 /**
  * What to serve for a media id. size: "thumb" (cards), "full" (the 4K version, or the original until it exists),
@@ -163,14 +184,18 @@ export type MediaFile = { id: string; kind: "image" | "video"; mime: string; key
 export async function findMedia(id: string, size: "thumb" | "full" | "original"): Promise<MediaFile | null> {
   const d = await db();
   const row = await d
-    .prepare(`SELECT id, kind, mime, r2_key, r2_key_4k, CASE
+    .prepare(`SELECT id, kind, mime, r2_key, r2_key_4k, source_url, CASE
         WHEN r2_key IS NULL AND ? = 'thumb' THEN COALESCE(thumb, data)
         WHEN r2_key IS NULL THEN data
         WHEN ? = 'thumb' THEN thumb
       END AS blob FROM product_photos WHERE id = ?`)
     .bind(size, size, id)
-    .first<{ id: string; kind: "image" | "video"; mime: string; r2_key: string | null; r2_key_4k: string | null; blob: ArrayBuffer | number[] | null }>();
+    .first<{ id: string; kind: "image" | "video"; mime: string; r2_key: string | null; r2_key_4k: string | null; source_url: string | null; blob: ArrayBuffer | number[] | null }>();
   if (!row) return null;
+  // Linked to the supplier's file (no copy stored).
+  if (!row.r2_key && row.source_url) {
+    return { id: row.id, kind: row.kind, mime: row.mime, key: null, link: row.source_url };
+  }
   const toBuf = (raw: ArrayBuffer | number[]) => (raw instanceof ArrayBuffer ? raw : new Uint8Array(raw).buffer);
   if (row.blob && (row.r2_key === null || size === "thumb")) {
     const legacy = toBuf(row.blob);

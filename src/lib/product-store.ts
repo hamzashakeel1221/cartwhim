@@ -72,16 +72,22 @@ function rowToProduct(r: ProductRow): Product {
   };
 }
 
-type PhotoRow = { id: string; product_slug: string; kind: "image" | "video" | null };
+type PhotoRow = { id: string; product_slug: string; kind: "image" | "video" | null; link?: string | null };
+
+// Supplier hosts that next/image may load from (next.config.ts → images.remotePatterns). Other links go through
+// /api/photo, which redirects to them.
+const DIRECT_HOSTS = /^https:\/\/hhcnewapp\.blr1\.cdn\.digitaloceanspaces\.com\/uploads\//;
 
 function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
   const map: CatalogOverlay["photos"] = {};
-  for (const p of rows) {
+  for (const row of rows) {
+    const p = { ...row, link: row.link && (row.kind === "video" || DIRECT_HOSTS.test(row.link)) ? row.link : null };
     const entry = (map[p.product_slug] ??= { images: [], thumbs: [] });
-    if (p.kind === "video") (entry.videos ??= []).push(productVideoUrl(p.id));
+    // Files still on the supplier's server are used straight from there (resized by next/image like other HHC photos).
+    if (p.kind === "video") (entry.videos ??= []).push(p.link ?? productVideoUrl(p.id));
     else {
-      entry.images.push(productPhotoUrl(p.id));
-      entry.thumbs.push(productPhotoUrl(p.id, true));
+      entry.images.push(p.link ?? productPhotoUrl(p.id));
+      entry.thumbs.push(p.link ?? productPhotoUrl(p.id, true));
     }
   }
   return map;
@@ -105,7 +111,7 @@ async function loadOverlay(): Promise<CatalogOverlay> {
     const d = await db();
     const [prods, photos] = await d.batch([
       d.prepare(`SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`),
-      d.prepare(`SELECT id, product_slug, kind FROM product_photos ORDER BY product_slug, position, created_at`),
+      d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`),
     ]);
     const value = { added: (prods.results as ProductRow[]).map(rowToProduct), photos: buildPhotoMap(photos.results as PhotoRow[]) };
     memo = { at: Date.now(), value };
@@ -159,7 +165,7 @@ export async function listAdminProducts(): Promise<{ ready: boolean; products: A
     const d = await db();
     const [prods, photos] = await d.batch([
       d.prepare(`SELECT ${LIST_COLUMNS} FROM products ORDER BY created_at DESC`),
-      d.prepare(`SELECT id, product_slug, kind FROM product_photos ORDER BY product_slug, position, created_at`),
+      d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`),
     ]);
     const photoMap = buildPhotoMap(photos.results as PhotoRow[]);
     const attach = (p: Product, published: boolean): AdminProduct => {

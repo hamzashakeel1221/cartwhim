@@ -25,14 +25,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [
-    {
-      // Full-quality product photos (original + 4K) and videos. No bucket id on purpose: the first deploy creates
-      // the "cartwhim-media" bucket automatically.
-      "binding": "MEDIA",
-      "bucket_name": "cartwhim-media"
-    }
-  ],
+  // Full-quality photo storage (4K) in the R2 bucket "cartwhim-media". To run without R2, comment this out:
+  // imports then link to HHC's own photos.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cartwhim-media" }],
   // Branch previews (wrangler preview, used by Workers Builds for pull requests) need their own bindings block.
   "previews": {
     "images": { "binding": "IMAGES" }

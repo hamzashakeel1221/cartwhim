@@ -106,8 +106,9 @@ clean white square and make it slightly brighter and sharper. It never crops or 
 
 ## Full-quality photos and videos (4K)
 
-Photos and videos live in a Cloudflare R2 bucket (`cartwhim-media`, binding `MEDIA`, created automatically on the
-first deploy). Photos are kept byte for byte as uploaded or as HHC sends them, and videos are never re-encoded.
+Photos and videos live in the Cloudflare R2 bucket `cartwhim-media` (binding `MEDIA`, free up to 10 GB). HHC's videos
+are never copied: they stay linked from HHC. If `r2_buckets` is removed from `wrangler.jsonc`, imports link HHC's
+photos too, uploads take photos up to 1.8 MB, and video uploads and 4K are switched off. Photos are kept byte for byte as uploaded or as HHC sends them, and videos are never re-encoded.
 On any product in `/admin/products`, open **Photos & videos** to add or delete photos (up to 8, 40 MB each) and
 videos (up to 3, MP4/MOV/WebM, 95 MB each). Shoppers' phones get resized copies of the 4K photos, so pages stay fast.
 
