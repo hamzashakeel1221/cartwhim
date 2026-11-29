@@ -101,7 +101,7 @@ async function findDuplicate(order: Order): Promise<string | null> {
     .prepare(`SELECT id FROM orders WHERE phone_last10 = ? AND id != ? AND created_at >= ? AND hhc_push IN ('sent', 'sending') AND status != 'cancelled'`)
     .bind(last10(order.customer.phone), order.id, since)
     .all<{ id: string }>();
-  const key = (o: Order) => o.items.map((i) => `${i.slug}x${i.qty}`).sort().join(",");
+  const key = (o: Order) => o.items.map((i) => `${i.slug}:${i.variantId ?? ""}x${i.qty}`).sort().join(",");
   for (const r of results) {
     const other = await getOrder(r.id);
     if (other && key(other) === key(order)) return other.id;

@@ -5,6 +5,8 @@ import { autoSendEnabled, pushOrderToHhc } from "@/lib/hhc-orders";
 import { getCustomer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findProduct } from "@/lib/product-store";
+import { variantLabel } from "@/lib/variant-options";
+import { listVariants } from "@/lib/variants";
 import { newOrderId, saveOrder, type Order } from "@/lib/orders";
 import { shippingFor } from "@/lib/store-config";
 import { checkoutSchema } from "@/lib/validation";
@@ -32,7 +34,21 @@ export async function POST(req: Request) {
   for (const line of data.items) {
     const p = await findProduct(line.slug);
     if (!p) return NextResponse.json({ error: "A product in your cart is no longer available." }, { status: 400 });
-    items.push({ slug: p.slug, name: p.name, price: p.price, qty: Math.min(line.qty, p.stock), supplier: p.supplier, supplierSku: p.supplierSku, cost: p.cost });
+    // Products with sizes or colours: the price, stock and HHC code come from the option the customer chose.
+    const options = p.fromAdmin ? await listVariants(p.slug) : [];
+    if (!options.length) {
+      items.push({ slug: p.slug, name: p.name, price: p.price, qty: Math.min(line.qty, p.stock), supplier: p.supplier, supplierSku: p.supplierSku, cost: p.cost });
+      continue;
+    }
+    const v = options.find((o) => o.id === line.variant) ?? (options.length === 1 ? options[0] : undefined);
+    if (!v) return NextResponse.json({ error: `Please choose a size or colour for ${p.name}.` }, { status: 400 });
+    const label = variantLabel(v);
+    if (v.stock <= 0) return NextResponse.json({ error: `${p.name} (${label}) just sold out. Please choose another option.` }, { status: 400 });
+    if (items.some((i) => i.slug === p.slug && i.variantId === v.id)) continue;
+    items.push({
+      slug: p.slug, name: `${p.name} (${label})`.slice(0, 200), price: v.price, qty: Math.min(line.qty, v.stock), supplier: p.supplier,
+      supplierSku: v.supplierSku ?? p.supplierSku, cost: v.cost ?? p.cost, variantId: v.id, variantName: label,
+    });
   }
   const customer = await getCustomer();
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);

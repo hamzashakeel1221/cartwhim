@@ -46,7 +46,7 @@ export default function CheckoutPage() {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, items: lines.map((l) => ({ slug: l.slug, qty: l.qty })) }),
+        body: JSON.stringify({ ...f, items: lines.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.variant ? { variant: l.variant.id } : {}) })) }),
       });
       const data = (await res.json()) as { id?: string; total?: number; advance?: number; error?: string; fields?: Errors; advanceRequired?: boolean; amount?: number; accounts?: string };
       if (res.status === 402 && data.advanceRequired) {
@@ -164,13 +164,13 @@ export default function CheckoutPage() {
         <aside className="h-fit rounded-3xl bg-white p-6 ring-1 ring-line lg:sticky lg:top-40">
           <h2 className="text-lg font-bold">Your order</h2>
           <ul className="mt-4 space-y-3">
-            {lines.map(({ product, qty }) => (
-              <li key={product.slug} className="flex items-center gap-3">
+            {lines.map(({ key, product, qty, variantName }) => (
+              <li key={key} className="flex items-center gap-3">
                 <div className="relative w-14 shrink-0 rounded-lg ring-1 ring-line [&>div:first-child]:rounded-lg">
                   <ProductArt product={product} />
                   <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[11px] font-bold text-white">{qty}</span>
                 </div>
-                <p className="line-clamp-2 flex-1 text-sm">{product.name}</p>
+                <p className="line-clamp-2 flex-1 text-sm">{product.name}{variantName && <span className="block text-xs text-stone-500">{variantName}</span>}</p>
                 <p className="text-sm font-semibold">{formatPKR(product.price * qty)}</p>
               </li>
             ))}

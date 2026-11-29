@@ -19,7 +19,7 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
         </div>
         {off ? <span className="price absolute left-2 top-2 rounded-md bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold text-white">-{off}%</span> : null}
         <WishlistButton slug={product.slug} className="absolute right-1.5 top-1.5 h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur hover:bg-white sm:right-2 sm:top-2 sm:h-9 sm:w-9" />
-        {!soldOut && <QuickAdd slug={product.slug} className="absolute bottom-2 right-2" />}
+        {!soldOut && <QuickAdd slug={product.slug} options={product.hasOptions} className="absolute bottom-2 right-2" />}
         {soldOut && <span className="absolute inset-x-2 bottom-2 rounded-lg bg-white/90 py-1 text-center text-xs font-semibold text-stone-500">Sold out</span>}
       </div>
       <div className="flex flex-1 flex-col px-0.5 pt-2.5">

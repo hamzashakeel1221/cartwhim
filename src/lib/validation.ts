@@ -14,7 +14,8 @@ export const checkoutSchema = z.object({
   city: z.string({ error: "Please choose your city" }).trim().min(2, "Please choose your city"),
   address: z.string().trim().min(10, "Please enter your full address with house and street").max(300),
   notes: z.string().trim().max(300).optional(),
-  items: z.array(z.object({ slug: z.string(), qty: z.number().int().min(1).max(50) })).min(1, "Your cart is empty"),
+  // variant: the id of the size / colour option chosen on the product page (products with options only).
+  items: z.array(z.object({ slug: z.string(), qty: z.number().int().min(1).max(50), variant: z.string().max(40).optional() })).min(1, "Your cart is empty").max(50),
   // Transaction ID of the advance payment (only asked from customers who returned an order before).
   advanceRef: z.string().trim().regex(/^[A-Za-z0-9-]{6,30}$/, "Enter the transaction ID from your JazzCash, Easypaisa or bank receipt").optional().or(z.literal("")),
 });

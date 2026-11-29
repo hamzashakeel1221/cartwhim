@@ -5,6 +5,7 @@ import { getHhcProduct, getHhcProductBySlug, hhcCostAndStock, hhcSku, htmlToText
 import { addImage, addLinked, hasBucket, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEOS, TARGET_4K } from "./media";
 import { priceFor, wasPriceFor } from "./pricing";
 import { createProduct, invalidateCatalog, listSupplierProducts } from "./product-store";
+import { saveHhcVariants } from "./variants";
 
 // Bulk import of the products that passed the product hunt (src/data/passed-products.json, best score first).
 // Built by scripts/build-passed-list.py. The admin page calls importOne() for each product, a few at a time.
@@ -121,17 +122,19 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   const p: HhcProduct | null = await getHhcProduct(found.id);
   if (!p) return record({ ...base, status: "skipped", message: "HHC no longer lists this product" });
 
-  // Products with options (size, colour...) are imported with their first option that is in stock.
-  const variation = p.type === "variable" ? p.variations?.find((v) => v.status === 1 && v.quantity > 0) : undefined;
-  if (p.type === "variable" && !variation) return record({ ...base, status: "skipped", message: "No option in stock at HHC" });
-  const { cost, stock, available } = hhcCostAndStock(p, variation?.id ?? null);
+  // Products with options (size, colour...) are imported with all their options; the shopper picks one.
+  const options = p.type === "variable" ? (p.variations ?? []).filter((v) => v.status === 1) : [];
+  if (p.type === "variable" && !options.some((v) => v.quantity > 0)) return record({ ...base, status: "skipped", message: "No option in stock at HHC" });
+  const firstInStock = options.find((v) => v.quantity > 0);
+  const { cost, stock, available } = hhcCostAndStock(p, firstInStock?.id ?? null);
   if (!available) return record({ ...base, status: "skipped", message: "Out of stock at HHC" });
 
-  const sku = hhcSku(p.id, variation?.id);
-  const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku);
+  const sku = hhcSku(p.id);
+  // Products imported before options existed were saved as "<productId>-v<variationId>".
+  const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku || l.supplierSku?.startsWith(`${sku}-v`));
   if (existing) {
     if ((await photoCount(existing.slug)) > 0) return record({ ...base, status: "done", product_slug: existing.slug, message: "Was already in the store" });
-    const { photos, videos } = await attachMedia(existing.slug, p, variation);
+    const { photos, videos } = await attachMedia(existing.slug, p, firstInStock);
     return record({ ...base, status: "done", product_slug: existing.slug, photos, videos, message: "Was already in the store, photos added" });
   }
 
@@ -139,7 +142,7 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   let description = htmlToText(p.description).slice(0, 3000);
   if (description.length < 10) description = `${row.name}. Cash on delivery all over Pakistan.`;
   const slug = await createProduct({
-    name: (variation ? `${row.name} (${variation.name})` : row.name).slice(0, 120),
+    name: row.name.slice(0, 120),
     category: row.category,
     supplier: "hhc",
     supplierSku: sku,
@@ -155,7 +158,10 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
     published: !row.hold,
   });
 
-  const { photos, videos } = await attachMedia(slug, p, variation);
+  // Sets the product's price ("from"), stock and options; option photos stay with the option and are not copied.
+  if (p.type === "variable") await saveHhcVariants(slug, p);
+
+  const { photos, videos } = await attachMedia(slug, p, firstInStock);
   return record({
     ...base, status: "done", product_slug: slug, photos, videos,
     message: [row.hold ? `Hidden: ${row.hold.toLowerCase()}` : null, photos === 0 ? "No photos copied" : null].filter(Boolean).join(". ") || null,

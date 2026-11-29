@@ -7,6 +7,7 @@ import { categories } from "@/lib/catalog";
 import { getHhcProduct, hhcCostAndStock, hhcSku, HhcError, htmlToText } from "@/lib/hhc";
 import { addPhoto, createProduct, listSupplierProducts, MAX_PHOTOS, sniffImage } from "@/lib/product-store";
 import { addImage } from "@/lib/media";
+import { saveHhcVariants, setVariantPrice } from "@/lib/variants";
 
 const schema = z.object({
   id: z.number().int().positive(),
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     if (!p) return NextResponse.json({ error: "HHC no longer lists this product" }, { status: 404 });
     if (p.type === "variable" && !v.variationId) return NextResponse.json({ error: "Choose a variation" }, { status: 400 });
     const sku = hhcSku(p.id, v.variationId);
-    const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku);
+    const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku || l.supplierSku === hhcSku(p.id) || l.supplierSku?.startsWith(`${p.id}-v`));
     if (existing) return NextResponse.json({ error: "Already imported", slug: existing.slug }, { status: 409 });
 
     const { cost, stock } = hhcCostAndStock(p, v.variationId ?? null);
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
     if (description.length < 10) description = `${p.name}. Cash on delivery all over Pakistan.`;
 
     const slug = await createProduct({
-      name: (v.name ?? (variation ? `${p.name} (${variation.name})` : p.name)).slice(0, 120),
+      name: (v.name ?? p.name).slice(0, 120),
       category: v.category,
       supplier: "hhc",
       supplierSku: sku,
@@ -79,6 +80,13 @@ export async function POST(req: Request) {
       scroll3d: true,
       published: v.published,
     });
+
+    // A product with options gets all of them (the shopper picks size or colour on the product page). The option
+    // chosen here keeps the price you set; the others are priced by the profit policy.
+    if (p.type === "variable") {
+      await saveHhcVariants(slug, p);
+      if (variation) await setVariantPrice(slug, `v${variation.id}`, v.price);
+    }
 
     // Copy the supplier's photos into our own storage so the store never depends on HHC's image links.
     const urls = [variation?.product_thumbnail, p.product_thumbnail, ...(p.product_galleries ?? [])]

@@ -1,12 +1,20 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/catalog";
 import { useCatalog } from "./catalog-provider";
 import { shippingFor } from "@/lib/store-config";
 
-export type CartLine = { slug: string; qty: number };
-type Line = CartLine & { product: Product };
+// variant: the size / colour chosen on the product page, saved with its price and stock at that moment
+// (the server rebuilds the order from the database anyway, so a stale price here is never charged).
+export type CartVariant = { id: string; name: string; price: number; stock: number };
+export type CartLine = { slug: string; qty: number; variant?: CartVariant };
+// key: one line per product and option. product: price and stock are the chosen option's.
+type Line = CartLine & { key: string; product: Product; variantName?: string };
+
+export const lineKey = (slug: string, variantId?: string) => (variantId ? `${slug}~${variantId}` : slug);
+const keyOf = (l: CartLine) => lineKey(l.slug, l.variant?.id);
 
 type CartState = {
   lines: Line[];
@@ -15,11 +23,11 @@ type CartState = {
   shipping: number;
   total: number;
   ready: boolean;
-  add: (slug: string, qty?: number, opts?: { openDrawer?: boolean }) => void;
+  add: (slug: string, qty?: number, opts?: { openDrawer?: boolean; variant?: CartVariant }) => void;
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
-  setQty: (slug: string, qty: number) => void;
-  remove: (slug: string) => void;
+  setQty: (key: string, qty: number) => void; // key: the line's `key`
+  remove: (key: string) => void;
   clear: () => void;
   toast: string | null;
 };
@@ -29,6 +37,7 @@ const KEY = "cartwhim-cart-v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { getProduct } = useCatalog();
+  const router = useRouter();
   const [raw, setRaw] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -53,32 +62,52 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const add = useCallback((slug: string, qty = 1, opts?: { openDrawer?: boolean }) => {
+  const add = useCallback((slug: string, qty = 1, opts?: { openDrawer?: boolean; variant?: CartVariant }) => {
     const p = getProduct(slug);
     if (!p) return;
+    const variant = opts?.variant;
+    // Size / colour has to be chosen on the product page: go there (or scroll to the choices if already there).
+    if (p.hasOptions && !variant) {
+      setDrawerOpen(false);
+      const here = typeof location !== "undefined" && location.pathname === `/products/${slug}`;
+      const el = here ? document.getElementById("product-options") : null;
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      else router.push(`/products/${slug}`);
+      return;
+    }
+    const max = variant?.stock ?? p.stock;
+    const key = lineKey(slug, variant?.id);
     setRaw((prev) => {
-      const existing = prev.find((l) => l.slug === slug);
-      if (existing) return prev.map((l) => (l.slug === slug ? { ...l, qty: Math.min(l.qty + qty, p.stock) } : l));
-      return [...prev, { slug, qty: Math.min(qty, p.stock) }];
+      const existing = prev.find((l) => keyOf(l) === key);
+      if (existing) return prev.map((l) => (keyOf(l) === key ? { ...l, variant: variant ?? l.variant, qty: Math.min(l.qty + qty, max) } : l));
+      return [...prev, { slug, qty: Math.min(qty, max), ...(variant ? { variant } : {}) }];
     });
     if (opts?.openDrawer) setDrawerOpen(true);
-    else setToast(`${p.name} added to cart`);
-  }, [getProduct]);
+    else setToast(`${p.name}${variant ? ` (${variant.name})` : ""} added to cart`);
+  }, [getProduct, router]);
 
-  const setQty = useCallback((slug: string, qty: number) => {
-    const p = getProduct(slug);
+  const setQty = useCallback((key: string, qty: number) => {
     setRaw((prev) =>
-      qty <= 0 ? prev.filter((l) => l.slug !== slug) : prev.map((l) => (l.slug === slug ? { ...l, qty: Math.min(qty, p?.stock ?? qty) } : l)),
+      qty <= 0
+        ? prev.filter((l) => keyOf(l) !== key)
+        : prev.map((l) => (keyOf(l) === key ? { ...l, qty: Math.min(qty, l.variant?.stock ?? getProduct(l.slug)?.stock ?? qty) } : l)),
     );
   }, [getProduct]);
 
-  const remove = useCallback((slug: string) => setRaw((prev) => prev.filter((l) => l.slug !== slug)), []);
+  const remove = useCallback((key: string) => setRaw((prev) => prev.filter((l) => keyOf(l) !== key)), []);
   const clear = useCallback(() => setRaw([]), []);
 
   const value = useMemo<CartState>(() => {
     const lines = raw
-      .map((l) => ({ ...l, product: getProduct(l.slug) }))
-      .filter((l): l is Line => Boolean(l.product));
+      .map((l): Line | null => {
+        const p = getProduct(l.slug);
+        if (!p) return null;
+        // A product that got options after it was added to the cart needs one chosen on its page first.
+        if (p.hasOptions && !l.variant) return null;
+        const product = l.variant ? { ...p, price: l.variant.price, stock: l.variant.stock, compareAt: undefined } : p;
+        return { ...l, key: keyOf(l), product, variantName: l.variant?.name };
+      })
+      .filter((l): l is Line => Boolean(l));
     const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
     const shipping = shippingFor(subtotal);
     return {
