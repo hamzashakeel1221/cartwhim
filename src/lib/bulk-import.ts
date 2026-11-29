@@ -2,7 +2,7 @@ import "server-only";
 import passed from "@/data/passed-products.json";
 import { db } from "./db";
 import { getHhcProduct, getHhcProductBySlug, hhcCostAndStock, hhcSku, htmlToText, type HhcProduct } from "./hhc";
-import { addImage, addLinked, addVideo, hasBucket, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEO_BYTES, MAX_VIDEOS, sniffVideo, TARGET_4K } from "./media";
+import { addImage, addLinked, hasBucket, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEOS, TARGET_4K } from "./media";
 import { priceFor, wasPriceFor } from "./pricing";
 import { createProduct, invalidateCatalog, listSupplierProducts } from "./product-store";
 
@@ -80,48 +80,6 @@ async function copyImages(slug: string, urls: string[]) {
   return n;
 }
 
-async function copyVideos(slug: string, urls: string[]) {
-  let n = 0;
-  for (const url of urls) {
-    if (n >= MAX_VIDEOS) break;
-    try {
-      const res = await fetch(url);
-      const length = Number(res.headers.get("content-length"));
-      if (!res.ok || !res.body || !length || length > MAX_VIDEO_BYTES) {
-        await res.body?.cancel();
-        continue;
-      }
-      const reader = res.body.getReader();
-      const first = await reader.read();
-      const mime = first.value ? sniffVideo(first.value) : null;
-      if (!mime) {
-        await reader.cancel();
-        continue;
-      }
-      const { readable, writable } = new FixedLengthStream(length);
-      (async () => {
-        const w = writable.getWriter();
-        try {
-          await w.write(first.value!);
-          for (;;) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            await w.write(value);
-          }
-          await w.close();
-        } catch (e) {
-          await w.abort(e);
-        }
-      })();
-      const added = await addVideo(slug, readable, mime, length, { sourceUrl: url });
-      if ("id" in added) n++;
-    } catch (e) {
-      console.warn("Could not copy video", url, e);
-    }
-  }
-  return n;
-}
-
 /** Import one passed product from HHC with all its photos and videos at original quality. Safe to call twice. */
 export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   const row = PASSED.find((p) => p.slug === sourceSlug);
@@ -174,14 +132,11 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   );
   let photos = 0;
   let videos = 0;
-  if (await hasBucket()) {
-    photos = await copyImages(slug, [...new Set(images)]);
-    videos = await copyVideos(slug, videoUrls(p));
-  } else {
-    // No R2 storage yet: link HHC's own files at their original quality (copied into R2 later, for 4K).
-    for (const url of [...new Set(images)].slice(0, MAX_PHOTOS)) if ("id" in (await addLinked(slug, "image", url))) photos++;
-    for (const url of videoUrls(p).slice(0, MAX_VIDEOS)) if ("id" in (await addLinked(slug, "video", url))) videos++;
-  }
+  if (await hasBucket()) photos = await copyImages(slug, [...new Set(images)]);
+  // No R2 storage yet: link HHC's own photos at their original quality (copied into R2 later, for 4K).
+  else for (const url of [...new Set(images)].slice(0, MAX_PHOTOS)) if ("id" in (await addLinked(slug, "image", url))) photos++;
+  // HHC's videos always stay on HHC's server, unchanged, so they never use storage.
+  for (const url of videoUrls(p).slice(0, MAX_VIDEOS)) if ("id" in (await addLinked(slug, "video", url))) videos++;
   invalidateCatalog();
   return record({
     ...base, status: "done", product_slug: slug, photos, videos,
