@@ -25,9 +25,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Full-quality photo/video storage (needed for 4K). Turn on R2 in the Cloudflare dashboard, create a bucket named
-  // "cartwhim-media", then uncomment this block. Until then products link to HHC's own photos and videos.
-  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cartwhim-media" }],
+  // Full-quality photo storage (4K) in the R2 bucket "cartwhim-media". To run without R2, comment this out:
+  // imports then link to HHC's own photos.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cartwhim-media" }],
   // Branch previews (wrangler preview, used by Workers Builds for pull requests) need their own bindings block.
   "previews": {
     "images": { "binding": "IMAGES" }
