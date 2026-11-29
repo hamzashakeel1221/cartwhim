@@ -11,7 +11,10 @@ export type HhcPush = "pending" | "sending" | "sent" | "failed" | "skipped" | "h
 export type AdvanceStatus = "awaiting" | "paid" | "rejected";
 export type Advance = { amount: number; ref?: string; status: AdvanceStatus };
 
-export type OrderItem = { slug: string; name: string; price: number; qty: number; supplier: string; supplierSku?: string; cost?: number };
+// variantId / variantName: the size or colour the customer chose (migration 0007). The name already includes it.
+export type OrderItem = {
+  slug: string; name: string; price: number; qty: number; supplier: string; supplierSku?: string; cost?: number; variantId?: string; variantName?: string;
+};
 
 export type HhcInfo = {
   push: HhcPush;
@@ -49,7 +52,10 @@ type OrderRow = {
   hhc_courier?: string | null; hhc_cost?: number | null; hhc_profit?: number | null; hhc_attempts?: number;
   advance_amount?: number | null; advance_ref?: string | null; advance_status?: AdvanceStatus | null;
 };
-type ItemRow = { order_id: string; slug: string; name: string; price: number; qty: number; supplier: string; supplier_sku: string | null; cost?: number | null };
+type ItemRow = {
+  order_id: string; slug: string; name: string; price: number; qty: number; supplier: string; supplier_sku: string | null; cost?: number | null;
+  variant_id?: string | null; variant_name?: string | null;
+};
 
 const u = <T,>(v: T | null | undefined) => (v === null ? undefined : v);
 
@@ -65,7 +71,8 @@ function toOrder(row: OrderRow, items: ItemRow[]): Order {
     },
     payment: row.payment,
     customerId: row.customer_id ?? undefined,
-    items: items.map((i) => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty, supplier: i.supplier, supplierSku: i.supplier_sku ?? undefined, cost: u(i.cost) })),
+    items: items.map((i) => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty, supplier: i.supplier, supplierSku: i.supplier_sku ?? undefined, cost: u(i.cost),
+      variantId: i.variant_id || undefined, variantName: i.variant_name ?? undefined })),
     subtotal: row.subtotal,
     shipping: row.shipping,
     total: row.total,
@@ -93,8 +100,12 @@ export async function saveOrder(order: Order) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(order.id, order.createdAt, order.createdAt, order.status, c.name, c.phone, last10(c.phone), c.email ?? null, c.city, c.address, c.notes ?? null, order.payment, order.subtotal, order.shipping, order.total, order.customerId ?? null, push, adv?.amount ?? 0, adv?.ref ?? null, adv?.status ?? null),
     ...order.items.map((i) =>
-      d.prepare(`INSERT INTO order_items (order_id, slug, name, price, qty, supplier, supplier_sku, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(order.id, i.slug, i.name, i.price, i.qty, i.supplier, i.supplierSku ?? null, i.cost ?? null),
+      // Items without an option use the columns that exist before and after migration 0007.
+      i.variantId
+        ? d.prepare(`INSERT INTO order_items (order_id, slug, variant_id, variant_name, name, price, qty, supplier, supplier_sku, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .bind(order.id, i.slug, i.variantId, i.variantName ?? null, i.name, i.price, i.qty, i.supplier, i.supplierSku ?? null, i.cost ?? null)
+        : d.prepare(`INSERT INTO order_items (order_id, slug, name, price, qty, supplier, supplier_sku, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+            .bind(order.id, i.slug, i.name, i.price, i.qty, i.supplier, i.supplierSku ?? null, i.cost ?? null),
     ),
   ]);
 }

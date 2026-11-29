@@ -44,6 +44,8 @@ export default async function ProductPage({ params }: { params: Params }) {
   const products = await getCatalog();
   const cat = getCategory(product.category);
   const off = discountPercent(product.price, product.compareAt);
+  // Options with different prices: the page shows the lowest, and the buy box shows the chosen option's price.
+  const fromPrice = new Set((product.variants ?? []).map((v) => v.price)).size > 1;
   const related = products.filter((p) => p.category === product.category && p.slug !== product.slug);
   const more = products.filter((p) => p.category !== product.category && p.tags?.includes("trending"));
   const waText = encodeURIComponent(`Hi CartWhim, I want to order: ${product.name} (${formatPKR(product.price)})\n${`https://${store.domain}/products/${product.slug}`}`);
@@ -90,6 +92,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           <div className="mt-2"><Rating value={product.rating} reviews={product.reviews} size="md" /></div>
 
           <div className="price mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {fromPrice && <span className="text-base font-semibold text-stone-500">From</span>}
             <span className="font-display text-3xl font-bold sm:text-4xl">{formatPKR(product.price)}</span>
             {product.compareAt && <span className="text-lg text-stone-400 line-through">{formatPKR(product.compareAt)}</span>}
             {off && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-sm font-bold text-emerald-700">You save {formatPKR(product.compareAt! - product.price)}</span>}
@@ -104,7 +107,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             ))}
           </ul>
 
-          <div className="mt-6"><BuyBox slug={product.slug} stock={product.stock} price={product.price} /></div>
+          <div className="mt-6"><BuyBox slug={product.slug} stock={product.stock} price={product.price} variants={product.variants} /></div>
           <a href={`https://wa.me/${store.whatsappNumber}?text=${waText}`} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-[#25D366]/40 py-3 text-sm font-semibold text-[#128C7E] transition hover:bg-[#25D366]/10">
             <MessageCircle className="h-5 w-5" /> Order on WhatsApp
           </a>

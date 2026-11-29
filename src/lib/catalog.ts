@@ -2,6 +2,7 @@
 // `supplier`, `supplierSku` and `cost` are internal and never shown to shoppers.
 
 import { hhcProducts } from "./hhc-products";
+import type { Variant } from "./variant-options";
 
 export type Category = {
   slug: string;
@@ -36,6 +37,8 @@ export type Product = {
   description: string;
   highlights: string[];
   tags?: ("trending" | "deal" | "new")[];
+  hasOptions?: boolean; // the shopper must pick a size, colour or other option (on the product page)
+  variants?: Variant[]; // the options, loaded only on the product's own page
 };
 
 export const categories: Category[] = [
@@ -97,7 +100,7 @@ export function liteOverlay(overlay: CatalogOverlay): CatalogOverlay {
   return {
     added: overlay.added.map((p) => ({
       slug: p.slug, name: p.name, category: p.category, supplier: p.supplier, price: p.price, compareAt: p.compareAt, rating: p.rating, reviews: p.reviews,
-      stock: p.stock, icon: p.icon, tags: p.tags, fromAdmin: true, description: "", highlights: [],
+      stock: p.stock, icon: p.icon, tags: p.tags, fromAdmin: true, description: "", highlights: [], hasOptions: p.hasOptions,
     })),
     photos,
   };

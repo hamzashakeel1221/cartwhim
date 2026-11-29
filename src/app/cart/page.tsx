@@ -42,17 +42,18 @@ export default function CartPage() {
           ) : (
             <div className="rounded-2xl bg-mint/10 p-4 text-sm font-medium text-emerald-700">🎉 You have unlocked free delivery!</div>
           )}
-          {lines.map(({ product, qty }) => (
-            <div key={product.slug} className="flex gap-4 rounded-2xl bg-white p-3 ring-1 ring-line">
+          {lines.map(({ key, product, qty, variantName }) => (
+            <div key={key} className="flex gap-4 rounded-2xl bg-white p-3 ring-1 ring-line">
               <Link href={`/products/${product.slug}`} className="w-24 shrink-0 overflow-hidden rounded-xl ring-1 ring-line sm:w-28"><ProductArt product={product} /></Link>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex justify-between gap-3">
                   <Link href={`/products/${product.slug}`} className="line-clamp-2 font-semibold hover:text-brand-600">{product.name}</Link>
-                  <button onClick={() => remove(product.slug)} className="h-fit p-1 text-stone-400 hover:text-red-500" aria-label={`Remove ${product.name}`}><Trash2 className="h-4 w-4" /></button>
+                  <button onClick={() => remove(key)} className="h-fit p-1 text-stone-400 hover:text-red-500" aria-label={`Remove ${product.name}`}><Trash2 className="h-4 w-4" /></button>
                 </div>
+                {variantName && <p className="mt-0.5 text-sm font-medium text-stone-700">{variantName}</p>}
                 <p className="mt-1 text-sm text-stone-500">{formatPKR(product.price)} each</p>
                 <div className="mt-auto flex items-end justify-between pt-3">
-                  <QtyStepper value={qty} max={product.stock} onChange={(n) => setQty(product.slug, n)} />
+                  <QtyStepper value={qty} max={product.stock} onChange={(n) => setQty(key, n)} />
                   <p className="font-extrabold">{formatPKR(product.price * qty)}</p>
                 </div>
               </div>

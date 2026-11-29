@@ -60,16 +60,19 @@ export function CartDrawer() {
               </div>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
-              {lines.map(({ product, qty }) => (
-                <div key={product.slug} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-line">
+              {lines.map(({ key, product, qty, variantName }) => (
+                <div key={key} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-line">
                   <Link href={`/products/${product.slug}`} className="w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-line"><ProductArt product={product} /></Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-2">
-                      <p className="line-clamp-2 text-sm font-semibold">{product.name}</p>
-                      <button onClick={() => remove(product.slug)} className="h-fit p-1 text-stone-400 hover:text-red-500" aria-label={`Remove ${product.name}`}><Trash2 className="h-4 w-4" /></button>
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-sm font-semibold">{product.name}</p>
+                        {variantName && <p className="mt-0.5 text-xs text-stone-500">{variantName}</p>}
+                      </div>
+                      <button onClick={() => remove(key)} className="h-fit p-1 text-stone-400 hover:text-red-500" aria-label={`Remove ${product.name}`}><Trash2 className="h-4 w-4" /></button>
                     </div>
                     <div className="mt-auto flex items-end justify-between pt-2">
-                      <QtyStepper value={qty} max={product.stock} onChange={(n) => setQty(product.slug, n)} small />
+                      <QtyStepper value={qty} max={product.stock} onChange={(n) => setQty(key, n)} small />
                       <p className="font-extrabold">{formatPKR(product.price * qty)}</p>
                     </div>
                   </div>

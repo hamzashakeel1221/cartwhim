@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "./db";
+import { listVariants, publicVariant, slugsWithVariants } from "./variants";
 import { deleteAllMedia, deleteMedia, MAX_PHOTOS, type PhotoMime } from "./media";
 import {
   categories,
@@ -113,7 +114,9 @@ async function loadOverlay(): Promise<CatalogOverlay> {
       d.prepare(`SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`),
       d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`),
     ]);
-    const value = { added: (prods.results as ProductRow[]).map(rowToProduct), photos: buildPhotoMap(photos.results as PhotoRow[]) };
+    const withOptions = await slugsWithVariants();
+    const added = (prods.results as ProductRow[]).map(rowToProduct).map((p) => (withOptions.has(p.slug) ? { ...p, hasOptions: true } : p));
+    const value = { added, photos: buildPhotoMap(photos.results as PhotoRow[]) };
     memo = { at: Date.now(), value };
     return value;
   } catch (e) {
@@ -144,8 +147,12 @@ export const findProduct = cache(async (slug: string): Promise<Product | undefin
   if (!listed?.fromAdmin) return listed;
   try {
     const d = await db();
-    const row = await d.prepare(`SELECT description, highlights FROM products WHERE slug = ?`).bind(slug).first<{ description: string; highlights: string }>();
-    return row ? { ...listed, description: row.description, highlights: parseList<string>(row.highlights) } : listed;
+    const [row, variants] = await Promise.all([
+      d.prepare(`SELECT description, highlights FROM products WHERE slug = ?`).bind(slug).first<{ description: string; highlights: string }>(),
+      listVariants(slug),
+    ]);
+    const withVariants = variants.length ? { ...listed, variants: variants.map(publicVariant) } : listed;
+    return row ? { ...withVariants, description: row.description, highlights: parseList<string>(row.highlights) } : withVariants;
   } catch {
     return listed;
   }
@@ -272,6 +279,7 @@ export async function deleteProduct(slug: string): Promise<boolean> {
     d.prepare(`DELETE FROM product_photos WHERE product_slug = ?`).bind(slug),
     d.prepare(`DELETE FROM products WHERE slug = ?`).bind(slug),
   ]);
+  await d.prepare(`DELETE FROM product_variants WHERE product_slug = ?`).bind(slug).run().catch(() => {});
   return (res.meta.changes ?? 0) > 0;
 }
 
