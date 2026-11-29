@@ -103,3 +103,24 @@ price. Your prices are never changed automatically.
 
 Photos are HHC's own photos, copied as they are. Tick **Light photo touch-up** before importing to put each photo on a
 clean white square and make it slightly brighter and sharper. It never crops or changes how the product looks.
+
+## Full-quality photos and videos (4K)
+
+Photos and videos live in a Cloudflare R2 bucket (`cartwhim-media`, binding `MEDIA`, created automatically on the
+first deploy). Photos are kept byte for byte as uploaded or as HHC sends them, and videos are never re-encoded.
+On any product in `/admin/products`, open **Photos & videos** to add or delete photos (up to 8, 40 MB each) and
+videos (up to 3, MP4/MOV/WebM, 95 MB each). Shoppers' phones get resized copies of the 4K photos, so pages stay fast.
+
+### Import the passed products
+
+`/admin/hhc` → **Import passed products**. The list (`src/data/passed-products.json`, best score first) is built from
+the product hunt with `python3 scripts/build-passed-list.py rows.json`. Choose how many (default the top 1,000) and press
+Start. Keep the tab open; you can pause and resume. Each product is priced at today's HHC cost plus your profit policy.
+Names that look like a brand/cartoon copy or a health claim are imported **hidden** so you can check them first.
+
+### Sharpen photos to 4K on your PC (free)
+
+HHC's photos are about 1000px wide. `scripts/upscale-4k/run-upscale.bat` (Windows, needs Python) sharpens every photo
+that is not 4K yet with the Real-ESRGAN AI model on your PC's graphics (built-in AMD Radeon works), best products first.
+Each 4K photo is shrunk back and compared with the original; if the shape, colours or details changed, the original is
+kept. The original is never deleted. Stop with Ctrl+C and run again to continue. Progress shows live on `/admin/hhc`.

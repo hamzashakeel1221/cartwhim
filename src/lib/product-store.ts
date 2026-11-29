@@ -1,11 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "./db";
+import { deleteAllMedia, deleteMedia, MAX_PHOTOS, type PhotoMime } from "./media";
 import {
   categories,
   emptyOverlay,
   mergeCatalog,
   productPhotoUrl,
+  productVideoUrl,
   products as builtIn,
   type CatalogOverlay,
   type Product,
@@ -37,7 +39,7 @@ type ProductRow = {
   scroll3d: number; published: number; created_at: string;
 };
 
-export const MAX_PHOTOS = 8;
+export { MAX_PHOTOS } from "./media";
 
 function parseList<T>(json: string): T[] {
   try {
@@ -70,32 +72,78 @@ function rowToProduct(r: ProductRow): Product {
   };
 }
 
-/** Admin products + uploaded photos, cached for the length of one request. */
-export const getOverlay = cache(async (): Promise<CatalogOverlay> => {
+type PhotoRow = { id: string; product_slug: string; kind: "image" | "video" | null };
+
+function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
+  const map: CatalogOverlay["photos"] = {};
+  for (const p of rows) {
+    const entry = (map[p.product_slug] ??= { images: [], thumbs: [] });
+    if (p.kind === "video") (entry.videos ??= []).push(productVideoUrl(p.id));
+    else {
+      entry.images.push(productPhotoUrl(p.id));
+      entry.thumbs.push(productPhotoUrl(p.id, true));
+    }
+  }
+  return map;
+}
+
+// Columns needed to list products. The long description is loaded only on the product's own page (findProduct),
+// so a store with thousands of products stays fast.
+const LIST_COLUMNS = `slug, name, category, supplier, supplier_sku, cost, price, compare_at, stock, '' AS description, '[]' AS highlights, tags, scroll3d, published, created_at`;
+
+// The overlay is kept in memory for a minute, so busy pages don't re-read thousands of rows from D1 on every visit.
+// Admin changes clear it (in this server instance; others pick the change up within a minute).
+let memo: { at: number; value: CatalogOverlay } | null = null;
+const MEMO_MS = 60_000;
+export function invalidateCatalog() {
+  memo = null;
+}
+
+async function loadOverlay(): Promise<CatalogOverlay> {
+  if (memo && Date.now() - memo.at < MEMO_MS) return memo.value;
   try {
     const d = await db();
     const [prods, photos] = await d.batch([
-      d.prepare(`SELECT * FROM products WHERE published = 1 ORDER BY created_at DESC`),
-      d.prepare(`SELECT id, product_slug FROM product_photos ORDER BY product_slug, position, created_at`),
+      d.prepare(`SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`),
+      d.prepare(`SELECT id, product_slug, kind FROM product_photos ORDER BY product_slug, position, created_at`),
     ]);
-    const photoMap: CatalogOverlay["photos"] = {};
-    for (const p of photos.results as { id: string; product_slug: string }[]) {
-      (photoMap[p.product_slug] ??= { images: [], thumbs: [] }).images.push(productPhotoUrl(p.id));
-      photoMap[p.product_slug].thumbs.push(productPhotoUrl(p.id, true));
-    }
-    return { added: (prods.results as ProductRow[]).map(rowToProduct), photos: photoMap };
+    const value = { added: (prods.results as ProductRow[]).map(rowToProduct), photos: buildPhotoMap(photos.results as PhotoRow[]) };
+    memo = { at: Date.now(), value };
+    return value;
   } catch (e) {
-    console.error("Could not load admin products (is migration 0003 applied?)", e);
-    return emptyOverlay;
+    // Before migration 0006 the kind column does not exist yet: fall back to photos only.
+    try {
+      const d = await db();
+      const [prods, photos] = await d.batch([
+        d.prepare(`SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`),
+        d.prepare(`SELECT id, product_slug, NULL AS kind FROM product_photos ORDER BY product_slug, position, created_at`),
+      ]);
+      return { added: (prods.results as ProductRow[]).map(rowToProduct), photos: buildPhotoMap(photos.results as PhotoRow[]) };
+    } catch {
+      console.error("Could not load admin products (is migration 0003 applied?)", e);
+      return emptyOverlay;
+    }
   }
-});
+}
+
+/** Admin products + uploaded photos and videos, cached for the length of one request (and a minute in memory). */
+export const getOverlay = cache(loadOverlay);
 
 /** Every product shown in the store: admin products first, then the built-in catalog. */
 export const getCatalog = cache(async (): Promise<Product[]> => mergeCatalog(await getOverlay()));
 
-export async function findProduct(slug: string): Promise<Product | undefined> {
-  return (await getCatalog()).find((p) => p.slug === slug);
-}
+/** One product with everything (including the full description), for its own page. */
+export const findProduct = cache(async (slug: string): Promise<Product | undefined> => {
+  const listed = (await getCatalog()).find((p) => p.slug === slug);
+  if (!listed?.fromAdmin) return listed;
+  try {
+    const d = await db();
+    const row = await d.prepare(`SELECT description, highlights FROM products WHERE slug = ?`).bind(slug).first<{ description: string; highlights: string }>();
+    return row ? { ...listed, description: row.description, highlights: parseList<string>(row.highlights) } : listed;
+  } catch {
+    return listed;
+  }
+});
 
 export async function productsInCategory(category: string): Promise<Product[]> {
   return (await getCatalog()).filter((p) => p.category === category);
@@ -103,25 +151,21 @@ export async function productsInCategory(category: string): Promise<Product[]> {
 
 // ───────────── admin ─────────────
 
-export type AdminProduct = Product & { published: boolean; photoCount: number };
+export type AdminProduct = Product & { published: boolean; photoCount: number; videoCount: number };
 
 /** Everything, including hidden admin products, for the admin list. Returns `ready: false` if the tables are missing. */
 export async function listAdminProducts(): Promise<{ ready: boolean; products: AdminProduct[] }> {
   try {
     const d = await db();
     const [prods, photos] = await d.batch([
-      d.prepare(`SELECT * FROM products ORDER BY created_at DESC`),
-      d.prepare(`SELECT id, product_slug FROM product_photos ORDER BY product_slug, position, created_at`),
+      d.prepare(`SELECT ${LIST_COLUMNS} FROM products ORDER BY created_at DESC`),
+      d.prepare(`SELECT id, product_slug, kind FROM product_photos ORDER BY product_slug, position, created_at`),
     ]);
-    const photoMap: CatalogOverlay["photos"] = {};
-    for (const p of photos.results as { id: string; product_slug: string }[]) {
-      (photoMap[p.product_slug] ??= { images: [], thumbs: [] }).images.push(productPhotoUrl(p.id));
-      photoMap[p.product_slug].thumbs.push(productPhotoUrl(p.id, true));
-    }
+    const photoMap = buildPhotoMap(photos.results as PhotoRow[]);
     const attach = (p: Product, published: boolean): AdminProduct => {
       const ph = photoMap[p.slug];
       const merged = ph?.images.length ? { ...p, images: ph.images, thumbs: ph.thumbs } : p;
-      return { ...merged, published, photoCount: merged.images?.length ?? 0 };
+      return { ...merged, published, photoCount: merged.images?.length ?? 0, videoCount: ph?.videos?.length ?? (p.video ? 1 : 0) };
     };
     return {
       ready: true,
@@ -132,16 +176,24 @@ export async function listAdminProducts(): Promise<{ ready: boolean; products: A
     };
   } catch (e) {
     console.error("Admin products unavailable", e);
-    return { ready: false, products: builtIn.map((p) => ({ ...p, published: true, photoCount: p.images?.length ?? 0 })) };
+    return { ready: false, products: builtIn.map((p) => ({ ...p, published: true, photoCount: p.images?.length ?? 0, videoCount: p.video ? 1 : 0 })) };
   }
 }
 
-export type AdminPhoto = { id: string; url: string; thumb: string };
+export type AdminPhoto = { id: string; kind: "image" | "video"; url: string; thumb: string; original: string; width: number | null; height: number | null; has4k: boolean; bytes: number | null };
 
 export async function listPhotos(slug: string): Promise<AdminPhoto[]> {
   const d = await db();
-  const { results } = await d.prepare(`SELECT id FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`).bind(slug).all<{ id: string }>();
-  return results.map((r) => ({ id: r.id, url: productPhotoUrl(r.id), thumb: productPhotoUrl(r.id, true) }));
+  const { results } = await d
+    .prepare(`SELECT id, kind, width, height, bytes, r2_key_4k IS NOT NULL AS has4k FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`)
+    .bind(slug)
+    .all<{ id: string; kind: "image" | "video"; width: number | null; height: number | null; bytes: number | null; has4k: number }>();
+  return results.map((r) => ({
+    id: r.id, kind: r.kind, width: r.width, height: r.height, bytes: r.bytes, has4k: r.has4k === 1,
+    url: r.kind === "video" ? productVideoUrl(r.id) : productPhotoUrl(r.id),
+    thumb: r.kind === "video" ? "" : productPhotoUrl(r.id, true),
+    original: r.kind === "video" ? productVideoUrl(r.id) : `${productPhotoUrl(r.id)}?s=original`,
+  }));
 }
 
 export async function getAdminProduct(slug: string): Promise<(Product & { published: boolean }) | null> {
@@ -174,6 +226,7 @@ async function uniqueSlug(name: string) {
 
 export async function createProduct(input: ProductInput): Promise<string> {
   const d = await db();
+  invalidateCatalog();
   const slug = await uniqueSlug(input.name);
   const now = new Date().toISOString();
   await d
@@ -191,6 +244,7 @@ export async function createProduct(input: ProductInput): Promise<string> {
 
 export async function updateProduct(slug: string, input: ProductInput): Promise<boolean> {
   const d = await db();
+  invalidateCatalog();
   const res = await d
     .prepare(
       `UPDATE products SET name = ?, category = ?, supplier = ?, supplier_sku = ?, cost = ?, price = ?, compare_at = ?, stock = ?, description = ?,
@@ -205,6 +259,8 @@ export async function updateProduct(slug: string, input: ProductInput): Promise<
 }
 
 export async function deleteProduct(slug: string): Promise<boolean> {
+  await deleteAllMedia(slug).catch((e) => console.warn("Could not delete R2 files", e));
+  invalidateCatalog();
   const d = await db();
   const [, res] = await d.batch([
     d.prepare(`DELETE FROM product_photos WHERE product_slug = ?`).bind(slug),
@@ -215,18 +271,11 @@ export async function deleteProduct(slug: string): Promise<boolean> {
 
 // ───────────── photos ─────────────
 
-export type PhotoMime = "image/jpeg" | "image/png" | "image/webp";
-
-/** Identify an image by its first bytes, so only real JPEG / PNG / WebP files are ever stored or served. */
-export function sniffImage(bytes: Uint8Array): PhotoMime | null {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
-  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "image/webp";
-  return null;
-}
+export { sniffImage, type PhotoMime } from "./media";
 
 export async function addPhoto(slug: string, mime: PhotoMime, data: ArrayBuffer, thumb: ArrayBuffer | null): Promise<{ id: string } | { error: string }> {
   const d = await db();
+  invalidateCatalog();
   const count = await d.prepare(`SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) AS last FROM product_photos WHERE product_slug = ?`).bind(slug).first<{ n: number; last: number }>();
   if ((count?.n ?? 0) >= MAX_PHOTOS) return { error: `A product can have up to ${MAX_PHOTOS} photos.` };
   const id = crypto.randomUUID();
@@ -238,9 +287,9 @@ export async function addPhoto(slug: string, mime: PhotoMime, data: ArrayBuffer,
 }
 
 export async function deletePhoto(id: string): Promise<boolean> {
-  const d = await db();
-  const res = await d.prepare(`DELETE FROM product_photos WHERE id = ?`).bind(id).run();
-  return (res.meta.changes ?? 0) > 0;
+  const ok = await deleteMedia(id);
+  invalidateCatalog();
+  return ok;
 }
 
 /** Move one photo to the front (it becomes the main photo). */
@@ -251,17 +300,8 @@ export async function makeMainPhoto(id: string): Promise<boolean> {
   const { results } = await d.prepare(`SELECT id FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`).bind(row.product_slug).all<{ id: string }>();
   const order = [id, ...results.map((r) => r.id).filter((x) => x !== id)];
   await d.batch(order.map((pid, i) => d.prepare(`UPDATE product_photos SET position = ? WHERE id = ?`).bind(i, pid)));
+  invalidateCatalog();
   return true;
-}
-
-export async function readPhoto(id: string, thumb: boolean): Promise<{ mime: string; data: ArrayBuffer } | null> {
-  const d = await db();
-  const row = await d.prepare(`SELECT mime, data, thumb FROM product_photos WHERE id = ?`).bind(id).first<{ mime: string; data: ArrayBuffer | number[]; thumb: ArrayBuffer | number[] | null }>();
-  if (!row) return null;
-  const raw = thumb && row.thumb ? row.thumb : row.data;
-  const data = raw instanceof ArrayBuffer ? raw : new Uint8Array(raw as number[]).buffer;
-  // The thumbnail can be a different format from the main photo, so identify the bytes we are about to serve.
-  return { mime: sniffImage(new Uint8Array(data)) ?? row.mime, data };
 }
 
 // ───────────── supplier sync (HHC import) ─────────────
@@ -282,6 +322,7 @@ export async function listSupplierProducts(supplier: string): Promise<SupplierLi
 export async function updateCostAndStock(updates: { slug: string; cost: number; stock: number }[]) {
   if (!updates.length) return;
   const d = await db();
+  invalidateCatalog();
   const now = new Date().toISOString();
   await d.batch(updates.map((u) => d.prepare(`UPDATE products SET cost = ?, stock = ?, updated_at = ? WHERE slug = ?`).bind(u.cost, u.stock, now, u.slug)));
 }

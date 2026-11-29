@@ -1,5 +1,6 @@
 import { AdminNav } from "@/components/admin/admin-nav";
 import { HhcImporter } from "@/components/admin/hhc-importer";
+import { BulkImport } from "@/components/admin/bulk-import";
 import { HhcActivate } from "@/components/admin/hhc-activate";
 import { hhcConfigured } from "@/lib/hhc";
 
@@ -16,6 +17,7 @@ export default async function AdminHhc() {
       {connected ? (
         <div className="mt-6 space-y-6">
           <HhcActivate />
+          <BulkImport />
           <HhcImporter />
         </div>
       ) : (

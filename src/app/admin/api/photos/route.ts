@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
 import { products as builtIn } from "@/lib/catalog";
-import { addPhoto, getAdminProduct, sniffImage } from "@/lib/product-store";
+import { addImage, MAX_PHOTO_BYTES } from "@/lib/media";
+import { getAdminProduct, invalidateCatalog, sniffImage } from "@/lib/product-store";
 
-const MAX_BYTES = 1_800_000; // D1 rows are limited to 2 MB; the browser shrinks photos well below this first
-
+// Photos are saved byte for byte as uploaded (full resolution, no re-compression) in R2.
+// The browser also sends a small thumbnail for product cards.
 export async function POST(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
@@ -15,15 +16,17 @@ export async function POST(req: Request) {
   const photo = form?.get("photo");
   const thumb = form?.get("thumb");
   if (!(photo instanceof File)) return NextResponse.json({ error: "No photo" }, { status: 400 });
+  if (photo.size > MAX_PHOTO_BYTES) return NextResponse.json({ error: "Photo is larger than 40 MB" }, { status: 413 });
   const data = await photo.arrayBuffer();
-  if (data.byteLength > MAX_BYTES) return NextResponse.json({ error: "Photo is too large" }, { status: 413 });
-  const mime = sniffImage(new Uint8Array(data));
-  if (!mime) return NextResponse.json({ error: "Use a JPG, PNG or WebP photo" }, { status: 415 });
   let thumbData: ArrayBuffer | null = null;
-  if (thumb instanceof File) {
+  if (thumb instanceof File && thumb.size <= 400_000) {
     const t = await thumb.arrayBuffer();
-    if (t.byteLength <= 400_000 && sniffImage(new Uint8Array(t))) thumbData = t;
+    if (sniffImage(new Uint8Array(t))) thumbData = t;
   }
-  const res = await addPhoto(slug, mime, data, thumbData).catch((e) => { console.error(e); return { error: "Could not save. Has the database been updated?" }; });
+  const res = await addImage(slug, data, { thumb: thumbData }).catch((e) => {
+    console.error(e);
+    return { error: "Could not save. Has the database been updated and the MEDIA bucket connected?" };
+  });
+  invalidateCatalog();
   return "error" in res ? NextResponse.json(res, { status: 400 }) : NextResponse.json(res);
 }

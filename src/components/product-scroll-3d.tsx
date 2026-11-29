@@ -112,7 +112,7 @@ export function ProductScroll3D({ product }: { product: Product }) {
                   pointerEvents: hidden ? "none" : "auto",
                 }}
               >
-                <Image src={src} alt={`${product.name} view ${i + 1}`} fill sizes="(max-width: 640px) 72vw, 380px" unoptimized className="object-contain p-3" />
+                <Image src={src} alt={`${product.name} view ${i + 1}`} fill sizes="(max-width: 640px) 72vw, 380px" unoptimized={!src.startsWith("/api/photo/")} className="object-contain p-3" />
               </button>
             );
           })}

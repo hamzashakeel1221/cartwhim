@@ -4,6 +4,7 @@
 interface __BaseEnv_CloudflareEnv {
 	DB: D1Database;
 	IMAGES: ImagesBinding;
+	MEDIA: R2Bucket;
 	ASSETS: Fetcher;
 	ADMIN_PASSWORD: string;
 	HHC_APP_KEY?: string;

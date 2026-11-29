@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchX } from "lucide-react";
 import { ProductGrid } from "@/components/product-grid";
+import { Pager, pageOf } from "@/components/pager";
 import { SortSelect } from "@/components/sort-select";
 import { categories, getCategory } from "@/lib/catalog";
 import { getCatalog } from "@/lib/product-store";
 import { sortProducts } from "@/lib/sorting";
 
-type SP = Promise<{ q?: string; category?: string; sort?: string; tag?: string; price?: string }>;
+type SP = Promise<{ q?: string; category?: string; sort?: string; tag?: string; price?: string; page?: string }>;
 
 const priceBands: Record<string, { label: string; min: number; max: number }> = {
   "under-1500": { label: "Under Rs. 1,500", min: 0, max: 1499 },
@@ -29,7 +30,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
 }
 
 export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
-  const { q = "", category, sort, tag, price } = await searchParams;
+  const { q = "", category, sort, tag, price, page } = await searchParams;
   const products = await getCatalog();
   const cat = category ? getCategory(category) : undefined;
   const band = price ? priceBands[price] : undefined;
@@ -49,10 +50,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
     sort,
   );
 
+  const paged = pageOf(list, page);
   const title = words.length ? `Results for “${q}”` : tag === "deal" ? "Today's deals" : cat?.name ?? "All products";
   const link = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
-    const merged = { q: q || undefined, category, sort, tag, price, ...patch };
+    const merged: Record<string, string | undefined> = { q: q || undefined, category, sort, tag, price, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) next.set(k, v);
     const s = next.toString();
     return s ? `/products?${s}` : "/products";
@@ -85,7 +87,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
       </div>
 
       {list.length ? (
-        <div className="mt-6"><ProductGrid list={list} /></div>
+        <div className="mt-6">
+          <ProductGrid list={paged.items} />
+          <Pager current={paged.current} pages={paged.pages} href={(n) => link({ page: n > 1 ? String(n) : undefined })} />
+        </div>
       ) : (
         <div className="mt-16 flex flex-col items-center text-center">
           <SearchX className="h-12 w-12 text-stone-300" />

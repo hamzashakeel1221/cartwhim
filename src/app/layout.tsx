@@ -8,6 +8,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { CartToast } from "@/components/toast";
 import { WishlistProvider } from "@/components/wishlist-provider";
+import { liteOverlay } from "@/lib/catalog";
 import { getOverlay } from "@/lib/product-store";
 import { JsonLd, organizationLd, siteUrl } from "@/lib/seo";
 import { store } from "@/lib/store-config";
@@ -51,7 +52,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en-PK">
       <body className={`${jakarta.variable} ${bricolage.variable} font-sans antialiased`}>
         <JsonLd data={organizationLd()} />
-        <CatalogProvider overlay={overlay}>
+        <CatalogProvider overlay={liteOverlay(overlay)}>
         <CartProvider>
           <WishlistProvider>
             <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Skip to content</a>

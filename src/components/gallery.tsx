@@ -13,12 +13,12 @@ export function Gallery({ product }: { product: Product }) {
   const images = product.images ?? [];
   const media: Media[] = [
     ...images.map((src, i): Media => ({ kind: "image", src, thumb: product.thumbs?.[i] })),
-    ...(product.video ? [{ kind: "video", src: product.video, poster: images[0] } as Media] : []),
+    ...(product.videos ?? (product.video ? [product.video] : [])).map((src): Media => ({ kind: "video", src, poster: images[0] })),
   ];
   const [active, setActive] = useState(0);
   const track = useRef<HTMLDivElement>(null);
 
-  if (media.length <= 1 && !product.video) return <ProductArt product={product} size="lg" priority />;
+  if (media.length <= 1 && !media.some((m) => m.kind === "video")) return <ProductArt product={product} size="lg" priority />;
 
   const goTo = (i: number) => {
     setActive(i);
@@ -35,7 +35,7 @@ export function Gallery({ product }: { product: Product }) {
         {media.map((m, i) => (
           <div key={m.src} className="relative aspect-square w-full shrink-0 snap-center bg-white">
             {m.kind === "image" ? (
-              <Image src={m.src} alt={`${product.name} photo ${i + 1}`} fill priority={i === 0} quality={90} unoptimized={m.src.startsWith("/api/photo/")} sizes="(max-width: 1024px) 100vw, 50vw" className="photo-enhance object-contain" />
+              <Image src={m.src} alt={`${product.name} photo ${i + 1}`} fill priority={i === 0} quality={90} sizes="(max-width: 1024px) 100vw, 50vw" className="photo-enhance object-contain" />
             ) : (
               <video src={m.src} controls playsInline muted preload="metadata" className="h-full w-full bg-black object-contain" aria-label={`${product.name} video`} />
             )}
@@ -49,7 +49,7 @@ export function Gallery({ product }: { product: Product }) {
         {media.map((m, i) => (
           <button key={m.src} onClick={() => goTo(i)} className={`relative h-20 w-20 overflow-hidden rounded-xl bg-white ring-2 transition ${i === active ? "ring-ink" : "ring-line opacity-70 hover:opacity-100"}`} aria-label={m.kind === "video" ? "Play video" : `Show photo ${i + 1}`}>
             {m.kind === "image" ? (
-              <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={m.src.startsWith("/api/photo/")} className="photo-enhance object-contain" />
+              <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={Boolean(m.thumb)} className="photo-enhance object-contain" />
             ) : (
               <>
                 {m.poster && <Image src={m.poster} alt="" fill sizes="80px" className="object-contain opacity-60" />}
