@@ -7,7 +7,7 @@ type Counts = { remaining: number; withOptions: number; options: number; singleO
 const H = { "x-cartwhim-admin": "1", "content-type": "application/json" };
 
 // One-time step after the sizes and colours update: loads every option of the products imported earlier
-// (25 products per step). Keep this tab open while it runs; it can be paused, and finished products are skipped.
+// (8 products per step). Keep this tab open while it runs; it can be paused, and finished products are skipped.
 export function VariantBackfill() {
   const [c, setC] = useState<Counts | null>(null);
   const [running, setRunning] = useState(false);
@@ -30,11 +30,25 @@ export function VariantBackfill() {
     stop.current = false;
     let first = true;
     try {
+      let misses = 0;
       while (!stop.current) {
         const r = await fetch(`/admin/api/hhc/variants${retry && first ? "?retry=1" : ""}`, { method: "POST", headers: H });
         first = false;
-        const b = (await r.json()) as Counts & { error?: string; processed?: number };
+        const text = await r.text();
+        let b: (Counts & { error?: string; processed?: number; stop?: boolean }) | null = null;
+        try {
+          b = JSON.parse(text);
+        } catch {
+          b = null;
+        }
+        // Cloudflare sometimes cuts a step off and answers with an HTML error page: wait a moment and try again.
+        if (!b || (!r.ok && !b.stop)) {
+          if (++misses > 4) throw new Error(b?.error ?? `Cloudflare stopped the step (${r.status}). Press the button again in a minute.`);
+          await new Promise((res) => setTimeout(res, 3000 * misses));
+          continue;
+        }
         if (!r.ok) throw new Error(b.error ?? `Stopped (${r.status})`);
+        misses = 0;
         setC(b);
         if (!b.processed || b.remaining === 0) break;
       }
