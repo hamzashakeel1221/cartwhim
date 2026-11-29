@@ -12,7 +12,9 @@ import { saveHhcVariants } from "@/lib/variants";
 
 type Legacy = { slug: string; name: string; supplier_sku: string };
 
-const PENDING = `FROM products p WHERE p.supplier = 'hhc' AND p.supplier_sku LIKE '%-v%'
+// Also picks up products whose options were saved by a step Cloudflare cut off before it could tidy the name.
+const PENDING = `FROM products p WHERE p.supplier = 'hhc'
+  AND (p.supplier_sku LIKE '%-v%' OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_slug = p.slug))
   AND NOT EXISTS (SELECT 1 FROM variant_backfill b WHERE b.product_slug = p.slug)`;
 
 async function counts() {
@@ -49,7 +51,7 @@ export async function POST(req: Request) {
     const d = await db();
     // ?retry=1 tries the products that failed last time again.
     if (new URL(req.url).searchParams.get("retry") === "1") await d.prepare(`DELETE FROM variant_backfill WHERE status = 'failed'`).run();
-    const { results } = await d.prepare(`SELECT p.slug, p.name, p.supplier_sku ${PENDING} ORDER BY p.created_at LIMIT 25`).all<Legacy>();
+    const { results } = await d.prepare(`SELECT p.slug, p.name, p.supplier_sku ${PENDING} ORDER BY p.created_at LIMIT 8`).all<Legacy>();
     if (!results.length) return NextResponse.json({ processed: 0, ...(await counts()) });
     const refs = results.map((r) => ({ ...r, ref: parseHhcSku(r.supplier_sku) }));
     const hhc = new Map((await getHhcProducts(refs.flatMap((r) => (r.ref ? [r.ref.productId] : [])))).map((p) => [p.id, p]));
@@ -64,17 +66,21 @@ export async function POST(req: Request) {
         continue;
       }
       try {
-        const oldOption = p.variations?.find((v) => v.id === r.ref!.variationId)?.name;
+        // The option the old import used: from the code, or (if the code was already updated) from the name's ending.
+        const byCode = p.variations?.find((v) => v.id === r.ref!.variationId)?.name;
+        const oldOption = byCode ?? p.variations?.map((v) => v.name).find((n) => stripOptionName(r.name, n) !== r.name);
         const { options } = await saveHhcVariants(r.slug, p);
         const name = stripOptionName(r.name, oldOption);
         if (name !== r.name) log.push(d.prepare(`UPDATE products SET name = ? WHERE slug = ?`).bind(name, r.slug));
         note(r.slug, options > 1 ? "done" : "single", options, null);
+        // Saved after each product, so a step cut off half way loses nothing.
+        await d.batch(log.splice(0));
       } catch (e) {
         console.error("Variant backfill failed", r.slug, e);
         note(r.slug, "failed", 0, (e instanceof Error ? e.message : "Unexpected error").slice(0, 300));
       }
     }
-    await d.batch(log);
+    if (log.length) await d.batch(log);
     invalidateCatalog();
     return NextResponse.json({ processed: results.length, ...(await counts()) });
   } catch (e) {
