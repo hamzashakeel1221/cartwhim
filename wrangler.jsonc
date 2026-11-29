@@ -25,14 +25,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [
-    {
-      // Full-quality product photos (original + 4K) and videos. No bucket id on purpose: the first deploy creates
-      // the "cartwhim-media" bucket automatically.
-      "binding": "MEDIA",
-      "bucket_name": "cartwhim-media"
-    }
-  ],
+  // Full-quality photo/video storage (needed for 4K). Turn on R2 in the Cloudflare dashboard, create a bucket named
+  // "cartwhim-media", then uncomment this block. Until then products link to HHC's own photos and videos.
+  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cartwhim-media" }],
   // Branch previews (wrangler preview, used by Workers Builds for pull requests) need their own bindings block.
   "previews": {
     "images": { "binding": "IMAGES" }

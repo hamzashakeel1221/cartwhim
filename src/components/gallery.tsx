@@ -49,7 +49,7 @@ export function Gallery({ product }: { product: Product }) {
         {media.map((m, i) => (
           <button key={m.src} onClick={() => goTo(i)} className={`relative h-20 w-20 overflow-hidden rounded-xl bg-white ring-2 transition ${i === active ? "ring-ink" : "ring-line opacity-70 hover:opacity-100"}`} aria-label={m.kind === "video" ? "Play video" : `Show photo ${i + 1}`}>
             {m.kind === "image" ? (
-              <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={Boolean(m.thumb)} className="photo-enhance object-contain" />
+              <Image src={m.thumb ?? m.src} alt="" fill sizes="80px" unoptimized={Boolean(m.thumb?.startsWith("/api/photo/"))} className="photo-enhance object-contain" />
             ) : (
               <>
                 {m.poster && <Image src={m.poster} alt="" fill sizes="80px" className="object-contain opacity-60" />}

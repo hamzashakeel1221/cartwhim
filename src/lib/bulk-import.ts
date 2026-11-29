@@ -2,7 +2,7 @@ import "server-only";
 import passed from "@/data/passed-products.json";
 import { db } from "./db";
 import { getHhcProduct, getHhcProductBySlug, hhcCostAndStock, hhcSku, htmlToText, type HhcProduct } from "./hhc";
-import { addImage, addVideo, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEO_BYTES, MAX_VIDEOS, sniffVideo, TARGET_4K } from "./media";
+import { addImage, addLinked, addVideo, hasBucket, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEO_BYTES, MAX_VIDEOS, sniffVideo, TARGET_4K } from "./media";
 import { priceFor, wasPriceFor } from "./pricing";
 import { createProduct, invalidateCatalog, listSupplierProducts } from "./product-store";
 
@@ -25,7 +25,7 @@ export async function mediaStats() {
   const d = await db();
   const r = await d
     .prepare(
-      `SELECT SUM(kind = 'image' AND r2_key IS NOT NULL) AS photos,
+      `SELECT SUM(kind = 'image') AS photos,
               SUM(kind = 'image' AND r2_key IS NOT NULL AND (r2_key_4k IS NOT NULL OR MAX(COALESCE(width, 0), COALESCE(height, 0)) >= ${TARGET_4K})) AS photos4k,
               SUM(kind = 'video') AS videos
        FROM product_photos`,
@@ -172,8 +172,16 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   const images = [variation?.product_thumbnail, p.product_thumbnail, ...(p.product_galleries ?? [])].filter(
     (u): u is string => typeof u === "string" && /^https:\/\//.test(u),
   );
-  const photos = await copyImages(slug, [...new Set(images)]);
-  const videos = await copyVideos(slug, videoUrls(p));
+  let photos = 0;
+  let videos = 0;
+  if (await hasBucket()) {
+    photos = await copyImages(slug, [...new Set(images)]);
+    videos = await copyVideos(slug, videoUrls(p));
+  } else {
+    // No R2 storage yet: link HHC's own files at their original quality (copied into R2 later, for 4K).
+    for (const url of [...new Set(images)].slice(0, MAX_PHOTOS)) if ("id" in (await addLinked(slug, "image", url))) photos++;
+    for (const url of videoUrls(p).slice(0, MAX_VIDEOS)) if ("id" in (await addLinked(slug, "video", url))) videos++;
+  }
   invalidateCatalog();
   return record({
     ...base, status: "done", product_slug: slug, photos, videos,
