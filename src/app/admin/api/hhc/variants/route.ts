@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     return NextResponse.json(await counts());
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: "Run the database update first (migration 0007)." }, { status: 500 });
+    return NextResponse.json({ error: "Run the database update first (migration 0008)." }, { status: 500 });
   }
 }
 
@@ -80,6 +80,6 @@ export async function POST(req: Request) {
   } catch (e) {
     console.error("Variant backfill failed", e);
     if (e instanceof HhcError) return NextResponse.json({ error: e.message, stop: true }, { status: e.status });
-    return NextResponse.json({ error: "Run the database update first (migration 0007).", stop: true }, { status: 500 });
+    return NextResponse.json({ error: "Run the database update first (migration 0008).", stop: true }, { status: 500 });
   }
 }

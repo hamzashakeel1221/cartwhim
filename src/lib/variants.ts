@@ -4,7 +4,7 @@ import { hhcCostAndStock, hhcSku, type HhcProduct } from "./hhc";
 import { priceFor, profitFor, wasPriceFor } from "./pricing";
 import { parseOptionName, type Variant } from "./variant-options";
 
-// Product options live in D1 (migrations/0007_variants.sql). Every read returns [] if the table is missing,
+// Product options live in D1 (migrations/0008_variants.sql). Every read returns [] if the table is missing,
 // so the store keeps working in the gap between a deploy and its migration.
 
 export type VariantRecord = Variant & { supplierSku?: string; cost?: number; active: boolean };

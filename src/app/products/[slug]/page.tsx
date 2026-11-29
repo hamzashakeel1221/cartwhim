@@ -12,6 +12,8 @@ import { RecentlyViewed, TrackView } from "@/components/recently-viewed";
 import { ShareButton } from "@/components/share-button";
 import { WishlistButton } from "@/components/wishlist-button";
 import { ProductScroll3D } from "@/components/product-scroll-3d";
+import { Reviews } from "@/components/reviews";
+import { productReviews } from "@/lib/reviews";
 import { getCategory, hasScroll3d, productSku } from "@/lib/catalog";
 import { findProduct, getCatalog } from "@/lib/product-store";
 import { discountPercent, formatPKR } from "@/lib/format";
@@ -39,8 +41,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
-  const product = await findProduct((await params).slug);
-  if (!product) notFound();
+  const found = await findProduct((await params).slug);
+  if (!found) notFound();
+  // Stars and the review count come from approved customer reviews only.
+  const reviewData = await productReviews(found.slug);
+  const product = { ...found, rating: reviewData.average, reviews: reviewData.reviews.length };
   const products = await getCatalog();
   const cat = getCategory(product.category);
   const off = discountPercent(product.price, product.compareAt);
@@ -89,7 +94,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             <span className="text-xs text-stone-400">SKU {productSku(product)}</span>
           </div>
           <h1 className="mt-3 text-[1.75rem] font-bold leading-[1.1] sm:text-5xl">{product.name}</h1>
-          <div className="mt-2"><Rating value={product.rating} reviews={product.reviews} size="md" /></div>
+          <a href="#reviews" className="mt-2 inline-block"><Rating value={product.rating} reviews={product.reviews} size="md" /></a>
 
           <div className="price mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {fromPrice && <span className="text-base font-semibold text-stone-500">From</span>}
@@ -149,6 +154,8 @@ export default async function ProductPage({ params }: { params: Params }) {
         <h2 className="mb-5 text-2xl font-bold sm:text-3xl">You may also like</h2>
         <div className="snap-row">{[...related, ...more].slice(0, 8).map((p) => <ProductCard key={p.slug} product={p} />)}</div>
       </section>
+
+      <Reviews slug={product.slug} data={reviewData} />
 
       <section className="mt-14 max-w-3xl">
         <h2 className="mb-4 text-2xl font-bold sm:text-3xl">Questions about this product</h2>

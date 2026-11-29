@@ -82,14 +82,38 @@ async function copyImages(slug: string, urls: string[]) {
 }
 
 /** Import one passed product from HHC with all its photos and videos at original quality. Safe to call twice. */
+async function photoCount(slug: string) {
+  const d = await db();
+  const r = await d.prepare(`SELECT COUNT(*) AS n FROM product_photos WHERE product_slug = ?`).bind(slug).first<{ n: number }>();
+  return r?.n ?? 0;
+}
+
+/** Copies HHC's photos (or links them when there is no R2 storage) and links HHC's videos. */
+async function attachMedia(slug: string, p: HhcProduct, variation: { product_thumbnail?: string | null } | undefined) {
+  const images = [variation?.product_thumbnail, p.product_thumbnail, ...(p.product_galleries ?? [])].filter(
+    (u): u is string => typeof u === "string" && /^https:\/\//.test(u),
+  );
+  let photos = 0;
+  let videos = 0;
+  if (await hasBucket()) photos = await copyImages(slug, [...new Set(images)]);
+  // No R2 storage yet: link HHC's own photos at their original quality (copied into R2 later, for 4K).
+  else for (const url of [...new Set(images)].slice(0, MAX_PHOTOS)) if ("id" in (await addLinked(slug, "image", url))) photos++;
+  // HHC's videos always stay on HHC's server, unchanged, so they never use storage.
+  for (const url of videoUrls(p).slice(0, MAX_VIDEOS)) if ("id" in (await addLinked(slug, "video", url))) videos++;
+  invalidateCatalog();
+  return { photos, videos };
+}
+
 export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   const row = PASSED.find((p) => p.slug === sourceSlug);
   const base = { source_slug: sourceSlug, product_slug: null, photos: 0, videos: 0 };
   if (!row) return { ...base, status: "failed", message: "Not in the passed list" };
 
   const d = await db();
-  const prev = await d.prepare(`SELECT status FROM bulk_import WHERE source_slug = ?`).bind(sourceSlug).first<{ status: string }>();
-  if (prev?.status === "done" || prev?.status === "skipped") {
+  const prev = await d.prepare(`SELECT status, product_slug FROM bulk_import WHERE source_slug = ?`).bind(sourceSlug).first<{ status: string; product_slug: string | null }>();
+  // A product that was already in the store but has no photos at all is looked at again, so it gets HHC's photos.
+  const needsPhotos = prev?.status === "done" && !!prev.product_slug && (await photoCount(prev.product_slug)) === 0;
+  if ((prev?.status === "done" && !needsPhotos) || prev?.status === "skipped") {
     return (await d.prepare(`SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import WHERE source_slug = ?`).bind(sourceSlug).first<BulkStatus>())!;
   }
 
@@ -108,7 +132,11 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   const sku = hhcSku(p.id);
   // Products imported before options existed were saved as "<productId>-v<variationId>".
   const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku || l.supplierSku?.startsWith(`${sku}-v`));
-  if (existing) return record({ ...base, status: "done", product_slug: existing.slug, message: "Was already in the store" });
+  if (existing) {
+    if ((await photoCount(existing.slug)) > 0) return record({ ...base, status: "done", product_slug: existing.slug, message: "Was already in the store" });
+    const { photos, videos } = await attachMedia(existing.slug, p, firstInStock);
+    return record({ ...base, status: "done", product_slug: existing.slug, photos, videos, message: "Was already in the store, photos added" });
+  }
 
   const price = priceFor(cost); // current HHC cost + your profit policy (lib/pricing.ts)
   let description = htmlToText(p.description).slice(0, 3000);
@@ -133,17 +161,7 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   // Sets the product's price ("from"), stock and options; option photos stay with the option and are not copied.
   if (p.type === "variable") await saveHhcVariants(slug, p);
 
-  const images = [p.product_thumbnail, firstInStock?.product_thumbnail, ...(p.product_galleries ?? [])].filter(
-    (u): u is string => typeof u === "string" && /^https:\/\//.test(u),
-  );
-  let photos = 0;
-  let videos = 0;
-  if (await hasBucket()) photos = await copyImages(slug, [...new Set(images)]);
-  // No R2 storage yet: link HHC's own photos at their original quality (copied into R2 later, for 4K).
-  else for (const url of [...new Set(images)].slice(0, MAX_PHOTOS)) if ("id" in (await addLinked(slug, "image", url))) photos++;
-  // HHC's videos always stay on HHC's server, unchanged, so they never use storage.
-  for (const url of videoUrls(p).slice(0, MAX_VIDEOS)) if ("id" in (await addLinked(slug, "video", url))) videos++;
-  invalidateCatalog();
+  const { photos, videos } = await attachMedia(slug, p, firstInStock);
   return record({
     ...base, status: "done", product_slug: slug, photos, videos,
     message: [row.hold ? `Hidden: ${row.hold.toLowerCase()}` : null, photos === 0 ? "No photos copied" : null].filter(Boolean).join(". ") || null,
