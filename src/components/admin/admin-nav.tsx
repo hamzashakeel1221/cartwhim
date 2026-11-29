@@ -1,12 +1,13 @@
 import Link from "next/link";
 
-type Section = "dashboard" | "orders" | "customers" | "products" | "hhc";
+type Section = "dashboard" | "orders" | "customers" | "products" | "reviews" | "hhc";
 
 const links: [Section, string, string][] = [
   ["dashboard", "/admin", "Dashboard"],
   ["orders", "/admin/orders", "Orders"],
   ["customers", "/admin/customers", "Customers"],
   ["products", "/admin/products", "Products"],
+  ["reviews", "/admin/reviews", "Reviews"],
   ["hhc", "/admin/hhc", "HHC import"],
 ];
 
