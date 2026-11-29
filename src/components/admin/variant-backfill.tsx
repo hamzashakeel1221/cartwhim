@@ -24,7 +24,7 @@ export function VariantBackfill() {
       .catch((e) => setError(e.message));
   }, []);
 
-  async function run(retry = false) {
+  async function run(mode: "" | "retry" | "redo" = "") {
     setRunning(true);
     setError(null);
     stop.current = false;
@@ -32,7 +32,7 @@ export function VariantBackfill() {
     try {
       let misses = 0;
       while (!stop.current) {
-        const r = await fetch(`/admin/api/hhc/variants${retry && first ? "?retry=1" : ""}`, { method: "POST", headers: H });
+        const r = await fetch(`/admin/api/hhc/variants${mode && first ? `?${mode}=1` : ""}`, { method: "POST", headers: H });
         first = false;
         const text = await r.text();
         let b: (Counts & { error?: string; processed?: number; stop?: boolean }) | null = null;
@@ -79,7 +79,10 @@ export function VariantBackfill() {
         ) : (
           <>
             <button type="button" onClick={() => run()} disabled={!c || c.remaining === 0} className="btn btn-primary"><Play className="h-4 w-4" /> Load sizes and colours</button>
-            {c && c.failed > 0 && <button type="button" onClick={() => run(true)} className="btn btn-ghost">Retry failed</button>}
+            {c && c.withOptions + c.singleOption > 0 && (
+              <button type="button" onClick={() => run("redo")} className="btn btn-ghost">Read option names again</button>
+            )}
+            {c && c.failed > 0 && <button type="button" onClick={() => run("retry")} className="btn btn-ghost">Retry failed</button>}
           </>
         )}
       </div>

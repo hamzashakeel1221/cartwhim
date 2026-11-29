@@ -16,7 +16,7 @@ const COLOURS = [
   "black", "white", "red", "blue", "navy", "green", "olive", "yellow", "orange", "pink", "purple", "violet", "maroon", "brown", "grey", "gray",
   "silver", "gold", "golden", "beige", "cream", "skin", "nude", "peach", "mustard", "teal", "turquoise", "cyan", "sky", "magenta", "rose",
   "lavender", "lilac", "mint", "khaki", "camel", "coffee", "chocolate", "tan", "copper", "bronze", "rainbow", "multi", "multicolor", "multicolour",
-  "transparent", "clear", "charcoal", "wine", "burgundy", "aqua", "coral", "ivory", "off-white", "offwhite", "fawn", "zinc", "pearl", "random",
+  "transparent", "clear", "mehroon", "mahroon", "ferozi", "mehndi", "plum", "skin", "fair", "ivory", "dark", "light", "charcoal", "wine", "burgundy", "aqua", "coral", "ivory", "off-white", "offwhite", "fawn", "zinc", "pearl", "random",
 ];
 const COLOUR_RE = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
 
@@ -37,6 +37,34 @@ const SIZE_RE = new RegExp(
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const tidy = (s: string) => clean(s).replace(/^./, (c) => c.toUpperCase());
+
+/**
+ * HHC names each option "<full product title> - <option>", e.g. "Abaya With Adjustable Belt - Black". The title
+ * itself can hold "/", "|" or "(...)", which would be mistaken for options. This drops the part all options share
+ * (cut back to a separator, so "34" and "36" keep their "3"), leaving just "Black", "Blue"...
+ * A product with one option keeps what follows its last " - ".
+ */
+export function shortOptionNames(names: string[]): string[] {
+  const clean1 = names.map(clean);
+  if (!clean1.length) return clean1;
+  if (clean1.length === 1) {
+    const at = clean1[0].lastIndexOf(" - ");
+    return [at > 0 ? clean1[0].slice(at + 3).trim() || clean1[0] : clean1[0]];
+  }
+  let n = 0;
+  const first = clean1[0];
+  while (n < first.length && clean1.every((x) => x[n] === first[n])) n++;
+  // Cut back to just after the last separator inside the shared part.
+  const shared = first.slice(0, n);
+  const seps = [" - ", " – ", " / ", " | ", ", ", ": "];
+  let cut = 0;
+  for (const sep of seps) {
+    const at = shared.lastIndexOf(sep);
+    if (at >= 0) cut = Math.max(cut, at + sep.length);
+  }
+  const out = clean1.map((x) => clean(x.slice(cut)) || x);
+  return new Set(out.map((x) => x.toLowerCase())).size === out.length ? out : clean1;
+}
 
 /** Reads the size and colour out of an option name like "Black / XL", "Color: Red, Size: M" or "Large". */
 export function parseOptionName(name: string): { size?: string; color?: string } {
