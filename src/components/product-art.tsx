@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isOwnPhoto, photoSrc } from "@/lib/photo-src";
 import { categoryHue, type Product } from "@/lib/catalog";
 import { Icon } from "./icon";
 
@@ -9,7 +10,7 @@ export function ProductArt({ product, size = "md", priority }: { product: Produc
   if (img) {
     return (
       <div className="relative aspect-square overflow-hidden bg-white">
-        <Image src={img} alt={product.name} fill priority={priority} unoptimized={img.startsWith("/api/photo/")} quality={90} sizes="(max-width: 768px) 50vw, 25vw" className="photo-enhance object-cover" />
+        <Image src={photoSrc(img, 800)} alt={product.name} fill priority={priority} unoptimized={isOwnPhoto(img)} quality={90} sizes="(max-width: 768px) 50vw, 25vw" className="photo-enhance object-cover" />
       </div>
     );
   }
