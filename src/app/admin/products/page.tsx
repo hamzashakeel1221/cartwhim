@@ -29,10 +29,10 @@ export default async function AdminProducts() {
         {products.map((p) => (
           <div key={p.slug} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.thumbs?.[0] || p.images?.[0] ? <img src={p.thumbs?.[0] ?? p.images![0]} alt="" className="h-12 w-12 rounded-lg object-contain ring-1 ring-stone-200" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-stone-100 text-xs text-stone-400">No photo</span>}
+            {p.thumbs?.[0] || p.images?.[0] ? <img src={p.thumbs?.[0] ?? p.images![0]} alt="" loading="lazy" className="h-12 w-12 rounded-lg object-contain ring-1 ring-stone-200" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-stone-100 text-xs text-stone-400">No photo</span>}
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{p.name}</p>
-              <p className="text-xs text-stone-500">{getCategory(p.category)?.name} · {formatPKR(p.price)} · {p.photoCount} photo{p.photoCount === 1 ? "" : "s"}</p>
+              <p className="text-xs text-stone-500">{getCategory(p.category)?.name} · {formatPKR(p.price)} · {p.photoCount} photo{p.photoCount === 1 ? "" : "s"}{p.videoCount ? ` · ${p.videoCount} video${p.videoCount === 1 ? "" : "s"}` : ""}</p>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
               <span className={`rounded-full px-2.5 py-1 ${p.fromAdmin ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-600"}`}>{p.fromAdmin ? "Added here" : "Built-in"}</span>
@@ -40,7 +40,7 @@ export default async function AdminProducts() {
               {!p.published && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">Hidden</span>}
             </div>
             <div className="flex gap-3 text-sm font-semibold">
-              {ready && <Link href={`/admin/products/${p.slug}`} className="text-brand-600">{p.fromAdmin ? "Edit" : "Photos"}</Link>}
+              {ready && <Link href={`/admin/products/${p.slug}`} className="text-brand-600">{p.fromAdmin ? "Edit" : "Photos & videos"}</Link>}
               {p.published && <Link href={`/products/${p.slug}`} className="text-stone-500">View</Link>}
             </div>
           </div>

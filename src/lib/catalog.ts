@@ -31,6 +31,7 @@ export type Product = {
   scroll3d?: boolean; // set false to hide the 3D scroll section (it shows when a product has 3 or more photos)
   fromAdmin?: boolean; // true for products created in /admin/products
   video?: string; // product video (mp4), shown after the photos in the gallery
+  videos?: string[]; // videos uploaded in the admin (replace `video`)
   shipsFrom?: "Karachi" | "Lahore"; // supplier warehouse city, used for the delivery estimate
   description: string;
   highlights: string[];
@@ -70,7 +71,7 @@ export const products: Product[] = [...hhcProducts];
 // Products created in /admin/products, and photos uploaded there. Loaded from the database by lib/product-store.ts.
 export type CatalogOverlay = {
   added: Product[];
-  photos: Record<string, { images: string[]; thumbs: string[] }>; // keyed by product slug, also for products in this file
+  photos: Record<string, { images: string[]; thumbs: string[]; videos?: string[] }>; // keyed by product slug, also for products in this file
 };
 
 export const emptyOverlay: CatalogOverlay = { added: [], photos: {} };
@@ -79,9 +80,27 @@ export const emptyOverlay: CatalogOverlay = { added: [], photos: {} };
 export function mergeCatalog(overlay: CatalogOverlay): Product[] {
   const withPhotos = (p: Product): Product => {
     const ph = overlay.photos[p.slug];
-    return ph?.images.length ? { ...p, images: ph.images, thumbs: ph.thumbs } : p;
+    if (!ph) return p;
+    const withImages = ph.images.length ? { ...p, images: ph.images, thumbs: ph.thumbs } : p;
+    return ph.videos?.length ? { ...withImages, videos: ph.videos } : withImages;
   };
   return [...overlay.added.map(withPhotos), ...products.map(withPhotos)];
+}
+
+/**
+ * The slimmed-down overlay sent to the browser (cart, search, wishlist only need names, prices and a photo).
+ * With thousands of products, sending descriptions and every photo to each visitor would make every page slow.
+ */
+export function liteOverlay(overlay: CatalogOverlay): CatalogOverlay {
+  const photos: CatalogOverlay["photos"] = {};
+  for (const [slug, ph] of Object.entries(overlay.photos)) photos[slug] = { images: ph.images.slice(0, 1), thumbs: ph.thumbs.slice(0, 1) };
+  return {
+    added: overlay.added.map((p) => ({
+      slug: p.slug, name: p.name, category: p.category, supplier: p.supplier, price: p.price, compareAt: p.compareAt, rating: p.rating, reviews: p.reviews,
+      stock: p.stock, icon: p.icon, tags: p.tags, fromAdmin: true, description: "", highlights: [],
+    })),
+    photos,
+  };
 }
 
 // Built-in products only. Pages should use getCatalog() (server) or useCatalog() (client) so admin products are included.
@@ -95,6 +114,7 @@ export function hasScroll3d(p: Product) {
 }
 
 export const productPhotoUrl = (id: string, thumb = false) => `/api/photo/${id}${thumb ? "?s=thumb" : ""}`;
+export const productVideoUrl = (id: string) => `/api/video/${id}`;
 
 export function getCategory(slug: string) {
   return categories.find((c) => c.slug === slug);

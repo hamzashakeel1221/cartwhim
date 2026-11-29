@@ -21,7 +21,7 @@ export default async function EditProduct({ params }: { params: Promise<{ slug: 
       <Link href="/admin/products" className="text-sm font-semibold text-stone-500 hover:text-ink">← Products</Link>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight">{name}</h1>
       <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-stone-200/70">
-        <h2 className="mb-4 font-bold">Photos</h2>
+        <h2 className="mb-4 font-bold">Photos and videos</h2>
         <PhotoManager slug={slug} photos={photos} builtInCount={base?.images?.length ?? 0} />
       </section>
       {base ? (

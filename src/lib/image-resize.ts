@@ -1,4 +1,4 @@
-// Shrinks a photo in the browser before upload: phone photos are 4 to 10 MB, we only need ~1400px.
+// Makes the small card thumbnail in the browser. The photo itself is uploaded untouched, at full resolution.
 async function render(file: File, max: number, quality: number): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -15,9 +15,6 @@ async function render(file: File, max: number, quality: number): Promise<Blob> {
   return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Could not read this image"))), "image/jpeg", quality));
 }
 
-export async function prepareUpload(file: File): Promise<{ photo: Blob; thumb: Blob }> {
-  let photo = await render(file, 1400, 0.85);
-  if (photo.size > 1_200_000) photo = await render(file, 1100, 0.75);
-  const thumb = await render(file, 560, 0.8);
-  return { photo, thumb };
+export async function makeThumb(file: File): Promise<Blob> {
+  return render(file, 560, 0.82);
 }

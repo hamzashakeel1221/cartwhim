@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+import { guardAdmin } from "@/lib/admin-guard";
+import { bulkProgress, failed, importOne, mediaStats, PASSED } from "@/lib/bulk-import";
+import { HhcError } from "@/lib/hhc";
+
+/** The passed products (best score first) and how far the import has got. */
+export async function GET(req: Request) {
+  const denied = guardAdmin(req);
+  if (denied) return denied;
+  try {
+    const [progress, media] = await Promise.all([bulkProgress(), mediaStats()]);
+    if (new URL(req.url).searchParams.get("stats") === "1") return NextResponse.json({ media });
+    return NextResponse.json({
+      media,
+      products: PASSED.map(({ slug, name, score, hold }) => ({ slug, name, score, hold })),
+      progress: Object.fromEntries(progress.map((p) => [p.source_slug, p])),
+    });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: "Run the database update first (migration 0006)." }, { status: 500 });
+  }
+}
+
+/** Import one product: { slug } from the passed list. */
+export async function POST(req: Request) {
+  const denied = guardAdmin(req);
+  if (denied) return denied;
+  const body = (await req.json().catch(() => null)) as { slug?: unknown } | null;
+  const slug = typeof body?.slug === "string" ? body.slug.slice(0, 200) : "";
+  if (!slug) return NextResponse.json({ error: "No product" }, { status: 400 });
+  try {
+    return NextResponse.json(await importOne(slug));
+  } catch (e) {
+    console.error("Bulk import failed", slug, e);
+    const message = e instanceof HhcError ? e.message : "Unexpected error";
+    // A refused key or HHC being down stops the whole run; anything else is recorded and the run moves on.
+    if (e instanceof HhcError && (e.status === 503 || /refused the app key/.test(e.message))) return NextResponse.json({ error: message, stop: true }, { status: 502 });
+    return NextResponse.json(await failed(slug, message).catch(() => ({ status: "failed", message })));
+  }
+}

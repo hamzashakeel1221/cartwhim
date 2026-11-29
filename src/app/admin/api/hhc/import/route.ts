@@ -6,6 +6,7 @@ import { guardAdmin } from "@/lib/admin-guard";
 import { categories } from "@/lib/catalog";
 import { getHhcProduct, hhcCostAndStock, hhcSku, HhcError, htmlToText } from "@/lib/hhc";
 import { addPhoto, createProduct, listSupplierProducts, MAX_PHOTOS, sniffImage } from "@/lib/product-store";
+import { addImage } from "@/lib/media";
 
 const schema = z.object({
   id: z.number().int().positive(),
@@ -18,7 +19,7 @@ const schema = z.object({
   enhance: z.boolean().default(false),
 });
 
-const MAX_PHOTO_BYTES = 1_800_000;
+const MAX_PHOTO_BYTES = 40_000_000;
 
 // Optional light touch-up with Cloudflare Images: square white canvas, slightly brighter, a touch more contrast and
 // sharpness. It never crops, recolours or reshapes the product, so it still looks exactly like what the customer gets.
@@ -33,7 +34,7 @@ async function touchUp(data: ArrayBuffer): Promise<{ data: ArrayBuffer; thumb: A
       return out.response().arrayBuffer();
     };
     const [big, small] = await Promise.all([run(1200), run(560)]);
-    return big.byteLength <= MAX_PHOTO_BYTES ? { data: big, thumb: small } : null;
+    return big.byteLength <= 1_800_000 ? { data: big, thumb: small } : null;
   } catch (e) {
     console.warn("Photo touch-up failed, keeping the original", e);
     return null;
@@ -93,7 +94,8 @@ export async function POST(req: Request) {
         const mime = sniffImage(new Uint8Array(data));
         if (!mime) continue;
         const better = v.enhance ? await touchUp(data) : null;
-        const added = better ? await addPhoto(slug, "image/webp", better.data, better.thumb) : await addPhoto(slug, mime, data, null);
+        // Without the touch-up the photo is kept byte for byte, at full resolution, in R2.
+        const added = better ? await addPhoto(slug, "image/webp", better.data, better.thumb) : await addImage(slug, data, { sourceUrl: url });
         if ("id" in added) photos++;
       } catch (e) {
         console.warn("Could not copy HHC photo", url, e);

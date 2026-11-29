@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Faq } from "@/components/faq";
 import { Icon } from "@/components/icon";
 import { ProductGrid } from "@/components/product-grid";
+import { Pager, pageOf } from "@/components/pager";
 import { SortSelect } from "@/components/sort-select";
 import { categories, getCategory } from "@/lib/catalog";
 import { productsInCategory } from "@/lib/product-store";
@@ -35,11 +36,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function CategoryPage({ params }: { params: Params }) {
+export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: Promise<{ page?: string }> }) {
   const c = getCategory((await params).slug);
   if (!c) notFound();
   const all = await productsInCategory(c.slug);
   const list = sortProducts(all);
+  const paged = pageOf(list, (await searchParams).page);
   const min = Math.min(...all.map((p) => p.price));
   const faqs = [
     { q: `What is the price of ${c.name.toLowerCase()} at ${store.name}?`, a: `Prices start from ${formatPKR(min)}. Every product page shows the final price in PKR, including the discount.` },
@@ -49,7 +51,7 @@ export default async function CategoryPage({ params }: { params: Params }) {
 
   return (
     <div className="container-x pt-6">
-      <JsonLd data={[itemListLd(c, list), faqLd(faqs), breadcrumbLd([{ name: "Home", path: "/" }, { name: c.name, path: `/category/${c.slug}` }])]} />
+      <JsonLd data={[itemListLd(c, paged.items), faqLd(faqs), breadcrumbLd([{ name: "Home", path: "/" }, { name: c.name, path: `/category/${c.slug}` }])]} />
       <nav aria-label="Breadcrumb" className="text-sm text-stone-500"><Link href="/" className="hover:text-ink">Home</Link> / <span className="text-ink">{c.name}</span></nav>
 
       <header className={`mt-4 flex items-center gap-5 overflow-hidden rounded-[2rem] bg-gradient-to-br ${c.hue} p-6 sm:p-10`}>
@@ -73,7 +75,10 @@ export default async function CategoryPage({ params }: { params: Params }) {
         <p className="text-sm text-stone-500">{list.length} products</p>
         <Suspense fallback={null}><SortSelect basePath={`/products`} preset={{ category: c.slug }} /></Suspense>
       </div>
-      <div className="mt-4"><ProductGrid list={list} /></div>
+      <div className="mt-4">
+        <ProductGrid list={paged.items} />
+        <Pager current={paged.current} pages={paged.pages} href={(n) => (n > 1 ? `/category/${c.slug}?page=${n}` : `/category/${c.slug}`)} />
+      </div>
 
       <section className="mt-14 max-w-3xl">
         <h2 className="mb-4 text-xl font-extrabold tracking-tight">{c.name}: common questions</h2>
