@@ -40,7 +40,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         return res;
       }
     } catch (e) {
-      console.warn("Resize failed, serving the full photo", e);
+      console.warn("Resize failed, serving the original photo", e);
+    }
+    // Resizing failed (for example the free plan's monthly Images limit is used up): serve the original upload,
+    // which is far smaller than the 4K version, so pages still show their photos.
+    if (size === "full") {
+      const original = await findMedia(id, "original").catch(() => null);
+      if (original?.key) return serveR2(original.key, req, original.mime);
     }
   }
 
