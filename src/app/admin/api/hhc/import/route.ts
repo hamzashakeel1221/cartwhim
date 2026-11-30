@@ -5,7 +5,7 @@ import { z } from "zod";
 import { guardAdmin } from "@/lib/admin-guard";
 import { categories } from "@/lib/catalog";
 import { getHhcProduct, hhcCostAndStock, hhcSku, HhcError, htmlToText } from "@/lib/hhc";
-import { addPhoto, createProduct, listSupplierProducts, MAX_PHOTOS, sniffImage } from "@/lib/product-store";
+import { addPhoto, createProduct, findSupplierProduct, MAX_PHOTOS, sniffImage } from "@/lib/product-store";
 import { addImage } from "@/lib/media";
 import { saveHhcVariants, setVariantPrice } from "@/lib/variants";
 
@@ -55,7 +55,8 @@ export async function POST(req: Request) {
     if (!p) return NextResponse.json({ error: "HHC no longer lists this product" }, { status: 404 });
     if (p.type === "variable" && !v.variationId) return NextResponse.json({ error: "Choose a variation" }, { status: 400 });
     const sku = hhcSku(p.id, v.variationId);
-    const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku || l.supplierSku === hhcSku(p.id) || l.supplierSku?.startsWith(`${p.id}-v`));
+    // Any option of this HHC product already in the store counts (indexed lookup, not a read of every product).
+    const existing = await findSupplierProduct("hhc", hhcSku(p.id));
     if (existing) return NextResponse.json({ error: "Already imported", slug: existing.slug }, { status: 409 });
 
     const { cost, stock } = hhcCostAndStock(p, v.variationId ?? null);

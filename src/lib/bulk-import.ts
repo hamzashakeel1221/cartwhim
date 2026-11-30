@@ -4,7 +4,7 @@ import { db } from "./db";
 import { getHhcProduct, getHhcProductBySlug, hhcCostAndStock, hhcSku, htmlToText, type HhcProduct } from "./hhc";
 import { addImage, addLinked, hasBucket, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEOS, TARGET_4K } from "./media";
 import { priceFor, wasPriceFor } from "./pricing";
-import { createProduct, invalidateCatalog, listSupplierProducts } from "./product-store";
+import { createProduct, findSupplierProduct, invalidateCatalog } from "./product-store";
 import { saveHhcVariants } from "./variants";
 
 // Bulk import of the products that passed the product hunt (src/data/passed-products.json, best score first).
@@ -21,8 +21,19 @@ export async function bulkProgress(): Promise<BulkStatus[]> {
   return results;
 }
 
+// mediaStats() reads every photo row, so it is kept in memory for a few minutes (the admin page asks for it repeatedly).
+let statsMemo: { at: number; value: { photos: number; photos4k: number; videos: number } } | null = null;
+const STATS_MS = 5 * 60_000;
+
 /** Live numbers for the dashboard: photos and videos stored, and how many photos are 4K so far. */
 export async function mediaStats() {
+  if (statsMemo && Date.now() - statsMemo.at < STATS_MS) return statsMemo.value;
+  const value = await readMediaStats();
+  statsMemo = { at: Date.now(), value };
+  return value;
+}
+
+async function readMediaStats() {
   const d = await db();
   const r = await d
     .prepare(
@@ -131,7 +142,7 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
 
   const sku = hhcSku(p.id);
   // Products imported before options existed were saved as "<productId>-v<variationId>".
-  const existing = (await listSupplierProducts("hhc")).find((l) => l.supplierSku === sku || l.supplierSku?.startsWith(`${sku}-v`));
+  const existing = await findSupplierProduct("hhc", sku);
   if (existing) {
     if ((await photoCount(existing.slug)) > 0) return record({ ...base, status: "done", product_slug: existing.slug, message: "Was already in the store" });
     const { photos, videos } = await attachMedia(existing.slug, p, firstInStock);

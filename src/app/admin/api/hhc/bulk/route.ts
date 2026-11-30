@@ -8,8 +8,9 @@ export async function GET(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
   try {
+    // The 4K numbers alone (polled by the admin page): don't also read every import row.
+    if (new URL(req.url).searchParams.get("stats") === "1") return NextResponse.json({ media: await mediaStats() });
     const [progress, media] = await Promise.all([bulkProgress(), mediaStats()]);
-    if (new URL(req.url).searchParams.get("stats") === "1") return NextResponse.json({ media });
     return NextResponse.json({
       media,
       products: PASSED.map(({ slug, name, score, hold }) => ({ slug, name, score, hold })),
