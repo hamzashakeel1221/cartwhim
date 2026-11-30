@@ -6,6 +6,7 @@ import { ImagePlus, X } from "lucide-react";
 import { categories } from "@/lib/catalog";
 import { suppliers } from "@/lib/suppliers";
 import { uploadPhotos } from "./photo-manager";
+import { ProfitBreakdown } from "./profit-breakdown";
 
 type Initial = {
   name: string; category: string; supplier: string; supplierSku: string; cost: string; price: string; compareAt: string; stock: string;
@@ -98,6 +99,12 @@ export function ProductEditor({ slug, initial = blankProduct }: { slug?: string;
         <label className="text-sm font-medium">Selling price (PKR)<input required inputMode="numeric" className={field} value={v.price} onChange={(e) => set("price", e.target.value)} /></label>
         <label className="text-sm font-medium">Old price (PKR, optional)<input inputMode="numeric" className={field} value={v.compareAt} onChange={(e) => set("compareAt", e.target.value)} /></label>
         <label className="text-sm font-medium">Your cost from supplier (PKR, private)<input inputMode="numeric" className={field} value={v.cost} onChange={(e) => set("cost", e.target.value)} /></label>
+        {v.supplier === "hhc" && Number(v.cost) > 0 && Number(v.price) > 0 && (
+          <div className="sm:col-span-2">
+            <p className="mb-1.5 text-sm font-medium">After HHC deductions (private)</p>
+            <ProfitBreakdown price={Number(v.price)} cost={Number(v.cost)} />
+          </div>
+        )}
         <label className="text-sm font-medium">Supplier product code (private)<input className={field} value={v.supplierSku} onChange={(e) => set("supplierSku", e.target.value)} /></label>
         <label className="text-sm font-medium">Stock<input required inputMode="numeric" className={field} value={v.stock} onChange={(e) => set("stock", e.target.value)} /></label>
         <label className="text-sm font-medium sm:col-span-2">Description<textarea required rows={4} className={field} value={v.description} onChange={(e) => set("description", e.target.value)} /></label>

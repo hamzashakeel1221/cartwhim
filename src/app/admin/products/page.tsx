@@ -4,6 +4,7 @@ import { getCategory } from "@/lib/catalog";
 import { formatPKR } from "@/lib/format";
 import { listAdminProducts } from "@/lib/product-store";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { estimateProfit } from "@/lib/hhc-fees";
 
 export const metadata = { title: "Products (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function AdminProducts({ searchParams }: Props) {
             {p.thumbs?.[0] || p.images?.[0] ? <img src={p.thumbs?.[0] ?? p.images![0]} alt="" loading="lazy" className="h-12 w-12 rounded-lg object-contain ring-1 ring-stone-200" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-stone-100 text-xs text-stone-400">No photo</span>}
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{p.name}</p>
-              <p className="text-xs text-stone-500">{getCategory(p.category)?.name} · {formatPKR(p.price)} · {p.photoCount} photo{p.photoCount === 1 ? "" : "s"}{p.videoCount ? ` · ${p.videoCount} video${p.videoCount === 1 ? "" : "s"}` : ""}</p>
+              <p className="text-xs text-stone-500">{getCategory(p.category)?.name} · {formatPKR(p.price)}{finalProfit(p) != null && <> · <span className={`font-semibold ${finalProfit(p)! > 0 ? "text-emerald-700" : "text-red-600"}`}>Final profit {formatPKR(finalProfit(p)!)}</span></>} · {p.photoCount} photo{p.photoCount === 1 ? "" : "s"}{p.videoCount ? ` · ${p.videoCount} video${p.videoCount === 1 ? "" : "s"}` : ""}</p>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
               <span className={`rounded-full px-2.5 py-1 ${p.fromAdmin ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-600"}`}>{p.fromAdmin ? "Added here" : "Built-in"}</span>
@@ -62,4 +63,9 @@ export default async function AdminProducts({ searchParams }: Props) {
       </div>
     </div>
   );
+}
+
+/** Profit after every estimated HHC deduction (lib/hhc-fees.ts); only for HHC products with a known cost. */
+function finalProfit(p: { supplier: string; cost?: number | null; price: number }): number | null {
+  return p.supplier === "hhc" && p.cost ? estimateProfit(p.price, p.cost).profit : null;
 }

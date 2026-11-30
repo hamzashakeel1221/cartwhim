@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PhotoManager } from "@/components/admin/photo-manager";
 import { ProductEditor } from "@/components/admin/product-editor";
+import { ProfitBreakdown } from "@/components/admin/profit-breakdown";
 import { products as builtIn } from "@/lib/catalog";
 import { getAdminProduct, listPhotos } from "@/lib/product-store";
 
@@ -25,7 +26,15 @@ export default async function EditProduct({ params }: { params: Promise<{ slug: 
         <PhotoManager slug={slug} photos={photos} builtInCount={base?.images?.length ?? 0} />
       </section>
       {base ? (
+        <>
+        {base.supplier === "hhc" && base.cost ? (
+          <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-stone-200/70">
+            <h2 className="mb-3 font-bold">Profit after HHC deductions</h2>
+            <ProfitBreakdown price={base.price} cost={base.cost} />
+          </section>
+        ) : null}
         <p className="mt-6 text-sm text-stone-500">This is a built-in product, so its details are edited in <code>src/lib/catalog.ts</code>. You can still change its photos here.</p>
+        </>
       ) : (
         <div className="mt-6">
           <ProductEditor
