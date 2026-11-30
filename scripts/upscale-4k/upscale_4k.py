@@ -95,6 +95,13 @@ class Store:
     def upload(self, photo_id, jpeg):
         return json.loads(self._req("PUT", f"/admin/api/media/{photo_id}/4k", body=jpeg, ctype="image/jpeg", timeout=300))
 
+    def keep_original(self, photo_id):
+        """Tells the store this photo failed the quality check, so later runs skip it."""
+        try:
+            self._req("DELETE", f"/admin/api/media/{photo_id}/4k")
+        except Exception as e:  # older store without this route: the photo is just tried again next run
+            log(f"Could not mark {photo_id} as kept: {e}")
+
 
 def ssim(a, b):
     """Structural similarity of two same-size greyscale images (8x8 windows)."""
@@ -173,6 +180,7 @@ def main():
                     ok, why = check(original, big)
                     if not ok:
                         skipped.add(j["id"])
+                        store.keep_original(j["id"])
                         fails += 1
                         log(f"Kept original for {j['slug']} ({why})")
                         continue

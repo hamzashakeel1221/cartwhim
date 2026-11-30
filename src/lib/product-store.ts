@@ -258,7 +258,7 @@ export type AdminPhoto = { id: string; kind: "image" | "video"; url: string; thu
 export async function listPhotos(slug: string): Promise<AdminPhoto[]> {
   const d = await db();
   const { results } = await d
-    .prepare(`SELECT id, kind, width, height, bytes, r2_key_4k IS NOT NULL AS has4k FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`)
+    .prepare(`SELECT id, kind, width, height, bytes, (r2_key_4k IS NOT NULL AND r2_key_4k != 'kept-original') AS has4k FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`)
     .bind(slug)
     .all<{ id: string; kind: "image" | "video"; width: number | null; height: number | null; bytes: number | null; has4k: number }>();
   return results.map((r) => ({

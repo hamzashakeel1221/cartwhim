@@ -160,7 +160,7 @@ export async function deleteMedia(id: string): Promise<boolean> {
   const d = await db();
   const row = await d.prepare(`SELECT r2_key, r2_key_4k FROM product_photos WHERE id = ?`).bind(id).first<{ r2_key: string | null; r2_key_4k: string | null }>();
   if (!row) return false;
-  const keys = [row.r2_key, row.r2_key_4k].filter((k): k is string => Boolean(k));
+  const keys = [row.r2_key, row.r2_key_4k].filter((k): k is string => Boolean(k) && k !== KEPT_ORIGINAL);
   if (keys.length) await (await bucket()).delete(keys);
   await d.prepare(`DELETE FROM product_photos WHERE id = ?`).bind(id).run();
   return true;
@@ -170,7 +170,7 @@ export async function deleteMedia(id: string): Promise<boolean> {
 export async function deleteAllMedia(slug: string) {
   const d = await db();
   const { results } = await d.prepare(`SELECT r2_key, r2_key_4k FROM product_photos WHERE product_slug = ?`).bind(slug).all<{ r2_key: string | null; r2_key_4k: string | null }>();
-  const keys = results.flatMap((r) => [r.r2_key, r.r2_key_4k]).filter((k): k is string => Boolean(k));
+  const keys = results.flatMap((r) => [r.r2_key, r.r2_key_4k]).filter((k): k is string => Boolean(k) && k !== KEPT_ORIGINAL);
   const b = keys.length ? await bucket() : null;
   for (let i = 0; i < keys.length; i += 1000) await b!.delete(keys.slice(i, i + 1000));
 }
@@ -203,7 +203,7 @@ export async function findMedia(id: string, size: "thumb" | "full" | "original")
   }
   if (!row.r2_key) return null;
   // A missing thumbnail falls back to the original (never the much larger 4K file).
-  const key = size === "full" ? row.r2_key_4k ?? row.r2_key : row.r2_key;
+  const key = size === "full" && row.r2_key_4k && row.r2_key_4k !== KEPT_ORIGINAL ? row.r2_key_4k : row.r2_key;
   return { id: row.id, kind: row.kind, mime: key === row.r2_key ? row.mime : "image/jpeg", key };
 }
 
@@ -304,6 +304,18 @@ export async function save4k(id: string, data: ArrayBuffer): Promise<{ ok: true;
   const key = `products/${row.product_slug}/${id}-4k.${ext[mime]}`;
   await (await bucket()).put(key, data, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
   await d.prepare(`UPDATE product_photos SET r2_key_4k = ? WHERE id = ?`).bind(key, id).run();
-  if (row.r2_key_4k && row.r2_key_4k !== key) await (await bucket()).delete(row.r2_key_4k);
+  if (row.r2_key_4k && row.r2_key_4k !== key && row.r2_key_4k !== KEPT_ORIGINAL) await (await bucket()).delete(row.r2_key_4k);
   return { ok: true, ...size };
+}
+
+/**
+ * Marks a photo whose 4K version failed the quality check, so the upscaler does not try it again on every run.
+ * Stored in r2_key_4k (it then leaves the upscale queue); the original keeps being served. Uploading a 4K later still works.
+ */
+export const KEPT_ORIGINAL = "kept-original";
+export async function keepOriginal(id: string): Promise<boolean> {
+  const d = await db();
+  const r = await d.prepare(`UPDATE product_photos SET r2_key_4k = ? WHERE id = ? AND kind = 'image' AND r2_key IS NOT NULL AND r2_key_4k IS NULL`).bind(KEPT_ORIGINAL, id).run();
+  remainingMemo = null;
+  return (r.meta?.changes ?? 0) > 0;
 }
