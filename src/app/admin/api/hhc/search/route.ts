@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
 import { HhcError, searchHhcProducts } from "@/lib/hhc";
 import { listSupplierProducts } from "@/lib/product-store";
+import { log } from "@/lib/log";
 
 export async function GET(req: Request) {
   const denied = guardAdmin(req);
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
     });
   } catch (e) {
     const status = e instanceof HhcError ? e.status : 500;
-    console.error("HHC search failed", e);
+    log.error("hhc.search_failed", e, { status });
     return NextResponse.json(
       { error: e instanceof HhcError ? e.message : "Could not reach HHC" },
       { status },

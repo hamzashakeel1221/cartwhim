@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
 import { bulkProgress, failed, importOne, mediaStats, PASSED } from "@/lib/bulk-import";
 import { HhcError } from "@/lib/hhc";
+import { log } from "@/lib/log";
 
 /** The passed products (best score first) and how far the import has got. */
 export async function GET(req: Request) {
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
       progress: Object.fromEntries(progress.map((p) => [p.source_slug, p])),
     });
   } catch (e) {
-    console.error(e);
+    log.error("admin.bulk_progress_failed", e);
     return NextResponse.json(
       { error: "Run the database update first (migration 0006)." },
       { status: 500 },
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json(await importOne(slug));
   } catch (e) {
-    console.error("Bulk import failed", slug, e);
+    log.error("admin.bulk_import_failed", e, { slug });
     const message = e instanceof HhcError ? e.message : "Unexpected error";
     // A refused key or HHC being down stops the whole run; anything else is recorded and the run moves on.
     if (e instanceof HhcError && (e.status === 503 || /refused the app key/.test(e.message)))

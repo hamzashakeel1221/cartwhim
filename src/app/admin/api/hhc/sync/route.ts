@@ -4,6 +4,7 @@ import { getHhcProducts, hhcCostAndStock, HhcError, parseHhcSku } from "@/lib/hh
 import { profitFor } from "@/lib/pricing";
 import { listSupplierProducts, updateCostAndStock } from "@/lib/product-store";
 import { syncAllVariantStock } from "@/lib/variants";
+import { log } from "@/lib/log";
 
 // Refresh cost and stock of every product imported from HHC. Prices you set are never changed;
 // products whose HHC cost has risen to or above your price are reported so you can reprice them.
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
     await updateCostAndStock(updates);
     return NextResponse.json({ checked: linked.length, unavailable, lossMaking });
   } catch (e) {
-    console.error("HHC sync failed", e);
+    log.error("hhc.sync_failed", e);
     return NextResponse.json(
       { error: e instanceof HhcError ? e.message : "Sync failed" },
       { status: e instanceof HhcError ? e.status : 500 },

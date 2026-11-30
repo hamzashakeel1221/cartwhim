@@ -8,6 +8,8 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { CartToast } from "@/components/toast";
 import { WishlistProvider } from "@/components/wishlist-provider";
+import { ErrorReporter } from "@/components/error-reporter";
+import { browserSentryConfig } from "@/lib/log";
 import { JsonLd, organizationLd, siteUrl } from "@/lib/seo";
 import { store } from "@/lib/store-config";
 import "./globals.css";
@@ -82,6 +84,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en-PK">
       <body className={`${jakarta.variable} ${bricolage.variable} font-sans antialiased`}>
         <JsonLd data={organizationLd()} />
+        <ErrorReporter config={browserSentryConfig()} />
         <CatalogProvider>
           <CartProvider>
             <WishlistProvider>

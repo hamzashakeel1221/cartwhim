@@ -3,6 +3,7 @@ import { guardAdmin } from "@/lib/admin-guard";
 import { products as builtIn } from "@/lib/catalog";
 import { addVideo, hasBucket, MAX_VIDEO_BYTES, sniffVideo } from "@/lib/media";
 import { getAdminProduct, invalidateCatalog } from "@/lib/product-store";
+import { log } from "@/lib/log";
 
 /**
  * Upload one video as the raw request body (POST /admin/api/videos?slug=...). It is streamed straight into R2
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
     }
   })();
   const res = await addVideo(slug, readable, mime, length).catch((e) => {
-    console.error(e);
+    log.error("admin.video_save_failed", e, { slug });
     return {
       error:
         "Could not save the video. Has the database been updated and the MEDIA bucket connected?",

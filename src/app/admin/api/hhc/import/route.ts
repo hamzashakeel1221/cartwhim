@@ -14,6 +14,7 @@ import {
 } from "@/lib/product-store";
 import { addImage } from "@/lib/media";
 import { saveHhcVariants, setVariantPrice } from "@/lib/variants";
+import { log } from "@/lib/log";
 
 const schema = z.object({
   id: z.number().int().positive(),
@@ -53,7 +54,7 @@ async function touchUp(
     const [big, small] = await Promise.all([run(1200), run(560)]);
     return big.byteLength <= 1_800_000 ? { data: big, thumb: small } : null;
   } catch (e) {
-    console.warn("Photo touch-up failed, keeping the original", e);
+    log.warn("hhc.photo_touchup_failed", { error: e });
     return null;
   }
 }
@@ -138,12 +139,12 @@ export async function POST(req: Request) {
           : await addImage(slug, data, { sourceUrl: url });
         if ("id" in added) photos++;
       } catch (e) {
-        console.warn("Could not copy HHC photo", url, e);
+        log.warn("hhc.photo_copy_failed", { url, error: e });
       }
     }
     return NextResponse.json({ slug, photos });
   } catch (e) {
-    console.error("HHC import failed", e);
+    log.error("hhc.import_failed", e);
     if (e instanceof HhcError) return NextResponse.json({ error: e.message }, { status: e.status });
     return NextResponse.json(
       { error: "Could not import. Has the database been updated (npm run db:migrate:remote)?" },

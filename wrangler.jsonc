@@ -33,6 +33,8 @@
     "images": { "binding": "IMAGES" },
   },
   "observability": { "enabled": true },
+  // Exposes the deployed version id, so logs, Sentry errors and /api/health show which deploy is running.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Keep variables and secrets set in the Cloudflare dashboard (ADMIN_PASSWORD) on every deploy.
   "keep_vars": true,
 }

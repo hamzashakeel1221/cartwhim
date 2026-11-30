@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
 import { pendingUpscale, TARGET_4K } from "@/lib/media";
+import { log } from "@/lib/log";
 
 // Used by scripts/upscale-4k (runs on your PC): the photos that still need a 4K version.
 export async function GET(req: Request) {
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json({ target: TARGET_4K, ...(await pendingUpscale(limit, after)) });
   } catch (e) {
-    console.error(e);
+    log.error("admin.upscale_list_failed", e);
     return NextResponse.json(
       { error: "Could not list photos. Has migration 0006 been applied?" },
       { status: 500 },

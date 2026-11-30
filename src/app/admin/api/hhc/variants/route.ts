@@ -5,6 +5,7 @@ import { getHhcProducts, HhcError, parseHhcSku } from "@/lib/hhc";
 import { invalidateCatalog } from "@/lib/product-store";
 import { stripOptionName } from "@/lib/variant-options";
 import { saveHhcVariants } from "@/lib/variants";
+import { log as logger } from "@/lib/log";
 
 // One-time backfill: products imported before sizes and colours existed were saved with a single HHC option
 // (supplier_sku "<productId>-v<variationId>", the option's name added to the product name). This loads all
@@ -43,7 +44,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await counts());
   } catch (e) {
-    console.error(e);
+    logger.error("admin.variant_counts_failed", e);
     return NextResponse.json(
       { error: "Run the database update first (migration 0008)." },
       { status: 500 },
@@ -103,7 +104,7 @@ export async function POST(req: Request) {
         // Saved after each product, so a step cut off half way loses nothing.
         await d.batch(log.splice(0));
       } catch (e) {
-        console.error("Variant backfill failed", r.slug, e);
+        logger.error("hhc.variant_backfill_failed", e, { slug: r.slug });
         note(
           r.slug,
           "failed",
@@ -116,7 +117,7 @@ export async function POST(req: Request) {
     invalidateCatalog();
     return NextResponse.json({ processed: results.length, ...(await counts()) });
   } catch (e) {
-    console.error("Variant backfill failed", e);
+    logger.error("hhc.variant_backfill_failed", e);
     if (e instanceof HhcError)
       return NextResponse.json({ error: e.message, stop: true }, { status: e.status });
     return NextResponse.json(

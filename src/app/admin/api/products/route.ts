@@ -4,6 +4,7 @@ import { categories } from "@/lib/catalog";
 import { createProduct } from "@/lib/product-store";
 import { getSupplier } from "@/lib/suppliers";
 import { productInputSchema } from "@/lib/validation";
+import { log } from "@/lib/log";
 
 export async function POST(req: Request) {
   const denied = guardAdmin(req);
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json({ slug: await createProduct(v) });
   } catch (e) {
-    console.error(e);
+    log.error("admin.product_create_failed", e);
     return NextResponse.json(
       { error: "Could not save. Has the database been updated (npm run db:migrate:remote)?" },
       { status: 500 },
