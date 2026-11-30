@@ -22,11 +22,13 @@ export function BulkImport() {
   const [media, setMedia] = useState<{ photos: number; photos4k: number; videos: number } | null>(null);
   const stop = useRef(false);
 
-  // Live 4K numbers: the upscale script on your PC updates them, so refresh every 15 seconds.
+  // Live 4K numbers: the upscale script updates them, so refresh every 5 minutes while this tab is in front.
+  // (Every refresh reads all photo rows in the database, so it must not run often or in a tab left in the background.)
   useEffect(() => {
     const t = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       fetch("/admin/api/hhc/bulk?stats=1", { headers: H }).then((r) => r.json() as Promise<Loose>).then((b) => b.media && setMedia(b.media)).catch(() => {});
-    }, 15_000);
+    }, 5 * 60_000);
     return () => clearInterval(t);
   }, []);
 

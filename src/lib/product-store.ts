@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { db } from "./db";
 import { listVariants, publicVariant, slugsWithVariants } from "./variants";
 import { deleteAllMedia, deleteMedia, MAX_PHOTOS, type PhotoMime } from "./media";
@@ -98,16 +99,77 @@ function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
 // so a store with thousands of products stays fast.
 const LIST_COLUMNS = `slug, name, category, supplier, supplier_sku, cost, price, compare_at, stock, '' AS description, '[]' AS highlights, tags, scroll3d, published, created_at`;
 
-// The overlay is kept in memory for a minute, so busy pages don't re-read thousands of rows from D1 on every visit.
-// Admin changes clear it (in this server instance; others pick the change up within a minute).
+// Reading the overlay from D1 touches every product, photo and option row (thousands of rows), and the root layout
+// needs it on every page. Each Cloudflare server instance starts with an empty memory, so without a shared copy every
+// new instance re-read the whole catalog, which used up the D1 free tier's 5,000,000 daily rows. Now:
+//   1. each instance keeps the overlay in memory for MEMO_MS;
+//   2. all instances share a snapshot in R2 (one file read, no D1 rows) that is rebuilt from D1 at most every SNAPSHOT_MS;
+//   3. admin changes clear both, so the next visitor sees them.
 let memo: { at: number; value: CatalogOverlay } | null = null;
-const MEMO_MS = 60_000;
+const MEMO_MS = 5 * 60_000;
+const SNAPSHOT_MS = 30 * 60_000;
+const SNAPSHOT_KEY = "cache/catalog-overlay-v1.json";
+
+async function snapshotBucket(): Promise<R2Bucket | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    return env.MEDIA ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function invalidateCatalog() {
   memo = null;
+  // Cleared in the background (after the response, so after the change itself is saved).
+  const clear = getCloudflareContext({ async: true })
+    .then(({ env, ctx }) => {
+      const p = env.MEDIA?.delete(SNAPSHOT_KEY);
+      if (p) ctx.waitUntil(p.catch((e) => console.warn("Could not clear the catalog snapshot", e)));
+    })
+    .catch(() => {});
+  void clear;
+}
+
+async function readSnapshot(): Promise<{ at: number; value: CatalogOverlay } | null> {
+  try {
+    const b = await snapshotBucket();
+    const obj = await b?.get(SNAPSHOT_KEY);
+    if (!obj) return null;
+    const snap = (await obj.json()) as { at: number; value: CatalogOverlay };
+    return Date.now() - snap.at < SNAPSHOT_MS ? snap : null;
+  } catch (e) {
+    console.warn("Could not read the catalog snapshot", e);
+    return null;
+  }
+}
+
+async function writeSnapshot(snap: { at: number; value: CatalogOverlay }) {
+  try {
+    const b = await snapshotBucket();
+    await b?.put(SNAPSHOT_KEY, JSON.stringify(snap), { httpMetadata: { contentType: "application/json" } });
+  } catch (e) {
+    console.warn("Could not save the catalog snapshot", e);
+  }
 }
 
 async function loadOverlay(): Promise<CatalogOverlay> {
   if (memo && Date.now() - memo.at < MEMO_MS) return memo.value;
+  const snap = await readSnapshot();
+  if (snap) {
+    memo = { at: Date.now(), value: snap.value };
+    return snap.value;
+  }
+  const value = await loadOverlayFromDb();
+  if (value !== emptyOverlay) {
+    const fresh = { at: Date.now(), value };
+    memo = fresh;
+    await writeSnapshot(fresh);
+  }
+  return value;
+}
+
+async function loadOverlayFromDb(): Promise<CatalogOverlay> {
   try {
     const d = await db();
     const [prods, photos] = await d.batch([
@@ -116,9 +178,7 @@ async function loadOverlay(): Promise<CatalogOverlay> {
     ]);
     const withOptions = await slugsWithVariants();
     const added = (prods.results as ProductRow[]).map(rowToProduct).map((p) => (withOptions.has(p.slug) ? { ...p, hasOptions: true } : p));
-    const value = { added, photos: buildPhotoMap(photos.results as PhotoRow[]) };
-    memo = { at: Date.now(), value };
-    return value;
+    return { added, photos: buildPhotoMap(photos.results as PhotoRow[]) };
   } catch (e) {
     // Before migration 0006 the kind column does not exist yet: fall back to photos only.
     try {
@@ -330,6 +390,20 @@ export async function listSupplierProducts(supplier: string): Promise<SupplierLi
     .bind(supplier)
     .all<{ slug: string; supplier_sku: string | null; price: number; cost: number | null; stock: number; published: number }>();
   return results.map((r) => ({ slug: r.slug, supplierSku: r.supplier_sku, price: r.price, cost: r.cost, stock: r.stock, published: r.published === 1 }));
+}
+
+/**
+ * The store product already linked to one supplier product code (also matches the older "<code>-v<option>" codes).
+ * Uses the supplier_sku index (migration 0009), so it reads a row or two instead of every product.
+ */
+export async function findSupplierProduct(supplier: string, sku: string): Promise<SupplierLink | null> {
+  const d = await db();
+  const r = await d
+    .prepare(`SELECT slug, supplier_sku, price, cost, stock, published FROM products
+      WHERE (supplier_sku = ? OR (supplier_sku >= ? AND supplier_sku < ?)) AND supplier = ? ORDER BY supplier_sku = ? DESC LIMIT 1`)
+    .bind(sku, `${sku}-v`, `${sku}-w`, supplier, sku)
+    .first<{ slug: string; supplier_sku: string | null; price: number; cost: number | null; stock: number; published: number }>();
+  return r ? { slug: r.slug, supplierSku: r.supplier_sku, price: r.price, cost: r.cost, stock: r.stock, published: r.published === 1 } : null;
 }
 
 /** Refresh what the supplier controls (our cost and their stock) without touching anything you edited. */

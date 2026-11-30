@@ -253,19 +253,37 @@ export type UpscaleJob = { id: string; slug: string; width: number; height: numb
  * Photos smaller than 4K that have no 4K version yet, oldest first. The bulk import adds the best-scoring products
  * first, so they also get their 4K photos first. `after` is the `cursor` of the last job already seen.
  */
+// Counting what is left reads every waiting photo, so the 4K script's progress number is refreshed at most every 10 minutes.
+let remainingMemo: { at: number; n: number } | null = null;
+const REMAINING_MS = 10 * 60_000;
+
 export async function pendingUpscale(limit: number, after = ""): Promise<{ jobs: UpscaleJob[]; remaining: number }> {
   const d = await db();
-  const where = `kind = 'image' AND r2_key IS NOT NULL AND r2_key_4k IS NULL AND MAX(COALESCE(width, 0), COALESCE(height, 0)) < ${TARGET_4K}`;
+  // Matches the partial index idx_photos_upscale_queue (migration 0009), so each page reads about `limit` rows
+  // instead of every photo in the store.
+  const queue = `kind = 'image' AND r2_key IS NOT NULL AND r2_key_4k IS NULL`;
+  const small = `MAX(COALESCE(width, 0), COALESCE(height, 0)) < ${TARGET_4K}`;
   const [at, id] = after.includes("|") ? after.split("|") : ["", ""];
-  const [list, count] = await d.batch([
-    d.prepare(`SELECT id, product_slug, width, height, created_at FROM product_photos WHERE ${where} AND (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at, id LIMIT ?`).bind(at, at, id, limit),
-    d.prepare(`SELECT COUNT(*) AS n FROM product_photos WHERE ${where}`),
-  ]);
+  const list = await d
+    .prepare(`SELECT id, product_slug, width, height, created_at FROM product_photos INDEXED BY idx_photos_upscale_queue
+      WHERE ${queue} AND ${small} AND (created_at, id) > (?, ?) ORDER BY created_at, id LIMIT ?`)
+    .bind(at, id, limit)
+    .all<{ id: string; product_slug: string; width: number; height: number; created_at: string }>()
+    .catch(() =>
+      // Before migration 0009 the index does not exist yet.
+      d.prepare(`SELECT id, product_slug, width, height, created_at FROM product_photos WHERE ${queue} AND ${small} AND (created_at, id) > (?, ?) ORDER BY created_at, id LIMIT ?`)
+        .bind(at, id, limit)
+        .all<{ id: string; product_slug: string; width: number; height: number; created_at: string }>(),
+    );
+  if (!remainingMemo || Date.now() - remainingMemo.at > REMAINING_MS) {
+    const c = await d.prepare(`SELECT COUNT(*) AS n FROM product_photos WHERE ${queue} AND ${small}`).first<{ n: number }>();
+    remainingMemo = { at: Date.now(), n: c?.n ?? 0 };
+  }
   return {
-    jobs: (list.results as { id: string; product_slug: string; width: number; height: number; created_at: string }[]).map((r) => ({
+    jobs: list.results.map((r) => ({
       id: r.id, slug: r.product_slug, width: r.width, height: r.height, original: `/api/photo/${r.id}?s=original`, cursor: `${r.created_at}|${r.id}`,
     })),
-    remaining: (count.results[0] as { n: number }).n,
+    remaining: remainingMemo.n,
   };
 }
 
