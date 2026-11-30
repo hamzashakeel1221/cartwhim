@@ -5,6 +5,8 @@ declare module "node:sqlite" {
     get(...params: SQLInputValue[]): unknown;
     all(...params: SQLInputValue[]): unknown[];
     run(...params: SQLInputValue[]): { changes: number | bigint; lastInsertRowid: number | bigint };
+    /** Node 22.16+: return rows as arrays instead of objects. */
+    setReturnArrays(enabled: boolean): void;
   }
   export class DatabaseSync {
     constructor(path: string);
