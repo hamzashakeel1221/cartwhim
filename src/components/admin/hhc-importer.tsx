@@ -6,6 +6,7 @@ import { RefreshCw, Search } from "lucide-react";
 import { categories } from "@/lib/catalog";
 import { priceFor, profitFor, wasPriceFor } from "@/lib/pricing";
 import { formatPKR } from "@/lib/format";
+import { ProfitBreakdown } from "./profit-breakdown";
 
 type Variation = { id: number; name: string; status: number; sale_price: number; quantity: number; product_thumbnail: string | null };
 type HhcProduct = {
@@ -165,7 +166,8 @@ function HhcCard({ p, imported, onImported }: { p: HhcProduct; imported: Record<
               Sells at <b>{formatPKR(price)}</b> <span className="text-stone-400 line-through">{formatPKR(was)}</span>{" "}
               <span className="rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-bold text-white">-{Math.round((1 - price / was) * 100)}%</span>
             </p>
-            <p className={`text-xs ${marginOk ? "text-emerald-700" : "text-red-600"}`}>Your profit: {formatPKR(profit)}{!marginOk && ` (your policy is at least ${formatPKR(policy)})`}</p>
+            <p className={`text-xs ${marginOk ? "text-stone-600" : "text-red-600"}`}>Profit before HHC fees: {formatPKR(profit)}{!marginOk && ` (your policy is at least ${formatPKR(policy)})`}</p>
+            <ProfitBreakdown price={price} cost={cost} />
             <button onClick={importIt} disabled={state.busy || !marginOk} className="btn btn-primary w-full justify-center">{state.busy ? "Importing…" : "Import to CartWhim"}</button>
             {state.error && <p className="text-xs text-red-600">{state.error}</p>}
           </div>
