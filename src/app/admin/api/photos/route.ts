@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
+import { slugSchema } from "@/lib/validation";
 import { products as builtIn } from "@/lib/catalog";
 import { addImage, hasBucket, MAX_PHOTO_BYTES } from "@/lib/media";
 import { addPhoto, getAdminProduct, invalidateCatalog, sniffImage } from "@/lib/product-store";
@@ -10,7 +11,10 @@ import { log } from "@/lib/log";
 export async function POST(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
-  const slug = new URL(req.url).searchParams.get("slug") ?? "";
+  const parsedSlug = slugSchema.safeParse(new URL(req.url).searchParams.get("slug"));
+  if (!parsedSlug.success)
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  const slug = parsedSlug.data;
   const known =
     builtIn.some((p) => p.slug === slug) || (await getAdminProduct(slug).catch(() => null));
   if (!known) return NextResponse.json({ error: "Product not found" }, { status: 404 });

@@ -77,10 +77,11 @@ describe("rate limits", () => {
     expect(await tooManyAttempts("login:other")).toBe(false);
   });
   it("order limiter counts hits per key", async () => {
-    await hit("order:ip:1.2.3.4");
-    await hit("order:ip:1.2.3.4");
-    expect(await overLimit("order:ip:1.2.3.4", 2, 3600_000)).toBe(true);
-    expect(await overLimit("order:ip:1.2.3.4", 3, 3600_000)).toBe(false);
+    const two = { max: 2, windowMs: 3600_000 };
+    await hit("order:ip:1.2.3.4", two);
+    await hit("order:ip:1.2.3.4", two);
+    expect(await overLimit("order:ip:1.2.3.4", two)).toBe(true);
+    expect(await overLimit("order:ip:1.2.3.4", { max: 3, windowMs: 3600_000 })).toBe(false);
   });
   it("reads the visitor's IP from Cloudflare's header first", () => {
     expect(

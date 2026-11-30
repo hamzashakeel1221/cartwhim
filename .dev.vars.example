@@ -1,6 +1,10 @@
+# Local secrets for `npm run preview` / `wrangler dev`. Copy to .dev.vars (never commit .dev.vars).
 ADMIN_PASSWORD=change-me
 # Optional: send errors to Sentry (Project settings > Client Keys (DSN)). Leave empty to only log.
 SENTRY_DSN=
 SENTRY_ENVIRONMENT=development
 # debug | info | warn | error
 LOG_LEVEL=info
+# Optional: count rate limits in Upstash Redis instead of D1 (see README → Security).
+# UPSTASH_REDIS_REST_URL=https://your-db.upstash.io
+# UPSTASH_REDIS_REST_TOKEN=

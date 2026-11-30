@@ -14,7 +14,10 @@ vi.mock("server-only", () => ({}));
 
 // Cookies for the customer session code (lib/auth.ts).
 export const cookieJar = new Map<string, string>();
+// Request headers for server components and actions that read them (e.g. the visitor's IP).
+export const requestHeaders = new Headers();
 vi.mock("next/headers", () => ({
+  headers: async () => requestHeaders,
   cookies: async () => ({
     get: (name: string) =>
       cookieJar.has(name) ? { name, value: cookieJar.get(name)! } : undefined,

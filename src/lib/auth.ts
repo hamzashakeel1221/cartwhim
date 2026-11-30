@@ -1,9 +1,10 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { and, count, eq, gt, lt } from "drizzle-orm";
-import { customers, loginAttempts, sessions } from "@/db/schema";
+import { and, eq, gt } from "drizzle-orm";
+import { customers, sessions } from "@/db/schema";
 import { last10, orm } from "./db";
+import { hit, LIMITS, overLimit } from "./rate-limit";
 
 // Email/phone + password accounts stored in D1.
 // Passwords: PBKDF2-SHA256, 100k iterations (the maximum Cloudflare Workers allows), random 16 byte salt.
@@ -143,24 +144,6 @@ export async function findCustomerForLogin(login: string) {
 }
 
 // Max 8 failed attempts per email/phone in 15 minutes.
-export async function tooManyAttempts(key: string) {
-  const since = new Date(Date.now() - 15 * 60_000).toISOString();
-  const row = await (
-    await orm()
-  )
-    .select({ n: count() })
-    .from(loginAttempts)
-    .where(and(eq(loginAttempts.key, key), gt(loginAttempts.at, since)))
-    .get();
-  return (row?.n ?? 0) >= 8;
-}
-
-export async function recordFailedAttempt(key: string) {
-  const d = await orm();
-  await d.batch([
-    d.insert(loginAttempts).values({ key, at: new Date().toISOString() }),
-    d
-      .delete(loginAttempts)
-      .where(lt(loginAttempts.at, new Date(Date.now() - 86400_000).toISOString())),
-  ]);
-}
+// Failed logins per account (8 in 15 minutes), counted by lib/rate-limit (Upstash when set up, else D1).
+export const tooManyAttempts = (key: string) => overLimit(key, LIMITS.loginAccount);
+export const recordFailedAttempt = (key: string) => hit(key, LIMITS.loginAccount);

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { PackageSearch } from "lucide-react";
 import { findOrder, type OrderStatus } from "@/lib/orders";
+import { headers } from "next/headers";
 import { formatPKR } from "@/lib/format";
+import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
+import { trackOrderSchema } from "@/lib/validation";
 
 export const metadata: Metadata = {
   title: "Track your order",
@@ -18,8 +21,16 @@ export default async function TrackOrder({
 }: {
   searchParams: Promise<{ id?: string; phone?: string }>;
 }) {
-  const { id, phone } = await searchParams;
-  const order = id && phone ? await findOrder(id, phone) : undefined;
+  const sp = await searchParams;
+  const id = typeof sp.id === "string" ? sp.id.slice(0, 40) : undefined;
+  const phone = typeof sp.phone === "string" ? sp.phone.slice(0, 30) : undefined;
+  const parsed = trackOrderSchema.safeParse({ id, phone });
+  // Wrong guesses are counted per network, so nobody can try order numbers until one matches a phone.
+  const ipKey = "track:ip:" + clientIp(await headers());
+  const limited = parsed.success && (await overLimit(ipKey, LIMITS.track).catch(() => false));
+  const order =
+    parsed.success && !limited ? await findOrder(parsed.data.id, parsed.data.phone) : undefined;
+  if (parsed.success && !limited && !order) await hit(ipKey, LIMITS.track).catch(() => {});
   const current = order ? steps.indexOf(order.status) : -1;
 
   return (
@@ -49,7 +60,13 @@ export default async function TrackOrder({
         <button className="btn btn-dark">Track</button>
       </form>
 
-      {id && phone && !order && (
+      {limited && (
+        <p className="mt-6 rounded-2xl bg-red-50 p-4 text-center text-sm text-red-700">
+          Too many tries. Please wait 15 minutes, or WhatsApp us with your order number.
+        </p>
+      )}
+
+      {id && phone && !order && !limited && (
         <p className="mt-6 rounded-2xl bg-red-50 p-4 text-center text-sm text-red-700">
           We could not find that order. Check the number and phone, or WhatsApp us.
         </p>

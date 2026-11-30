@@ -10,7 +10,7 @@ import { listVariants } from "@/lib/variants";
 import { newOrderId, saveOrder, type Order } from "@/lib/orders";
 import { shippingFor } from "@/lib/store-config";
 import { checkoutSchema } from "@/lib/validation";
-import { clientIp, hit, overLimit } from "@/lib/rate-limit";
+import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
 import { last10 } from "@/lib/db";
 import { log } from "@/lib/log";
 
@@ -29,8 +29,8 @@ export async function POST(req: Request) {
   const ipKey = "order:ip:" + clientIp(req);
   const phoneKey = "order:phone:" + last10(data.phone);
   const limited = await Promise.all([
-    overLimit(ipKey, 10, 3600_000),
-    overLimit(phoneKey, 5, 3600_000),
+    overLimit(ipKey, LIMITS.orderIp),
+    overLimit(phoneKey, LIMITS.orderPhone),
   ]).catch(() => [false, false]);
   if (limited.some(Boolean)) {
     log.warn("order.rate_limited", { byIp: limited[0], byPhone: limited[1] });
@@ -145,7 +145,9 @@ export async function POST(req: Request) {
 
   try {
     await saveOrder(order);
-    await Promise.all([hit(ipKey), hit(phoneKey)]).catch(() => {});
+    await Promise.all([hit(ipKey, LIMITS.orderIp), hit(phoneKey, LIMITS.orderPhone)]).catch(
+      () => {},
+    );
   } catch (e) {
     log.error("order.save_failed", e, {
       orderId: order.id,
