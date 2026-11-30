@@ -37,6 +37,8 @@ export async function POST(req: Request) {
     // Products with sizes or colours: the price, stock and HHC code come from the option the customer chose.
     const options = p.fromAdmin ? await listVariants(p.slug) : [];
     if (!options.length) {
+      // A sold-out product used to go through with quantity 0 (an empty order sent to HHC).
+      if (p.stock <= 0) return NextResponse.json({ error: `${p.name} just sold out. Please remove it from your cart.` }, { status: 400 });
       items.push({ slug: p.slug, name: p.name, price: p.price, qty: Math.min(line.qty, p.stock), supplier: p.supplier, supplierSku: p.supplierSku, cost: p.cost });
       continue;
     }
