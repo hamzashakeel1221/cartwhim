@@ -1,1 +1,6 @@
 ADMIN_PASSWORD=change-me
+# Optional: send errors to Sentry (Project settings > Client Keys (DSN)). Leave empty to only log.
+SENTRY_DSN=
+SENTRY_ENVIRONMENT=development
+# debug | info | warn | error
+LOG_LEVEL=info

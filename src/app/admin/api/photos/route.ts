@@ -3,6 +3,7 @@ import { guardAdmin } from "@/lib/admin-guard";
 import { products as builtIn } from "@/lib/catalog";
 import { addImage, hasBucket, MAX_PHOTO_BYTES } from "@/lib/media";
 import { addPhoto, getAdminProduct, invalidateCatalog, sniffImage } from "@/lib/product-store";
+import { log } from "@/lib/log";
 
 // Photos are saved byte for byte as uploaded (full resolution, no re-compression) in R2.
 // The browser also sends a small thumbnail for product cards.
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     save = () => addPhoto(slug, mime, data, thumbData);
   }
   const res = await save().catch((e) => {
-    console.error(e);
+    log.error("admin.photo_save_failed", e, { slug });
     return { error: "Could not save. Has the database been updated and the MEDIA bucket connected?" };
   });
   invalidateCatalog();

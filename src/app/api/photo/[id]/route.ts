@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { findMedia, serveR2, bucket } from "@/lib/media";
+import { log } from "@/lib/log";
 
 // Serves product photos. ?s=thumb → small card image, ?s=original → the untouched source file,
 // default → the 4K version (or the original until the 4K version exists).
@@ -31,7 +32,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       break;
     } catch (e) {
       if (attempt >= 2) {
-        console.error("Could not look up photo", id, e);
+        log.warn("photo.lookup_failed", { id, error: e });
         return new Response("Busy, try again", { status: 503, headers: { "Retry-After": "1", "Cache-Control": "no-store" } });
       }
       await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
@@ -59,7 +60,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         return res;
       }
     } catch (e) {
-      console.warn("Resize failed, serving the original photo", e);
+      log.warn("photo.resize_failed", { id, error: e });
     }
     // Resizing failed (for example the free plan's monthly Images limit is used up): serve the original upload,
     // which is far smaller than the 4K version, so pages still show their photos.

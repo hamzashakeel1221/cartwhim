@@ -10,6 +10,7 @@ import {
 import { db, last10 } from "@/lib/db";
 import { clientIp, hit, overLimit } from "@/lib/rate-limit";
 import { loginSchema, profileSchema, registerSchema } from "@/lib/validation";
+import { log } from "@/lib/log";
 
 export type FormState = { error?: string; fields?: Record<string, string[] | undefined>; ok?: string; values?: Record<string, string> } | undefined;
 
@@ -28,7 +29,10 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   const { name, email, phone, password } = parsed.data;
   const d = await db();
   const ipKey = "register:ip:" + clientIp(await headers());
-  if (await overLimit(ipKey, 5, 3600_000)) return { error: "Too many sign-ups from this network. Please try again in an hour.", values: keep(form) };
+  if (await overLimit(ipKey, 5, 3600_000)) {
+    log.warn("auth.register_rate_limited");
+    return { error: "Too many sign-ups from this network. Please try again in an hour.", values: keep(form) };
+  }
 
   const exists = await d.prepare(`SELECT 1 FROM customers WHERE email = ? OR phone_last10 = ?`).bind(email, last10(phone)).first();
   if (exists) return { error: "An account with this email or mobile number already exists. Try logging in.", values: keep(form) };
@@ -39,6 +43,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
     .bind(id, name, email, phone, last10(phone), await hashPassword(password), new Date().toISOString())
     .run();
   await hit(ipKey).catch(() => {});
+  log.info("auth.registered", { customerId: id });
 
   // Guest orders are NOT linked by phone number: anyone can type any number at sign-up, and that would show them
   // a stranger's name and address. Guests track old orders with order ID + phone on /track.
@@ -54,14 +59,19 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const key = who.toLowerCase();
   const ipKey = "login:ip:" + clientIp(await headers());
 
-  if ((await tooManyAttempts(key)) || (await overLimit(ipKey, 30, 15 * 60_000))) return { error: "Too many attempts. Please wait 15 minutes and try again.", values: keep(form) };
+  if ((await tooManyAttempts(key)) || (await overLimit(ipKey, 30, 15 * 60_000))) {
+    log.warn("auth.login_rate_limited");
+    return { error: "Too many attempts. Please wait 15 minutes and try again.", values: keep(form) };
+  }
 
   const customer = await findCustomerForLogin(who);
   if (!customer || !(await verifyPassword(password, customer.password_hash))) {
     await Promise.all([recordFailedAttempt(key), hit(ipKey)]);
+    log.info("auth.login_failed", { reason: customer ? "wrong_password" : "unknown_account" });
     return { error: "Wrong email/mobile or password.", values: keep(form) };
   }
   await createSession(customer.id);
+  log.info("auth.logged_in", { customerId: customer.id });
   redirect(safeNext(form.get("next")));
 }
 

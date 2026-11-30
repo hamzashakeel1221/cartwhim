@@ -126,6 +126,34 @@ that is not 4K yet with the Real-ESRGAN AI model on your PC's graphics (built-in
 Each 4K photo is shrunk back and compared with the original; if the shape, colours or details changed, the original is
 kept. The original is never deleted. Stop with Ctrl+C and run again to continue. Progress shows live on `/admin/hhc`.
 
+## Logging, errors and uptime
+
+**Logs.** Server code logs one JSON line per event with `log.info / log.warn / log.error` from `src/lib/log.ts`
+(e.g. `order.placed`, `auth.login_failed`, `hhc.sync_failed`). Cloudflare Workers Logs is already on
+(`observability` in `wrangler.jsonc`), so open Workers & Pages > cartwhim > Logs and filter by `event`, `level` or
+`orderId`. Passwords, tokens, cookies, phone numbers, emails, addresses and card numbers are replaced with
+`[redacted]` before anything is written. Set `LOG_LEVEL` (debug, info, warn, error) to change how much is kept.
+Pino is not used: it relies on Node threads and file handles that Workers don't have, and Workers Logs already
+indexes JSON lines.
+
+**Errors (Sentry).** Every uncaught server error (route handlers, server actions, pages; via `src/instrumentation.ts`),
+every `log.error`, and every browser crash or error page goes to Sentry once `SENTRY_DSN` is set:
+
+1. Sign up at sentry.io (free Developer plan), create a project of type "Next.js", and copy its DSN
+   (Settings > Projects > cartwhim > Client Keys (DSN)).
+2. Cloudflare dashboard > Workers & Pages > cartwhim > Settings > Variables and Secrets > add `SENTRY_DSN`
+   (type Text is fine: a DSN can only send events). Optional: `SENTRY_ENVIRONMENT` (default `production`).
+3. Redeploy or wait for the next deploy. No rebuild is needed for the browser: the page reads the DSN at request time.
+
+Without a DSN nothing is sent and errors are only logged. Each Worker instance sends at most 10 errors a minute and
+each browser page at most 5, so a crash loop can't use up the free quota. Errors carry the Worker version id
+(`CF_VERSION_METADATA`) as the release.
+
+**Uptime.** `GET /api/health` returns `200 {"status":"ok"}` when the Worker and D1 answer and `503` when D1 is down.
+It runs `SELECT 1`, which reads no table rows, so frequent pings cost nothing on the D1 free plan.
+In UptimeRobot (free, every 5 minutes) or Better Stack (free, every 3 minutes) add an HTTP(S) monitor for
+`https://<your domain>/api/health`, optionally a keyword check for `"ok"`, and turn on email or app alerts.
+
 ## Tests
 
 ```bash

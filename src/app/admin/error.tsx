@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportClientError } from "@/lib/browser-errors";
 
 // Shown instead of a blank "Application error" page when something on an admin page fails in the browser.
 // Your change has usually been saved already; reloading shows the latest version.
 export default function AdminError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => console.error(error), [error]);
+  useEffect(() => {
+    console.error(error);
+    reportClientError(error, { boundary: "admin", digest: error.digest });
+  }, [error]);
   return (
     <div className="container-x max-w-2xl pt-16">
       <h1 className="text-2xl font-extrabold tracking-tight">Something went wrong on this page</h1>

@@ -12,6 +12,7 @@ import { shippingFor } from "@/lib/store-config";
 import { checkoutSchema } from "@/lib/validation";
 import { clientIp, hit, overLimit } from "@/lib/rate-limit";
 import { last10 } from "@/lib/db";
+import { log } from "@/lib/log";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   const phoneKey = "order:phone:" + last10(data.phone);
   const limited = await Promise.all([overLimit(ipKey, 10, 3600_000), overLimit(phoneKey, 5, 3600_000)]).catch(() => [false, false]);
   if (limited.some(Boolean)) {
+    log.warn("order.rate_limited", { byIp: limited[0], byPhone: limited[1] });
     return NextResponse.json({ error: "Too many orders in a short time. Please wait a while or order on WhatsApp." }, { status: 429 });
   }
 
@@ -88,7 +90,7 @@ export async function POST(req: Request) {
     await saveOrder(order);
     await Promise.all([hit(ipKey), hit(phoneKey)]).catch(() => {});
   } catch (e) {
-    console.error("Failed to save order", e);
+    log.error("order.save_failed", e, { orderId: order.id, total: order.total, items: order.items.length });
     return NextResponse.json({ error: "We could not place your order right now. Please try again or order on WhatsApp." }, { status: 500 });
   }
 
@@ -97,7 +99,7 @@ export async function POST(req: Request) {
   if (order.items.some((i) => i.supplier === "hhc") && !order.advance) {
     const send = autoSendEnabled()
       .then((on) => (on ? pushOrderToHhc(order.id) : null))
-      .catch((e) => console.error("HHC auto-send failed", order.id, e));
+      .catch((e) => log.error("hhc.order_auto_send_failed", e, { orderId: order.id }));
     try {
       (await getCloudflareContext({ async: true })).ctx.waitUntil(send);
     } catch {
@@ -110,5 +112,6 @@ export async function POST(req: Request) {
     await (await db()).prepare(`UPDATE customers SET city = ?, address = ? WHERE id = ?`).bind(data.city, data.address, customer.id).run().catch(() => {});
   }
 
+  log.info("order.placed", { orderId: order.id, total: order.total, items: order.items.length, city: order.customer.city, signedIn: !!customer, advance: !!order.advance });
   return NextResponse.json({ id: order.id, total: order.total, advance: order.advance?.amount ?? 0 });
 }
