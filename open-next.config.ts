@@ -11,4 +11,6 @@ const config = defineCloudflareConfig({
 
 // `npm run build` runs the OpenNext build (so Cloudflare's default build command works),
 // so OpenNext itself must call `next build` directly instead of `npm run build`.
-export default { ...config, buildCommand: "npx next build" };
+const openNextConfig = { ...config, buildCommand: "npx next build" };
+
+export default openNextConfig;

@@ -1,0 +1,15 @@
+node_modules
+.next
+.open-next
+.wrangler
+out
+build
+coverage
+package-lock.json
+cloudflare-env.d.ts
+next-env.d.ts
+public
+migrations
+project-thread-ho0l3v
+*.ipynb
+src/data/*.json
