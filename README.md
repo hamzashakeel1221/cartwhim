@@ -138,3 +138,24 @@ Tests live in `test/` and use [Vitest](https://vitest.dev). Database code runs a
 database built from the real files in `migrations/` (D1 is SQLite), and R2, the Cloudflare cache, Cloudflare
 Images and HHC's API are replaced by in-memory fakes (`test/fake-cloudflare.ts`), so no test touches the live
 store, its data or HHC. GitHub runs the tests on every pull request (`.github/workflows/test.yml`).
+
+## Code quality: linting, formatting and the pre-commit hook
+
+```bash
+npm run lint          # ESLint (Next.js + React hooks rules), fails on any warning
+npm run lint:fix      # same, fixing what it can
+npm run format        # Prettier: format every file and sort Tailwind classes
+npm run format:check  # check formatting without changing files
+```
+
+- TypeScript runs with `strict: true` (`tsconfig.json`).
+- Prettier settings are in `.prettierrc.json`. `prettier-plugin-tailwindcss` sorts the classes in
+  `className` using the theme in `src/app/globals.css`.
+- ESLint uses `eslint-config-next` (`eslint.config.mjs`), with `eslint-config-prettier` so the two never
+  disagree about formatting.
+- After `npm install`, Husky installs a pre-commit hook (`.husky/pre-commit`). Each `git commit` runs
+  ESLint and Prettier on the staged files (lint-staged, config in `package.json`) and then
+  `npm run typecheck`. A lint error or type error stops the commit. Skip it in an emergency with
+  `git commit --no-verify`.
+- In VS Code, accept the recommended extensions (ESLint, Prettier, Tailwind CSS IntelliSense) and files
+  are formatted and lint-fixed on save (`.vscode/settings.json`).
