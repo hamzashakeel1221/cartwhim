@@ -125,3 +125,16 @@ HHC's photos are about 1000px wide. `scripts/upscale-4k/run-upscale.bat` (Window
 that is not 4K yet with the Real-ESRGAN AI model on your PC's graphics (built-in AMD Radeon works), best products first.
 Each 4K photo is shrunk back and compared with the original; if the shape, colours or details changed, the original is
 kept. The original is never deleted. Stop with Ctrl+C and run again to continue. Progress shows live on `/admin/hhc`.
+
+## Tests
+
+```bash
+npm test               # run every unit test (about 3 seconds)
+npm run test:coverage  # same, with a coverage report
+npm run typecheck      # TypeScript for the app and the tests
+```
+
+Tests live in `test/` and use [Vitest](https://vitest.dev). Database code runs against an in-memory SQLite
+database built from the real files in `migrations/` (D1 is SQLite), and R2, the Cloudflare cache, Cloudflare
+Images and HHC's API are replaced by in-memory fakes (`test/fake-cloudflare.ts`), so no test touches the live
+store, its data or HHC. GitHub runs the tests on every pull request (`.github/workflows/test.yml`).
