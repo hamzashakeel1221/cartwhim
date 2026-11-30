@@ -50,7 +50,10 @@ export async function POST(req: Request) {
   try {
     const d = await db();
     // ?retry=1 tries the products that failed last time again.
-    if (new URL(req.url).searchParams.get("retry") === "1") await d.prepare(`DELETE FROM variant_backfill WHERE status = 'failed'`).run();
+    const q = new URL(req.url).searchParams;
+    if (q.get("retry") === "1") await d.prepare(`DELETE FROM variant_backfill WHERE status = 'failed'`).run();
+    // ?redo=1 reads every product's options from HHC again (after a fix to how option names are read).
+    if (q.get("redo") === "1") await d.prepare(`DELETE FROM variant_backfill`).run();
     const { results } = await d.prepare(`SELECT p.slug, p.name, p.supplier_sku ${PENDING} ORDER BY p.created_at LIMIT 8`).all<Legacy>();
     if (!results.length) return NextResponse.json({ processed: 0, ...(await counts()) });
     const refs = results.map((r) => ({ ...r, ref: parseHhcSku(r.supplier_sku) }));

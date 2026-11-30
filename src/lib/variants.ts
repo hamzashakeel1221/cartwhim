@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { hhcCostAndStock, hhcSku, type HhcProduct } from "./hhc";
 import { priceFor, profitFor, wasPriceFor } from "./pricing";
-import { parseOptionName, type Variant } from "./variant-options";
+import { parseOptionName, shortOptionNames, type Variant } from "./variant-options";
 
 // Product options live in D1 (migrations/0008_variants.sql). Every read returns [] if the table is missing,
 // so the store keeps working in the gap between a deploy and its migration.
@@ -61,6 +61,7 @@ export async function saveHhcVariants(slug: string, p: HhcProduct): Promise<{ op
   const { results: had } = await d.prepare(`SELECT * FROM product_variants WHERE product_slug = ?`).bind(slug).all<Row>();
   const old = new Map(had.map((r) => [r.id, r]));
   const vars = (p.variations ?? []).filter((v) => v.status === 1);
+  const short = shortOptionNames(vars.map((v) => v.name));
   const stmts: D1PreparedStatement[] = [];
   const kept = new Set<string>();
   let minPrice = Infinity;
@@ -74,7 +75,8 @@ export async function saveHhcVariants(slug: string, p: HhcProduct): Promise<{ op
     const prev = old.get(id);
     const price = prev?.price ?? priceFor(cost);
     const compareAt = prev ? prev.compare_at : wasPriceFor(price);
-    const { size, color } = parseOptionName(v.name);
+    const label = short[i];
+    const { size, color } = parseOptionName(label);
     const s = available ? stock : 0;
     if (s > 0) {
       inStock++;
@@ -88,7 +90,7 @@ export async function saveHhcVariants(slug: string, p: HhcProduct): Promise<{ op
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
          ON CONFLICT (product_slug, id) DO UPDATE SET position = excluded.position, name = excluded.name, size = excluded.size, color = excluded.color,
            supplier_sku = excluded.supplier_sku, cost = excluded.cost, stock = excluded.stock, image_url = excluded.image_url, active = 1, updated_at = excluded.updated_at`,
-      ).bind(slug, id, i, v.name.slice(0, 120), size ?? null, color ?? null, hhcSku(p.id, v.id), cost, price, compareAt ?? null, s,
+      ).bind(slug, id, i, label.slice(0, 120), size ?? null, color ?? null, hhcSku(p.id, v.id), cost, price, compareAt ?? null, s,
         v.product_thumbnail && /^https:\/\//.test(v.product_thumbnail) ? v.product_thumbnail : null, now),
     );
   });
