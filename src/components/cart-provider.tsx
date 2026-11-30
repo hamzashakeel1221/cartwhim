@@ -36,7 +36,7 @@ const CartContext = createContext<CartState | null>(null);
 const KEY = "cartwhim-cart-v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { getProduct } = useCatalog();
+  const { getProduct, loaded } = useCatalog();
   const router = useRouter();
   const [raw, setRaw] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
@@ -111,11 +111,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
     const shipping = shippingFor(subtotal);
     return {
-      lines, subtotal, shipping, total: subtotal + shipping, ready, toast,
+      lines, subtotal, shipping, total: subtotal + shipping, ready: ready && loaded, toast,
       count: lines.reduce((s, l) => s + l.qty, 0),
       add, setQty, remove, clear, drawerOpen, setDrawerOpen,
     };
-  }, [raw, ready, toast, add, setQty, remove, clear, drawerOpen, getProduct]);
+  }, [raw, ready, loaded, toast, add, setQty, remove, clear, drawerOpen, getProduct]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
