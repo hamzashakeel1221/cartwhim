@@ -13,7 +13,30 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const url = new URL(req.url);
   const s = url.searchParams.get("s");
   const size = s === "thumb" ? "thumb" : s === "original" ? "original" : "full";
-  const media = await findMedia(id, size).catch(() => null);
+  const w = Number(url.searchParams.get("w"));
+  const resized = WIDTHS.includes(w) && size !== "original";
+  const cache = (caches as unknown as { default: Cache }).default;
+  // A resized copy already in Cloudflare's cache needs no database read at all.
+  if (resized) {
+    const hit = await cache.match(req.url).catch(() => undefined);
+    if (hit) return hit;
+  }
+
+  // A busy database used to turn into "Not found", so photos went missing at random on pages with many photos.
+  // Retry briefly, and if it still fails answer 503 (not cached) so the next page view loads the photo.
+  let media: Awaited<ReturnType<typeof findMedia>> = null;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      media = await findMedia(id, size);
+      break;
+    } catch (e) {
+      if (attempt >= 2) {
+        console.error("Could not look up photo", id, e);
+        return new Response("Busy, try again", { status: 503, headers: { "Retry-After": "1", "Cache-Control": "no-store" } });
+      }
+      await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+    }
+  }
   if (!media || media.kind !== "image") return new Response("Not found", { status: 404 });
   if (media.link) return Response.redirect(media.link, 302);
   if (media.legacy) {
@@ -22,11 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     });
   }
 
-  const w = Number(url.searchParams.get("w"));
-  if (WIDTHS.includes(w) && size !== "original") {
-    const cache = (caches as unknown as { default: Cache }).default;
-    const hit = await cache.match(req.url).catch(() => undefined);
-    if (hit) return hit;
+  if (resized) {
     try {
       const { env } = await getCloudflareContext({ async: true });
       const obj = await (await bucket()).get(media.key!);
@@ -40,7 +59,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         return res;
       }
     } catch (e) {
-      console.warn("Resize failed, serving the full photo", e);
+      console.warn("Resize failed, serving the original photo", e);
+    }
+    // Resizing failed (for example the free plan's monthly Images limit is used up): serve the original upload,
+    // which is far smaller than the 4K version, so pages still show their photos.
+    if (size === "full") {
+      const original = await findMedia(id, "original").catch(() => null);
+      if (original?.key) return serveR2(original.key, req, original.mime);
     }
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/lib/photo-src";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Check, Minus, Plus, ShoppingCart, Zap } from "lucide-react";
@@ -199,7 +200,7 @@ function Chip({ active, disabled, onClick, image, children }: { active: boolean;
     >
       {image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" width={24} height={24} loading="lazy" className="-ml-2 h-6 w-6 rounded-full object-cover ring-1 ring-line" />
+        <img src={photoSrc(image, 200)} alt="" width={24} height={24} loading="lazy" className="-ml-2 h-6 w-6 rounded-full object-cover ring-1 ring-line" />
       )}
       {children}
     </button>
