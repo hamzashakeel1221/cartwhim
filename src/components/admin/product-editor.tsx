@@ -10,11 +10,12 @@ import { uploadPhotos } from "./photo-manager";
 type Initial = {
   name: string; category: string; supplier: string; supplierSku: string; cost: string; price: string; compareAt: string; stock: string;
   description: string; highlights: string; trending: boolean; deal: boolean; isNew: boolean; scroll3d: boolean; published: boolean;
+  needsCustomization: boolean;
 };
 
 export const blankProduct: Initial = {
   name: "", category: categories[0].slug, supplier: suppliers[0].id, supplierSku: "", cost: "", price: "", compareAt: "", stock: "50",
-  description: "", highlights: "", trending: false, deal: false, isNew: true, scroll3d: true, published: true,
+  description: "", highlights: "", trending: false, deal: false, isNew: true, scroll3d: true, published: true, needsCustomization: false,
 };
 
 const field = "mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500";
@@ -36,6 +37,7 @@ export function ProductEditor({ slug, initial = blankProduct }: { slug?: string;
       name: v.name, category: v.category, supplier: v.supplier, supplierSku: v.supplierSku, cost: v.cost, price: v.price, compareAt: v.compareAt, stock: v.stock,
       description: v.description, highlights: v.highlights.split("\n").map((s) => s.trim()).filter(Boolean),
       tags: [v.trending && "trending", v.deal && "deal", v.isNew && "new"].filter(Boolean), scroll3d: v.scroll3d, published: v.published,
+      needsCustomization: v.needsCustomization,
     };
     const res = await fetch(slug ? `/admin/api/products/${slug}` : "/admin/api/products", {
       method: slug ? "PUT" : "POST", headers: { "content-type": "application/json", "x-cartwhim-admin": "1" }, body: JSON.stringify(body),
@@ -110,6 +112,10 @@ export function ProductEditor({ slug, initial = blankProduct }: { slug?: string;
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={v.scroll3d} onChange={(e) => set("scroll3d", e.target.checked)} />Show 3D scroll animation</label>
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={v.published} onChange={(e) => set("published", e.target.checked)} />Visible in store</label>
         </div>
+        <label className="flex items-start gap-2 rounded-xl bg-violet-50 px-3 py-2.5 text-sm text-violet-900 sm:col-span-2">
+          <input type="checkbox" className="mt-0.5" checked={v.needsCustomization} onChange={(e) => set("needsCustomization", e.target.checked)} />
+          <span><span className="font-semibold">Customization needed</span><span className="block text-xs text-violet-700">Only for you. Customers never see this, and it does not change the store, cart or checkout.</span></span>
+        </label>
       </section>
 
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}

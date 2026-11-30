@@ -33,12 +33,14 @@ export type ProductInput = {
   tags: ("trending" | "deal" | "new")[];
   scroll3d: boolean;
   published: boolean;
+  /** Admin-only reminder that this product still needs customizing. Never sent to the storefront. */
+  needsCustomization?: boolean;
 };
 
 type ProductRow = {
   slug: string; name: string; category: string; supplier: string; supplier_sku: string | null; cost: number | null;
   price: number; compare_at: number | null; stock: number; description: string; highlights: string; tags: string;
-  scroll3d: number; published: number; created_at: string;
+  scroll3d: number; published: number; created_at: string; needs_customization?: number;
 };
 
 export { MAX_PHOTOS } from "./media";
@@ -98,6 +100,9 @@ function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
 // Columns needed to list products. The long description is loaded only on the product's own page (findProduct),
 // so a store with thousands of products stays fast.
 const LIST_COLUMNS = `slug, name, category, supplier, supplier_sku, cost, price, compare_at, stock, '' AS description, '[]' AS highlights, tags, scroll3d, published, created_at`;
+
+// The admin list also needs the admin-only flag. Kept out of LIST_COLUMNS so the storefront never reads it.
+const ADMIN_LIST_COLUMNS = `${LIST_COLUMNS}, needs_customization`;
 
 // Reading the overlay from D1 touches every product, photo and option row (thousands of rows), and the root layout
 // needs it on every page. Each Cloudflare server instance starts with an empty memory, so without a shared copy every
@@ -224,32 +229,38 @@ export async function productsInCategory(category: string): Promise<Product[]> {
 
 // ───────────── admin ─────────────
 
-export type AdminProduct = Product & { published: boolean; photoCount: number; videoCount: number };
+export type AdminProduct = Product & { published: boolean; photoCount: number; videoCount: number; needsCustomization: boolean };
 
-/** Everything, including hidden admin products, for the admin list. Returns `ready: false` if the tables are missing. */
-export async function listAdminProducts(): Promise<{ ready: boolean; products: AdminProduct[] }> {
+/**
+ * Everything, including hidden admin products, for the admin list. Returns `ready: false` if the tables are missing.
+ * With `onlyCustomization`, reads just the flagged products (and their photos) through idx_products_customization.
+ */
+export async function listAdminProducts({ onlyCustomization = false } = {}): Promise<{ ready: boolean; products: AdminProduct[] }> {
   try {
     const d = await db();
+    const flagged = `SELECT slug FROM products WHERE needs_customization = 1`;
     const [prods, photos] = await d.batch([
-      d.prepare(`SELECT ${LIST_COLUMNS} FROM products ORDER BY created_at DESC`),
-      d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`),
+      d.prepare(`SELECT ${ADMIN_LIST_COLUMNS} FROM products ${onlyCustomization ? "WHERE needs_customization = 1" : ""} ORDER BY created_at DESC`),
+      d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos
+        ${onlyCustomization ? `WHERE product_slug IN (${flagged})` : ""} ORDER BY product_slug, position, created_at`),
     ]);
     const photoMap = buildPhotoMap(photos.results as PhotoRow[]);
-    const attach = (p: Product, published: boolean): AdminProduct => {
+    const attach = (p: Product, published: boolean, needsCustomization: boolean): AdminProduct => {
       const ph = photoMap[p.slug];
       const merged = ph?.images.length ? { ...p, images: ph.images, thumbs: ph.thumbs } : p;
-      return { ...merged, published, photoCount: merged.images?.length ?? 0, videoCount: ph?.videos?.length ?? (p.video ? 1 : 0) };
+      return { ...merged, published, needsCustomization, photoCount: merged.images?.length ?? 0, videoCount: ph?.videos?.length ?? (p.video ? 1 : 0) };
     };
     return {
       ready: true,
       products: [
-        ...(prods.results as ProductRow[]).map((r) => attach(rowToProduct(r), r.published === 1)),
-        ...builtIn.map((p) => attach(p, true)),
+        ...(prods.results as ProductRow[]).map((r) => attach(rowToProduct(r), r.published === 1, r.needs_customization === 1)),
+        // Built-in products live in catalog.ts and cannot be flagged.
+        ...(onlyCustomization ? [] : builtIn.map((p) => attach(p, true, false))),
       ],
     };
   } catch (e) {
     console.error("Admin products unavailable", e);
-    return { ready: false, products: builtIn.map((p) => ({ ...p, published: true, photoCount: p.images?.length ?? 0, videoCount: p.video ? 1 : 0 })) };
+    return { ready: false, products: builtIn.map((p) => ({ ...p, published: true, needsCustomization: false, photoCount: p.images?.length ?? 0, videoCount: p.video ? 1 : 0 })) };
   }
 }
 
@@ -269,10 +280,10 @@ export async function listPhotos(slug: string): Promise<AdminPhoto[]> {
   }));
 }
 
-export async function getAdminProduct(slug: string): Promise<(Product & { published: boolean }) | null> {
+export async function getAdminProduct(slug: string): Promise<(Product & { published: boolean; needsCustomization: boolean }) | null> {
   const d = await db();
   const row = await d.prepare(`SELECT * FROM products WHERE slug = ?`).bind(slug).first<ProductRow>();
-  return row ? { ...rowToProduct(row), published: row.published === 1 } : null;
+  return row ? { ...rowToProduct(row), published: row.published === 1, needsCustomization: row.needs_customization === 1 } : null;
 }
 
 function slugify(name: string) {
@@ -304,12 +315,12 @@ export async function createProduct(input: ProductInput): Promise<string> {
   const now = new Date().toISOString();
   await d
     .prepare(
-      `INSERT INTO products (slug, name, category, supplier, supplier_sku, cost, price, compare_at, stock, description, highlights, tags, scroll3d, published, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO products (slug, name, category, supplier, supplier_sku, cost, price, compare_at, stock, description, highlights, tags, scroll3d, published, needs_customization, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       slug, input.name, input.category, input.supplier, input.supplierSku || null, input.cost ?? null, input.price, input.compareAt ?? null,
-      input.stock, input.description, JSON.stringify(input.highlights), JSON.stringify(input.tags), input.scroll3d ? 1 : 0, input.published ? 1 : 0, now, now,
+      input.stock, input.description, JSON.stringify(input.highlights), JSON.stringify(input.tags), input.scroll3d ? 1 : 0, input.published ? 1 : 0, input.needsCustomization ? 1 : 0, now, now,
     )
     .run();
   return slug;
@@ -321,11 +332,12 @@ export async function updateProduct(slug: string, input: ProductInput): Promise<
   const res = await d
     .prepare(
       `UPDATE products SET name = ?, category = ?, supplier = ?, supplier_sku = ?, cost = ?, price = ?, compare_at = ?, stock = ?, description = ?,
-         highlights = ?, tags = ?, scroll3d = ?, published = ?, updated_at = ? WHERE slug = ?`,
+         highlights = ?, tags = ?, scroll3d = ?, published = ?, needs_customization = COALESCE(?, needs_customization), updated_at = ? WHERE slug = ?`,
     )
     .bind(
       input.name, input.category, input.supplier, input.supplierSku || null, input.cost ?? null, input.price, input.compareAt ?? null, input.stock,
-      input.description, JSON.stringify(input.highlights), JSON.stringify(input.tags), input.scroll3d ? 1 : 0, input.published ? 1 : 0, new Date().toISOString(), slug,
+      input.description, JSON.stringify(input.highlights), JSON.stringify(input.tags), input.scroll3d ? 1 : 0, input.published ? 1 : 0,
+      input.needsCustomization === undefined ? null : input.needsCustomization ? 1 : 0, new Date().toISOString(), slug,
     )
     .run();
   return (res.meta.changes ?? 0) > 0;

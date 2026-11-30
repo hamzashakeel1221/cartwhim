@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Wrench } from "lucide-react";
 import { getCategory } from "@/lib/catalog";
 import { formatPKR } from "@/lib/format";
 import { listAdminProducts } from "@/lib/product-store";
@@ -8,18 +8,31 @@ import { AdminNav } from "@/components/admin/admin-nav";
 export const metadata = { title: "Products (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function AdminProducts() {
-  const { ready, products } = await listAdminProducts();
+type Props = { searchParams: Promise<{ customization?: string }> };
+
+export default async function AdminProducts({ searchParams }: Props) {
+  const onlyCustomization = (await searchParams).customization === "1";
+  const { ready, products } = await listAdminProducts({ onlyCustomization });
+  const tab = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-semibold ${on ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-ink"}`;
   return (
     <div className="container-x pt-10">
       <AdminNav active="products" />
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Products</h1>
-          <p className="mt-1 text-sm text-stone-500">{products.length} products. Add photos to any product; with 3 or more, its page gets the 3D scroll animation.</p>
+          <p className="mt-1 text-sm text-stone-500">{products.length} {onlyCustomization ? "products need customization." : "products."} Add photos to any product; with 3 or more, its page gets the 3D scroll animation.</p>
         </div>
         {ready && <Link href="/admin/products/new" className="btn btn-primary"><Plus className="h-5 w-5" /> Add product</Link>}
       </div>
+      {ready && (
+        <div className="mt-5 flex flex-wrap gap-2" aria-label="Filter products">
+          <Link href="/admin/products" className={tab(!onlyCustomization)}>All products</Link>
+          <Link href="/admin/products?customization=1" className={tab(onlyCustomization)}><Wrench className="mr-1 inline h-4 w-4" />Customization needed</Link>
+        </div>
+      )}
+      {onlyCustomization && ready && products.length === 0 && (
+        <p className="mt-6 rounded-2xl bg-white px-4 py-3 text-sm text-stone-500 ring-1 ring-stone-200/70">No products are marked. Tick <b>Customization needed</b> when you edit a product and it shows up here.</p>
+      )}
       {!ready && (
         <p className="mt-6 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
           The database has not been updated yet, so adding products is switched off. Run <code className="rounded bg-white px-1.5 py-0.5">npm run db:migrate:remote</code> once, then reload this page.
@@ -37,6 +50,7 @@ export default async function AdminProducts() {
             <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
               <span className={`rounded-full px-2.5 py-1 ${p.fromAdmin ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-600"}`}>{p.fromAdmin ? "Added here" : "Built-in"}</span>
               {p.photoCount >= 3 && p.scroll3d !== false && <span className="rounded-full bg-ink px-2.5 py-1 text-white">3D</span>}
+              {p.needsCustomization && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-800">Customization needed</span>}
               {!p.published && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">Hidden</span>}
             </div>
             <div className="flex gap-3 text-sm font-semibold">
