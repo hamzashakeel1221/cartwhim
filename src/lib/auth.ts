@@ -1,7 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { db, last10 } from "./db";
+import { and, count, eq, gt, lt } from "drizzle-orm";
+import { customers, loginAttempts, sessions } from "@/db/schema";
+import { last10, orm } from "./db";
 
 // Email/phone + password accounts stored in D1.
 // Passwords: PBKDF2-SHA256, 100k iterations (the maximum Cloudflare Workers allows), random 16 byte salt.
@@ -64,12 +66,15 @@ export async function createSession(customerId: string) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
   await (
-    await db()
+    await orm()
   )
-    .prepare(
-      `INSERT INTO sessions (token_hash, customer_id, expires_at, created_at) VALUES (?, ?, ?, ?)`,
-    )
-    .bind(await sha256(token), customerId, expires.toISOString(), new Date().toISOString())
+    .insert(sessions)
+    .values({
+      tokenHash: await sha256(token),
+      customerId,
+      expiresAt: expires.toISOString(),
+      createdAt: new Date().toISOString(),
+    })
     .run();
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
@@ -85,10 +90,10 @@ export async function destroySession() {
   const token = jar.get(COOKIE)?.value;
   if (token)
     await (
-      await db()
+      await orm()
     )
-      .prepare(`DELETE FROM sessions WHERE token_hash = ?`)
-      .bind(await sha256(token))
+      .delete(sessions)
+      .where(eq(sessions.tokenHash, await sha256(token)))
       .run();
   jar.delete(COOKIE);
 }
@@ -96,45 +101,66 @@ export async function destroySession() {
 export const getCustomer = cache(async (): Promise<Customer | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  return (await db())
-    .prepare(
-      `SELECT c.id, c.name, c.email, c.phone, c.city, c.address, c.created_at FROM sessions s
-       JOIN customers c ON c.id = s.customer_id WHERE s.token_hash = ? AND s.expires_at > ?`,
+  const row = await (
+    await orm()
+  )
+    .select({
+      id: customers.id,
+      name: customers.name,
+      email: customers.email,
+      phone: customers.phone,
+      city: customers.city,
+      address: customers.address,
+      created_at: customers.createdAt,
+    })
+    .from(sessions)
+    .innerJoin(customers, eq(customers.id, sessions.customerId))
+    .where(
+      and(
+        eq(sessions.tokenHash, await sha256(token)),
+        gt(sessions.expiresAt, new Date().toISOString()),
+      ),
     )
-    .bind(await sha256(token), new Date().toISOString())
-    .first<Customer>();
+    .get();
+  return row ?? null;
 });
 
 export async function findCustomerForLogin(login: string) {
   const isEmail = login.includes("@");
-  return (await db())
-    .prepare(
-      `SELECT id, password_hash FROM customers WHERE ${isEmail ? "email = ?" : "phone_last10 = ?"} LIMIT 1`,
+  const row = await (
+    await orm()
+  )
+    .select({ id: customers.id, password_hash: customers.passwordHash })
+    .from(customers)
+    .where(
+      isEmail
+        ? eq(customers.email, login.trim().toLowerCase())
+        : eq(customers.phoneLast10, last10(login)),
     )
-    .bind(isEmail ? login.trim().toLowerCase() : last10(login))
-    .first<{ id: string; password_hash: string }>();
+    .limit(1)
+    .get();
+  return row ?? null;
 }
 
 // Max 8 failed attempts per email/phone in 15 minutes.
 export async function tooManyAttempts(key: string) {
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
   const row = await (
-    await db()
+    await orm()
   )
-    .prepare(`SELECT COUNT(*) AS n FROM login_attempts WHERE key = ? AND at > ?`)
-    .bind(key, since)
-    .first<{ n: number }>();
+    .select({ n: count() })
+    .from(loginAttempts)
+    .where(and(eq(loginAttempts.key, key), gt(loginAttempts.at, since)))
+    .get();
   return (row?.n ?? 0) >= 8;
 }
 
 export async function recordFailedAttempt(key: string) {
-  const d = await db();
+  const d = await orm();
   await d.batch([
+    d.insert(loginAttempts).values({ key, at: new Date().toISOString() }),
     d
-      .prepare(`INSERT INTO login_attempts (key, at) VALUES (?, ?)`)
-      .bind(key, new Date().toISOString()),
-    d
-      .prepare(`DELETE FROM login_attempts WHERE at < ?`)
-      .bind(new Date(Date.now() - 86400_000).toISOString()),
+      .delete(loginAttempts)
+      .where(lt(loginAttempts.at, new Date(Date.now() - 86400_000).toISOString())),
   ]);
 }

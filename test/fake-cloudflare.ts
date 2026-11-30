@@ -59,8 +59,13 @@ export class FakeStatement {
       meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) },
     };
   }
+  /** Rows as arrays in column order, like D1 (keeps both columns when a join selects two with the same name). */
   async raw<T = unknown[]>() {
-    return (await this.all<Row>()).results.map((r) => Object.values(r)) as T[];
+    const stmt = this.stmt();
+    stmt.setReturnArrays(true);
+    return (stmt.all(...this.params.map(toSqlite)) as unknown as unknown[][]).map((r) =>
+      r.map((v) => (v instanceof Uint8Array ? Array.from(v) : v)),
+    ) as T[];
   }
   /** Used by batch: reads return rows, writes return an empty list, like D1. */
   async exec() {

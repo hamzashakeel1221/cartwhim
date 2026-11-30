@@ -1,22 +1,23 @@
-import { db, last10 } from "./db";
+import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import {
+  advanceStatusValues,
+  hhcPushValues,
+  orderItems,
+  orderStatusValues,
+  orders,
+  settings,
+} from "@/db/schema";
+import { last10, orm } from "./db";
 
 // Orders live in Cloudflare D1 (binding "DB" in wrangler.jsonc).
-// Schema: migrations/0001_orders.sql, 0002 (customer_id), 0004 (HHC fulfilment and tracking).
+// Schema: migrations/0001_orders.sql, 0002 (customer_id), 0004 (HHC fulfilment and tracking); typed in src/db/schema.ts.
 
-export type OrderStatus =
-  "placed" | "confirmed" | "dispatched" | "delivered" | "returned" | "cancelled";
-export const orderStatuses: OrderStatus[] = [
-  "placed",
-  "confirmed",
-  "dispatched",
-  "delivered",
-  "returned",
-  "cancelled",
-];
+export type OrderStatus = (typeof orderStatusValues)[number];
+export const orderStatuses: OrderStatus[] = [...orderStatusValues];
 
 // held: waiting for the customer's advance payment to be confirmed before it goes to HHC.
-export type HhcPush = "pending" | "sending" | "sent" | "failed" | "skipped" | "held";
-export type AdvanceStatus = "awaiting" | "paid" | "rejected";
+export type HhcPush = (typeof hhcPushValues)[number];
+export type AdvanceStatus = (typeof advanceStatusValues)[number];
 export type Advance = { amount: number; ref?: string; status: AdvanceStatus };
 
 // variantId / variantName: the size or colour the customer chose (migration 0008). The name already includes it.
@@ -67,58 +68,19 @@ export type Order = {
   updatedAt?: string;
 };
 
-type OrderRow = {
-  id: string;
-  created_at: string;
-  status: OrderStatus;
-  customer_name: string;
-  phone: string;
-  email: string | null;
-  city: string;
-  address: string;
-  notes: string | null;
-  payment: "cod";
-  subtotal: number;
-  shipping: number;
-  total: number;
-  customer_id: string | null;
-  updated_at?: string | null;
-  hhc_push?: HhcPush;
-  hhc_order_id?: number | null;
-  hhc_error?: string | null;
-  hhc_status?: string | null;
-  hhc_tracking?: string | null;
-  hhc_courier?: string | null;
-  hhc_cost?: number | null;
-  hhc_profit?: number | null;
-  hhc_attempts?: number;
-  advance_amount?: number | null;
-  advance_ref?: string | null;
-  advance_status?: AdvanceStatus | null;
-};
-type ItemRow = {
-  order_id: string;
-  slug: string;
-  name: string;
-  price: number;
-  qty: number;
-  supplier: string;
-  supplier_sku: string | null;
-  cost?: number | null;
-  variant_id?: string | null;
-  variant_name?: string | null;
-};
+type OrderRow = typeof orders.$inferSelect;
+type ItemRow = typeof orderItems.$inferSelect;
 
 const u = <T>(v: T | null | undefined) => (v === null ? undefined : v);
 
 function toOrder(row: OrderRow, items: ItemRow[]): Order {
   return {
     id: row.id,
-    createdAt: row.created_at,
-    updatedAt: u(row.updated_at),
+    createdAt: row.createdAt,
+    updatedAt: u(row.updatedAt),
     status: row.status,
     customer: {
-      name: row.customer_name,
+      name: row.customerName,
       phone: row.phone,
       email: row.email ?? undefined,
       city: row.city,
@@ -126,43 +88,43 @@ function toOrder(row: OrderRow, items: ItemRow[]): Order {
       notes: row.notes ?? undefined,
     },
     payment: row.payment,
-    customerId: row.customer_id ?? undefined,
+    customerId: row.customerId ?? undefined,
     items: items.map((i) => ({
       slug: i.slug,
       name: i.name,
       price: i.price,
       qty: i.qty,
       supplier: i.supplier,
-      supplierSku: i.supplier_sku ?? undefined,
+      supplierSku: i.supplierSku ?? undefined,
       cost: u(i.cost),
-      variantId: i.variant_id || undefined,
-      variantName: i.variant_name ?? undefined,
+      variantId: i.variantId || undefined,
+      variantName: i.variantName ?? undefined,
     })),
     subtotal: row.subtotal,
     shipping: row.shipping,
     total: row.total,
-    hhc: row.hhc_push
+    hhc: row.hhcPush
       ? {
-          push: row.hhc_push,
-          orderId: u(row.hhc_order_id),
-          error: u(row.hhc_error),
-          status: u(row.hhc_status),
-          tracking: u(row.hhc_tracking),
-          courier: u(row.hhc_courier),
-          cost: u(row.hhc_cost),
-          profit: u(row.hhc_profit),
-          attempts: row.hhc_attempts ?? 0,
+          push: row.hhcPush,
+          orderId: u(row.hhcOrderId),
+          error: u(row.hhcError),
+          status: u(row.hhcStatus),
+          tracking: u(row.hhcTracking),
+          courier: u(row.hhcCourier),
+          cost: u(row.hhcCost),
+          profit: u(row.hhcProfit),
+          attempts: row.hhcAttempts ?? 0,
         }
       : undefined,
     advance:
-      row.advance_amount && row.advance_status
-        ? { amount: row.advance_amount, ref: u(row.advance_ref), status: row.advance_status }
+      row.advanceAmount && row.advanceStatus
+        ? { amount: row.advanceAmount, ref: u(row.advanceRef), status: row.advanceStatus }
         : undefined,
   };
 }
 
 export async function saveOrder(order: Order) {
-  const d = await db();
+  const d = await orm();
   const c = order.customer;
   const hasHhc = order.items.some((i) => i.supplier === "hhc");
   const push: HhcPush = !hasHhc
@@ -171,140 +133,122 @@ export async function saveOrder(order: Order) {
       ? "held"
       : "pending";
   const adv = order.advance;
+  // The order and its items are written in one batch: D1 runs a batch as a single transaction.
   await d.batch([
-    d
-      .prepare(
-        `INSERT INTO orders (id, created_at, updated_at, status, customer_name, phone, phone_last10, email, city, address, notes, payment, subtotal, shipping, total, customer_id, hhc_push, advance_amount, advance_ref, advance_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        order.id,
-        order.createdAt,
-        order.createdAt,
-        order.status,
-        c.name,
-        c.phone,
-        last10(c.phone),
-        c.email ?? null,
-        c.city,
-        c.address,
-        c.notes ?? null,
-        order.payment,
-        order.subtotal,
-        order.shipping,
-        order.total,
-        order.customerId ?? null,
-        push,
-        adv?.amount ?? 0,
-        adv?.ref ?? null,
-        adv?.status ?? null,
-      ),
+    d.insert(orders).values({
+      id: order.id,
+      createdAt: order.createdAt,
+      updatedAt: order.createdAt,
+      status: order.status,
+      customerName: c.name,
+      phone: c.phone,
+      phoneLast10: last10(c.phone),
+      email: c.email ?? null,
+      city: c.city,
+      address: c.address,
+      notes: c.notes ?? null,
+      payment: order.payment,
+      subtotal: order.subtotal,
+      shipping: order.shipping,
+      total: order.total,
+      customerId: order.customerId ?? null,
+      hhcPush: push,
+      advanceAmount: adv?.amount ?? 0,
+      advanceRef: adv?.ref ?? null,
+      advanceStatus: adv?.status ?? null,
+    }),
     ...order.items.map((i) =>
-      // Items without an option use the columns that exist before and after migration 0008.
-      i.variantId
-        ? d
-            .prepare(
-              `INSERT INTO order_items (order_id, slug, variant_id, variant_name, name, price, qty, supplier, supplier_sku, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(
-              order.id,
-              i.slug,
-              i.variantId,
-              i.variantName ?? null,
-              i.name,
-              i.price,
-              i.qty,
-              i.supplier,
-              i.supplierSku ?? null,
-              i.cost ?? null,
-            )
-        : d
-            .prepare(
-              `INSERT INTO order_items (order_id, slug, name, price, qty, supplier, supplier_sku, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(
-              order.id,
-              i.slug,
-              i.name,
-              i.price,
-              i.qty,
-              i.supplier,
-              i.supplierSku ?? null,
-              i.cost ?? null,
-            ),
+      d.insert(orderItems).values({
+        orderId: order.id,
+        slug: i.slug,
+        variantId: i.variantId ?? "",
+        variantName: i.variantName ?? null,
+        name: i.name,
+        price: i.price,
+        qty: i.qty,
+        supplier: i.supplier,
+        supplierSku: i.supplierSku ?? null,
+        cost: i.cost ?? null,
+      }),
     ),
   ]);
 }
 
 async function withItems(rows: OrderRow[]): Promise<Order[]> {
   if (!rows.length) return [];
-  const d = await db();
+  const d = await orm();
   const items: ItemRow[] = [];
   // D1 allows up to 100 bound parameters per query.
   for (let i = 0; i < rows.length; i += 90) {
     const ids = rows.slice(i, i + 90).map((r) => r.id);
-    const { results } = await d
-      .prepare(`SELECT * FROM order_items WHERE order_id IN (${ids.map(() => "?").join(",")})`)
-      .bind(...ids)
-      .all<ItemRow>();
-    items.push(...results);
+    items.push(
+      ...(await d.select().from(orderItems).where(inArray(orderItems.orderId, ids)).all()),
+    );
   }
   const byOrder = new Map<string, ItemRow[]>();
-  for (const it of items) byOrder.set(it.order_id, [...(byOrder.get(it.order_id) ?? []), it]);
+  for (const it of items) byOrder.set(it.orderId, [...(byOrder.get(it.orderId) ?? []), it]);
   return rows.map((r) => toOrder(r, byOrder.get(r.id) ?? []));
 }
 
 export async function listOrders(limit = 200, customerId?: string): Promise<Order[]> {
-  const d = await db();
-  const stmt = customerId
-    ? d
-        .prepare(`SELECT * FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT ?`)
-        .bind(customerId, limit)
-    : d.prepare(`SELECT * FROM orders ORDER BY created_at DESC LIMIT ?`).bind(limit);
-  const { results } = await stmt.all<OrderRow>();
-  return withItems(results);
+  const d = await orm();
+  const rows = await d
+    .select()
+    .from(orders)
+    .where(customerId ? eq(orders.customerId, customerId) : undefined)
+    .orderBy(desc(orders.createdAt))
+    .limit(limit)
+    .all();
+  return withItems(rows);
 }
 
 /** Orders created at or after `since` (ISO), newest first. Used by the dashboard. */
 export async function ordersSince(since: string | null, limit = 5000): Promise<Order[]> {
-  const d = await db();
-  const stmt = since
-    ? d
-        .prepare(`SELECT * FROM orders WHERE created_at >= ? ORDER BY created_at DESC LIMIT ?`)
-        .bind(since, limit)
-    : d.prepare(`SELECT * FROM orders ORDER BY created_at DESC LIMIT ?`).bind(limit);
-  return withItems((await stmt.all<OrderRow>()).results);
+  const d = await orm();
+  const rows = await d
+    .select()
+    .from(orders)
+    .where(since ? gte(orders.createdAt, since) : undefined)
+    .orderBy(desc(orders.createdAt))
+    .limit(limit)
+    .all();
+  return withItems(rows);
 }
 
 export async function ordersByPhone(phone: string): Promise<Order[]> {
-  const d = await db();
-  const { results } = await d
-    .prepare(`SELECT * FROM orders WHERE phone_last10 = ? ORDER BY created_at DESC LIMIT 200`)
-    .bind(last10(phone))
-    .all<OrderRow>();
-  return withItems(results);
+  const d = await orm();
+  const rows = await d
+    .select()
+    .from(orders)
+    .where(eq(orders.phoneLast10, last10(phone)))
+    .orderBy(desc(orders.createdAt))
+    .limit(200)
+    .all();
+  return withItems(rows);
 }
 
 export async function getOrder(id: string): Promise<Order | undefined> {
-  const d = await db();
-  const row = await d.prepare(`SELECT * FROM orders WHERE id = ?`).bind(id).first<OrderRow>();
+  const d = await orm();
+  const row = await d.select().from(orders).where(eq(orders.id, id)).get();
   return row ? (await withItems([row]))[0] : undefined;
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus) {
-  const d = await db();
+  const d = await orm();
   await d
-    .prepare(`UPDATE orders SET status = ?, updated_at = ? WHERE id = ?`)
-    .bind(status, new Date().toISOString(), id)
+    .update(orders)
+    .set({ status, updatedAt: new Date().toISOString() })
+    .where(eq(orders.id, id))
     .run();
 }
 
 export async function findOrder(id: string, phone: string): Promise<Order | undefined> {
-  const d = await db();
+  const d = await orm();
   const row = await d
-    .prepare(`SELECT * FROM orders WHERE id = ? AND phone_last10 = ?`)
-    .bind(id.trim().toUpperCase(), last10(phone))
-    .first<OrderRow>();
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, id.trim().toUpperCase()), eq(orders.phoneLast10, last10(phone))))
+    .get();
   if (!row) return undefined;
   return (await withItems([row]))[0];
 }
@@ -327,44 +271,49 @@ export function newOrderId() {
 // ───────────── settings (key/value) ─────────────
 
 export async function getSetting(key: string): Promise<string | null> {
-  const d = await db();
+  const d = await orm();
   const row = await d
-    .prepare(`SELECT value FROM settings WHERE key = ?`)
-    .bind(key)
-    .first<{ value: string }>()
+    .select({ value: settings.value })
+    .from(settings)
+    .where(eq(settings.key, key))
+    .get()
     .catch(() => null);
   return row?.value ?? null;
 }
 
 export async function setSetting(key: string, value: string) {
-  const d = await db();
+  const d = await orm();
+  const now = new Date().toISOString();
   await d
-    .prepare(
-      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-    )
-    .bind(key, value, new Date().toISOString())
+    .insert(settings)
+    .values({ key, value, updatedAt: now })
+    .onConflictDoUpdate({
+      target: settings.key,
+      set: { value: sql`excluded.value`, updatedAt: sql`excluded.updated_at` },
+    })
     .run();
 }
 
 /** Admin decision on an advance payment. Confirming releases the order to HHC; rejecting cancels it. */
 export async function setAdvanceStatus(id: string, status: "paid" | "rejected") {
   const now = new Date().toISOString();
-  const d = await db();
-  if (status === "paid") {
-    await d
-      .prepare(
-        `UPDATE orders SET advance_status = 'paid', hhc_push = CASE WHEN hhc_push = 'held' THEN 'pending' ELSE hhc_push END, updated_at = ? WHERE id = ? AND advance_status IS NOT NULL`,
-      )
-      .bind(now, id)
-      .run();
-  } else {
-    await d
-      .prepare(
-        `UPDATE orders SET advance_status = 'rejected', status = 'cancelled', hhc_push = CASE WHEN hhc_push = 'held' THEN 'skipped' ELSE hhc_push END, updated_at = ? WHERE id = ? AND advance_status IS NOT NULL`,
-      )
-      .bind(now, id)
-      .run();
-  }
+  const d = await orm();
+  const release = (to: HhcPush) =>
+    sql`CASE WHEN ${orders.hhcPush} = 'held' THEN ${to} ELSE ${orders.hhcPush} END`;
+  const set =
+    status === "paid"
+      ? { advanceStatus: "paid" as const, hhcPush: release("pending"), updatedAt: now }
+      : {
+          advanceStatus: "rejected" as const,
+          status: "cancelled" as const,
+          hhcPush: release("skipped"),
+          updatedAt: now,
+        };
+  await d
+    .update(orders)
+    .set(set)
+    .where(and(eq(orders.id, id), isNotNull(orders.advanceStatus)))
+    .run();
 }
 
 /** Cash the rider should collect: the total minus an advance the admin has confirmed. */

@@ -1,24 +1,22 @@
-import { db } from "./db";
+import { and, count, eq, gt } from "drizzle-orm";
+import { loginAttempts } from "@/db/schema";
+import { orm } from "./db";
 
 // Simple fixed-window limiter on the login_attempts table (key, at). Keys are namespaced, e.g. "order:ip:1.2.3.4".
 export async function overLimit(key: string, max: number, windowMs: number) {
   const since = new Date(Date.now() - windowMs).toISOString();
   const row = await (
-    await db()
+    await orm()
   )
-    .prepare(`SELECT COUNT(*) AS n FROM login_attempts WHERE key = ? AND at > ?`)
-    .bind(key, since)
-    .first<{ n: number }>();
+    .select({ n: count() })
+    .from(loginAttempts)
+    .where(and(eq(loginAttempts.key, key), gt(loginAttempts.at, since)))
+    .get();
   return (row?.n ?? 0) >= max;
 }
 
 export async function hit(key: string) {
-  await (
-    await db()
-  )
-    .prepare(`INSERT INTO login_attempts (key, at) VALUES (?, ?)`)
-    .bind(key, new Date().toISOString())
-    .run();
+  await (await orm()).insert(loginAttempts).values({ key, at: new Date().toISOString() }).run();
 }
 
 /** The visitor's IP as Cloudflare reports it. */
