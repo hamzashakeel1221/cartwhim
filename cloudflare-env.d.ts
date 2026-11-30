@@ -8,6 +8,10 @@ interface __BaseEnv_CloudflareEnv {
 	ASSETS: Fetcher;
 	ADMIN_PASSWORD: string;
 	HHC_APP_KEY?: string;
+	SENTRY_DSN?: string;
+	SENTRY_ENVIRONMENT?: string;
+	LOG_LEVEL?: string;
+	CF_VERSION_METADATA?: WorkerVersionMetadata;
 	WORKER_SELF_REFERENCE: Fetcher /* cartwhim */;
 }
 declare namespace Cloudflare {

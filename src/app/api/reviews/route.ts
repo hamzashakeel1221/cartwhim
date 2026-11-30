@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCustomer } from "@/lib/auth";
 import { clientIp, hit, overLimit } from "@/lib/rate-limit";
 import { addReview, MAX_REVIEW_PHOTO_BYTES, MAX_REVIEW_PHOTOS } from "@/lib/reviews";
+import { log } from "@/lib/log";
 
 // A signed-in customer submits a review (multipart form: slug, rating, comment, photos). It stays hidden until approved.
 export async function POST(req: Request) {
@@ -28,9 +29,10 @@ export async function POST(req: Request) {
   try {
     const res = await addReview(customer, slug, { rating, comment, photos: await Promise.all(photos.map((p) => p.arrayBuffer())) });
     if ("error" in res) return NextResponse.json(res, { status: 400 });
+    log.info("review.submitted", { slug, rating, photos: photos.length, customerId: customer.id });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("Review failed", e);
+    log.error("review.save_failed", e, { slug, photos: photos.length });
     return NextResponse.json({ error: "Could not save your review. Please try again." }, { status: 500 });
   }
 }

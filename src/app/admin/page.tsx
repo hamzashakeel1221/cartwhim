@@ -11,6 +11,7 @@ import { formatPKR } from "@/lib/format";
 import { ADVANCE_ACCOUNTS_KEY, advanceAccounts } from "@/lib/advance";
 import { AUTO_SEND_KEY, autoRefresh, autoSendEnabled, lastStatusSync, syncHhcStatuses, pushOrderToHhc, pushPendingOrders } from "@/lib/hhc-orders";
 import { orderStatuses, ordersSince, setOrderStatus, setSetting } from "@/lib/orders";
+import { log } from "@/lib/log";
 
 export const metadata = { title: "Dashboard (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ async function refreshNow() {
     await pushPendingOrders();
     await syncHhcStatuses();
   } catch (e) {
-    console.error("HHC refresh failed", e);
+    log.error("hhc.refresh_failed", e);
   }
   revalidatePath("/admin");
 }
