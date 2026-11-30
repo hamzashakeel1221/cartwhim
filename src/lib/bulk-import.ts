@@ -38,7 +38,7 @@ async function readMediaStats() {
   const r = await d
     .prepare(
       `SELECT SUM(kind = 'image') AS photos,
-              SUM(kind = 'image' AND r2_key IS NOT NULL AND (r2_key_4k IS NOT NULL OR MAX(COALESCE(width, 0), COALESCE(height, 0)) >= ${TARGET_4K})) AS photos4k,
+              SUM(kind = 'image' AND r2_key IS NOT NULL AND ((r2_key_4k IS NOT NULL AND r2_key_4k != 'kept-original') OR MAX(COALESCE(width, 0), COALESCE(height, 0)) >= ${TARGET_4K})) AS photos4k,
               SUM(kind = 'video') AS videos
        FROM product_photos`,
     )

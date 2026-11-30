@@ -110,6 +110,7 @@ def main(store_url="https://cartwhim.hamza-web.workers.dev"):
             ok, why = check(flat, big)
             if not ok:
                 stats["kept"] += 1
+                store.keep_original(j["id"])
                 log(f"Kept original for {j['slug']} ({why})")
                 continue
             buf = io.BytesIO()
