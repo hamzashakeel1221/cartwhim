@@ -24,10 +24,17 @@ const eslintConfig = [
       ".wrangler/**",
       "coverage/**",
       "project-thread-*/**",
+      "playwright-report/**",
+      "test-results/**",
     ],
   },
   // Turn off ESLint rules that clash with Prettier; Prettier owns formatting.
   eslintConfigPrettier,
+  {
+    // Playwright fixtures call `use(...)`, which is not React's `use` hook.
+    files: ["e2e/**"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
 ];
 
 export default eslintConfig;
