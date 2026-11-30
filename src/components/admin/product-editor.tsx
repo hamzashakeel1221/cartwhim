@@ -50,8 +50,9 @@ export function ProductEditor({ slug, initial = blankProduct }: { slug?: string;
       const err = await uploadPhotos(target, files.slice(0, 8), (d) => setBusy(`Uploading photos ${d}/${files.length}…`));
       if (err) { setBusy(null); setError(`Product saved, but: ${err}`); router.push(`/admin/products/${target}`); return; }
     }
-    router.push(slug ? "/admin/products" : `/admin/products/${target}`);
-    router.refresh();
+    // A full page load instead of a client-side navigation: the admin list is large and always fresh from the server,
+    // and a full load cannot crash on a new deploy (or a browser extension) changing the page underneath.
+    window.location.assign(slug ? "/admin/products" : `/admin/products/${target}`);
   }
 
   async function remove() {
@@ -59,8 +60,7 @@ export function ProductEditor({ slug, initial = blankProduct }: { slug?: string;
     setBusy("Deleting…");
     const res = await fetch(`/admin/api/products/${slug}`, { method: "DELETE", headers: { "x-cartwhim-admin": "1" } });
     if (!res.ok) { setBusy(null); setError("Could not delete"); return; }
-    router.push("/admin/products");
-    router.refresh();
+    window.location.assign("/admin/products");
   }
 
   return (
