@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/lib/photo-src";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -86,7 +87,14 @@ export function SearchBox({ className = "", autoFocus }: { className?: string; a
               {results.map((p) => (
                 <li key={p.slug}>
                   <Link onClick={() => setOpen(false)} href={`/products/${p.slug}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-stone-100"><Icon name={p.icon} className="h-5 w-5" /></span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-stone-100">
+                      {p.thumbs?.[0] ?? p.images?.[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={photoSrc((p.thumbs?.[0] ?? p.images?.[0])!, 200)} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <Icon name={p.icon} className="h-5 w-5" />
+                      )}
+                    </span>
                     <span className="line-clamp-1 flex-1 text-sm">{p.name}</span>
                     <span className="text-sm font-semibold">{formatPKR(p.price)}</span>
                   </Link>
