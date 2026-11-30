@@ -158,7 +158,8 @@ describe("4K upscale queue", () => {
     file.set(tail, 2 + 20 * seg.length);
     expect(file.length).toBeGreaterThan(1_000_000);
     expect(await save4kStream(r.id, pieces(file, 64 * 1024).stream, file.length)).toEqual({ ok: true, width: 3840, height: 3072 });
-    expect(r2.files.get(`products/p1/${r.id}-4k.jpg`)!.body).toEqual(file);
+    // Byte compare: toEqual walks a 1.3 MB array element by element and took most of the 5 s test timeout on CI.
+    expect(Buffer.from(r2.files.get(`products/p1/${r.id}-4k.jpg`)!.body).equals(file)).toBe(true);
   });
   it("refuses a streamed upload that fails the checks, stores nothing and stops reading", async () => {
     const r = (await addImage("p1", buf(jpeg(1000, 800)))) as { id: string };

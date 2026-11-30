@@ -47,7 +47,7 @@ Same setup as LaunchWright: Cloudflare builds and deploys straight from GitHub o
 2. Project name: `cartwhim` (must match `name` in `wrangler.jsonc`).
 3. Build command: `npm run build` (the default is fine)
 4. Deploy command: `npm run cf-deploy`
-   (deploys the Worker, creates the `cartwhim` D1 database automatically on the first deploy, then applies any new files in `migrations/`)
+   (applies any new files in `migrations/` to the `cartwhim` D1 database, then deploys the Worker, so new code never runs against an older database)
 5. Click **Deploy**. The site goes live at `https://cartwhim.<your-subdomain>.workers.dev`.
 6. After the first deploy, open the Worker's **Settings → Variables and secrets**, add a secret `ADMIN_PASSWORD`, and redeploy. It is kept on later deploys.
 7. When you buy the domain, add `cartwhim.pk` and `www.cartwhim.pk` under **Settings → Domains & Routes** (the domain's nameservers must point to Cloudflare).
@@ -166,3 +166,8 @@ Tests live in `test/` and use [Vitest](https://vitest.dev). Database code runs a
 database built from the real files in `migrations/` (D1 is SQLite), and R2, the Cloudflare cache, Cloudflare
 Images and HHC's API are replaced by in-memory fakes (`test/fake-cloudflare.ts`), so no test touches the live
 store, its data or HHC. GitHub runs the tests on every pull request (`.github/workflows/test.yml`).
+
+## Database
+
+Type-safe queries (Drizzle ORM), how to add a migration, the nightly backups and how to restore: see
+[docs/database.md](docs/database.md).
