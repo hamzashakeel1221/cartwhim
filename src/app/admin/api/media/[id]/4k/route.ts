@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { guardAdmin } from "@/lib/admin-guard";
-import { keepOriginal, save4k } from "@/lib/media";
+import { keepOriginal, save4k, save4kStream } from "@/lib/media";
 
 /** PUT the 4K version of a photo as the raw request body. The original is always kept. */
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -10,7 +10,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
   const length = Number(req.headers.get("content-length"));
   if (length > 60_000_000) return NextResponse.json({ error: "4K photo is larger than 60 MB" }, { status: 413 });
-  const res = await save4k(id, await req.arrayBuffer()).catch((e) => {
+  // Streamed straight into storage when the size is known, so a 30 MB photo never sits in memory (CPU limit).
+  const saving = req.body && length > 0 ? save4kStream(id, req.body, length) : req.arrayBuffer().then((data) => save4k(id, data));
+  const res = await saving.catch((e) => {
     console.error(e);
     return { error: "Could not save" };
   });

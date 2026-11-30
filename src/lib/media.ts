@@ -287,11 +287,78 @@ export async function pendingUpscale(limit: number, after = ""): Promise<{ jobs:
   };
 }
 
+type Saved4k = { ok: true; width: number; height: number } | { error: string };
+type R2Put = (key: string, options: R2PutOptions) => Promise<unknown>;
+
 /** Save the 4K version of a photo. It must be at least 4K on its long edge and keep the original's shape. */
-export async function save4k(id: string, data: ArrayBuffer): Promise<{ ok: true; width: number; height: number } | { error: string }> {
-  const bytes = new Uint8Array(data);
-  const mime = sniffImage(bytes) as PhotoMime | null;
-  const size = mime ? imageSize(bytes) : null;
+export async function save4k(id: string, data: ArrayBuffer): Promise<Saved4k> {
+  return store4k(id, new Uint8Array(data), async (key, options) => (await bucket()).put(key, data, options));
+}
+
+// The photo's type and pixel size sit in its first bytes (a JPEG's frame header comes after its EXIF and colour profile).
+const HEAD_BYTES = 1_000_000;
+
+/**
+ * Same as save4k, but streams the upload straight into R2 instead of holding the whole 4K file (often 10-30 MB) in memory.
+ * Copying that much into one buffer is what pushed some uploads over the free plan's CPU limit (error 1102).
+ * `length` must be the exact byte count (the request's Content-Length): R2 needs it up front for a stream.
+ */
+export async function save4kStream(id: string, body: ReadableStream<Uint8Array>, length: number): Promise<Saved4k> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let got = 0;
+  let done = false;
+  while (got < HEAD_BYTES) {
+    const r = await reader.read();
+    if (r.done) { done = true; break; }
+    chunks.push(r.value);
+    got += r.value.length;
+  }
+  const head = concatBytes(chunks, got);
+  // Frame size not in the first megabyte (very rare): read the rest and check the whole file.
+  if (!done && sniffImage(head) && !imageSize(head)) {
+    for (let r = await reader.read(); !r.done; r = await reader.read()) chunks.push(r.value);
+    const all = concatBytes(chunks, chunks.reduce((n, c) => n + c.length, 0));
+    return save4k(id, all.buffer as ArrayBuffer);
+  }
+  let used = false;
+  const res = await store4k(id, head, async (key, options) => {
+    used = true;
+    const rest = new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(head); if (done) c.close(); },
+      async pull(c) {
+        const r = await reader.read();
+        if (r.done) c.close();
+        else c.enqueue(r.value);
+      },
+      cancel(reason) { return reader.cancel(reason); },
+    });
+    // On Cloudflare, FixedLengthStream gives R2 the length it needs for a streamed upload.
+    const Fixed = (globalThis as { FixedLengthStream?: new (n: number) => TransformStream<Uint8Array, Uint8Array> }).FixedLengthStream;
+    let stream: ReadableStream<Uint8Array> = rest;
+    if (Fixed) {
+      const f = new Fixed(length);
+      void rest.pipeTo(f.writable).catch(() => {});
+      stream = f.readable;
+    }
+    return (await bucket()).put(key, stream, options);
+  });
+  if (!used) await reader.cancel().catch(() => {});
+  return res;
+}
+
+function concatBytes(chunks: Uint8Array[], total: number) {
+  if (chunks.length === 1) return chunks[0];
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+/** Checks a 4K photo (from its first bytes), saves it with `put` and points the photo at it. */
+async function store4k(id: string, head: Uint8Array, put: R2Put): Promise<Saved4k> {
+  const mime = sniffImage(head) as PhotoMime | null;
+  const size = mime ? imageSize(head) : null;
   if (!mime || !size) return { error: "Send a JPG, PNG or WebP photo" };
   if (Math.max(size.width, size.height) < TARGET_4K) return { error: `The 4K photo must be at least ${TARGET_4K}px on its long edge (got ${size.width}×${size.height})` };
   const d = await db();
@@ -302,7 +369,7 @@ export async function save4k(id: string, data: ArrayBuffer): Promise<{ ok: true;
     return { error: "The 4K photo has a different shape from the original" };
   }
   const key = `products/${row.product_slug}/${id}-4k.${ext[mime]}`;
-  await (await bucket()).put(key, data, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
+  await put(key, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
   await d.prepare(`UPDATE product_photos SET r2_key_4k = ? WHERE id = ?`).bind(key, id).run();
   if (row.r2_key_4k && row.r2_key_4k !== key && row.r2_key_4k !== KEPT_ORIGINAL) await (await bucket()).delete(row.r2_key_4k);
   return { ok: true, ...size };

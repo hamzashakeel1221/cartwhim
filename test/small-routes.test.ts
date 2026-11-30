@@ -4,7 +4,8 @@ import { GET as video } from "@/app/api/video/[id]/route";
 import { GET as reviewPhoto } from "@/app/api/review-photo/[id]/route";
 import { POST as postReview } from "@/app/api/reviews/route";
 import { createSession } from "@/lib/auth";
-import { addLinked, addVideo } from "@/lib/media";
+import { addImage, addLinked, addVideo, findMedia } from "@/lib/media";
+import { PUT as put4k } from "@/app/admin/api/media/[id]/4k/route";
 import { listReviewsForAdmin, setReviewStatus } from "@/lib/reviews";
 import { saveOrder, setOrderStatus } from "@/lib/orders";
 import { storeFaqs } from "@/lib/faqs";
@@ -105,5 +106,28 @@ describe("store FAQs", () => {
     expect(text).toContain("Rs. 199");
     expect(text).toContain("Rs. 2,999");
     expect(text).toContain("7 days");
+  });
+});
+
+describe("PUT /admin/api/media/[id]/4k", () => {
+  const upload = (id: string, body: Uint8Array, headers: Record<string, string> = {}) =>
+    put4k(new Request(`https://x.test/admin/api/media/${id}/4k`, {
+      method: "PUT", body: body as BodyInit, headers: { "x-cartwhim-admin": "1", "content-length": String(body.length), ...headers },
+    }), params(id));
+  it("saves the 4K photo from the request body", async () => {
+    const { id } = (await addImage("p1", jpeg(1000, 800).slice().buffer)) as { id: string };
+    const file = new Uint8Array(500_000);
+    file.set(jpeg(3840, 3072));
+    const res = await upload(id, file);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, width: 3840, height: 3072 });
+    expect((await findMedia(id, "full"))!.key).toBe(`products/p1/${id}-4k.jpg`);
+  });
+  it("refuses a photo that is not 4K, an unknown id, and requests without the admin header", async () => {
+    const { id } = (await addImage("p1", jpeg(1000, 800).slice().buffer)) as { id: string };
+    expect((await upload(id, jpeg(2000, 1600))).status).toBe(400);
+    expect((await upload("nope", jpeg(3840, 3072))).status).toBe(404);
+    expect((await upload(id, jpeg(3840, 3072), { "x-cartwhim-admin": "0" })).status).toBe(403);
+    expect((await upload(id, jpeg(3840, 3072), { "content-length": "70000000" })).status).toBe(413);
   });
 });

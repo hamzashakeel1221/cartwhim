@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   addImage, addLinked, addVideo, deleteAllMedia, deleteMedia, findMedia, imageSize, keepOriginal, KEPT_ORIGINAL, MAX_PHOTOS,
-  pendingUpscale, save4k, serveR2, sniffImage, sniffVideo,
+  pendingUpscale, save4k, save4kStream, serveR2, sniffImage, sniffVideo,
 } from "@/lib/media";
 import { resetCloudflare, type FakeR2 } from "./fake-cloudflare";
 import { jpeg, png, webpVp8x } from "./helpers";
@@ -10,6 +10,21 @@ let r2: FakeR2;
 beforeEach(() => void (r2 = resetCloudflare().MEDIA!));
 
 const buf = (u: Uint8Array) => u.slice().buffer;
+
+/** A body that arrives in pieces of `size` bytes, like a real upload, and says whether it was cancelled. */
+function pieces(bytes: Uint8Array, size: number) {
+  let at = 0;
+  let wasCancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(c) {
+      if (at >= bytes.length) return c.close();
+      c.enqueue(bytes.slice(at, at + size));
+      at += size;
+    },
+    cancel() { wasCancelled = true; },
+  });
+  return { stream, cancelled: () => wasCancelled };
+}
 
 describe("file type and size from the bytes", () => {
   it("recognises JPEG, PNG and WebP only", () => {
@@ -111,6 +126,52 @@ describe("4K upscale queue", () => {
     expect(await save4k(r.id, buf(jpeg(3840, 3840)))).toEqual({ error: "The 4K photo has a different shape from the original" });
     expect(await save4k("00000000-0000-0000-0000-000000000000", buf(jpeg(3840, 3072)))).toEqual({ error: "Photo not found" });
     expect(await save4k(r.id, buf(jpeg(3840, 3072)))).toEqual({ ok: true, width: 3840, height: 3072 });
+  });
+  it("streams a 4K upload into storage byte for byte, in pieces", async () => {
+    const r = (await addImage("p1", buf(jpeg(1000, 800)))) as { id: string };
+    const file = new Uint8Array(3_000_000);
+    file.set(jpeg(3840, 3072));
+    for (let i = 24; i < file.length; i++) file[i] = i % 251;
+    const { stream, cancelled } = pieces(file, 64 * 1024);
+    expect(await save4kStream(r.id, stream, file.length)).toEqual({ ok: true, width: 3840, height: 3072 });
+    expect(cancelled()).toBe(false);
+    const saved = r2.files.get(`products/p1/${r.id}-4k.jpg`)!;
+    expect(saved.contentType).toBe("image/jpeg");
+    expect(Buffer.from(saved.body).equals(Buffer.from(file))).toBe(true);
+    expect((await findMedia(r.id, "full"))!.key).toBe(`products/p1/${r.id}-4k.jpg`);
+  });
+  it("a small streamed upload (read whole in the first piece) is saved too", async () => {
+    const r = (await addImage("p1", buf(jpeg(1000, 800)))) as { id: string };
+    const file = jpeg(3840, 3072);
+    expect(await save4kStream(r.id, pieces(file, 1 << 20).stream, file.length)).toMatchObject({ ok: true });
+    expect(r2.files.get(`products/p1/${r.id}-4k.jpg`)!.body).toEqual(file);
+  });
+  it("finds the size even when the frame header comes after a large colour profile", async () => {
+    const r = (await addImage("p1", buf(jpeg(1000, 800)))) as { id: string };
+    // 20 APP2 segments of ~64 KB each push the frame header past the first megabyte.
+    const seg = new Uint8Array(65_535 + 2);
+    seg.set([0xff, 0xe2, 0xff, 0xff]);
+    const tail = jpeg(3840, 3072).slice(2);
+    const file = new Uint8Array(2 + 20 * seg.length + tail.length);
+    file.set([0xff, 0xd8]);
+    for (let i = 0; i < 20; i++) file.set(seg, 2 + i * seg.length);
+    file.set(tail, 2 + 20 * seg.length);
+    expect(file.length).toBeGreaterThan(1_000_000);
+    expect(await save4kStream(r.id, pieces(file, 64 * 1024).stream, file.length)).toEqual({ ok: true, width: 3840, height: 3072 });
+    expect(r2.files.get(`products/p1/${r.id}-4k.jpg`)!.body).toEqual(file);
+  });
+  it("refuses a streamed upload that fails the checks, stores nothing and stops reading", async () => {
+    const r = (await addImage("p1", buf(jpeg(1000, 800)))) as { id: string };
+    const small = new Uint8Array(2_000_000);
+    small.set(jpeg(2000, 1600));
+    const s1 = pieces(small, 64 * 1024);
+    expect(await save4kStream(r.id, s1.stream, small.length)).toHaveProperty("error");
+    expect(s1.cancelled()).toBe(true);
+    const wrongShape = jpeg(3840, 3840);
+    expect(await save4kStream(r.id, pieces(wrongShape, 8).stream, wrongShape.length)).toEqual({ error: "The 4K photo has a different shape from the original" });
+    const notPhoto = new TextEncoder().encode("hello, not a photo");
+    expect(await save4kStream(r.id, pieces(notPhoto, 4).stream, notPhoto.length)).toEqual({ error: "Send a JPG, PNG or WebP photo" });
+    expect([...r2.files.keys()].some((k) => k.includes("-4k"))).toBe(false);
   });
   it("a photo that failed the quality check leaves the queue but keeps serving the original", async () => {
     const r = (await addImage("p1", buf(jpeg(1000, 800)))) as { id: string };
