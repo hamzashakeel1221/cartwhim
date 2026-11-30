@@ -13,10 +13,75 @@ export type Variant = {
 };
 
 const COLOURS = [
-  "black", "white", "red", "blue", "navy", "green", "olive", "yellow", "orange", "pink", "purple", "violet", "maroon", "brown", "grey", "gray",
-  "silver", "gold", "golden", "beige", "cream", "skin", "nude", "peach", "mustard", "teal", "turquoise", "cyan", "sky", "magenta", "rose",
-  "lavender", "lilac", "mint", "khaki", "camel", "coffee", "chocolate", "tan", "copper", "bronze", "rainbow", "multi", "multicolor", "multicolour",
-  "transparent", "clear", "mehroon", "mahroon", "ferozi", "mehndi", "plum", "skin", "fair", "ivory", "dark", "light", "charcoal", "wine", "burgundy", "aqua", "coral", "ivory", "off-white", "offwhite", "fawn", "zinc", "pearl", "random",
+  "black",
+  "white",
+  "red",
+  "blue",
+  "navy",
+  "green",
+  "olive",
+  "yellow",
+  "orange",
+  "pink",
+  "purple",
+  "violet",
+  "maroon",
+  "brown",
+  "grey",
+  "gray",
+  "silver",
+  "gold",
+  "golden",
+  "beige",
+  "cream",
+  "skin",
+  "nude",
+  "peach",
+  "mustard",
+  "teal",
+  "turquoise",
+  "cyan",
+  "sky",
+  "magenta",
+  "rose",
+  "lavender",
+  "lilac",
+  "mint",
+  "khaki",
+  "camel",
+  "coffee",
+  "chocolate",
+  "tan",
+  "copper",
+  "bronze",
+  "rainbow",
+  "multi",
+  "multicolor",
+  "multicolour",
+  "transparent",
+  "clear",
+  "mehroon",
+  "mahroon",
+  "ferozi",
+  "mehndi",
+  "plum",
+  "skin",
+  "fair",
+  "ivory",
+  "dark",
+  "light",
+  "charcoal",
+  "wine",
+  "burgundy",
+  "aqua",
+  "coral",
+  "ivory",
+  "off-white",
+  "offwhite",
+  "fawn",
+  "zinc",
+  "pearl",
+  "random",
 ];
 const COLOUR_RE = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
 
@@ -25,7 +90,7 @@ const SIZE_RE = new RegExp(
     [
       "xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]\\s?xl|s\\s?/\\s?m|m\\s?/\\s?l|l\\s?/\\s?xl",
       "free\\s?size|one\\s?size|standard|small|medium|large|extra\\s?large|x-?large|mini|big|jumbo|king|queen|single|double",
-      "(eu|uk|us)?\\s?\\d{1,3}(\\.\\d+)?\\s?(cm|mm|inch|inches|in|\"|ft|feet|ml|ltr|litre|liter|l|kg|g|gm|gb|tb|mah|w|pcs|pieces|pc)?",
+      '(eu|uk|us)?\\s?\\d{1,3}(\\.\\d+)?\\s?(cm|mm|inch|inches|in|"|ft|feet|ml|ltr|litre|liter|l|kg|g|gm|gb|tb|mah|w|pcs|pieces|pc)?',
       "\\d{1,3}\\s?(x|\\*)\\s?\\d{1,3}\\s?(cm|mm|inch|in|ft)?",
       "\\d{1,2}\\s?-\\s?\\d{1,2}\\s?(y|yr|yrs|years?|m|months?)",
       "(size|waist|chest|shoe)\\s?\\d{1,3}",
@@ -71,7 +136,8 @@ export function parseOptionName(name: string): { size?: string; color?: string }
   const out: { size?: string; color?: string } = {};
   const whole = clean(name);
   if (!whole) return out;
-  if (SIZE_RE.test(whole)) return { size: whole.toUpperCase().length <= 4 ? whole.toUpperCase() : tidy(whole) };
+  if (SIZE_RE.test(whole))
+    return { size: whole.toUpperCase().length <= 4 ? whole.toUpperCase() : tidy(whole) };
   const parts = whole
     .split(/\s*[\/,|;+]\s*|\s+-\s+/)
     .map(clean)
@@ -79,13 +145,21 @@ export function parseOptionName(name: string): { size?: string; color?: string }
     // "Black-XL": split on a bare hyphen only when one side is a size (so "7-8Y" and "Off-White" stay whole).
     .flatMap((x) => {
       const bits = x.split("-").map(clean);
-      return !SIZE_RE.test(x) && bits.length === 2 && bits.every(Boolean) && bits.some((b) => SIZE_RE.test(b)) ? bits : [x];
+      return !SIZE_RE.test(x) &&
+        bits.length === 2 &&
+        bits.every(Boolean) &&
+        bits.some((b) => SIZE_RE.test(b))
+        ? bits
+        : [x];
     });
   const leftovers: string[] = [];
   for (const raw of parts) {
     const labelled = /^(colou?rs?|shade|size|sizes)\s*[:=-]\s*(.+)$/i.exec(raw);
     if (labelled) {
-      const key = labelled[1].toLowerCase().startsWith("s") && !/^shade/i.test(labelled[1]) ? "size" : "color";
+      const key =
+        labelled[1].toLowerCase().startsWith("s") && !/^shade/i.test(labelled[1])
+          ? "size"
+          : "color";
       out[key] ??= tidy(labelled[2]);
       continue;
     }
@@ -109,14 +183,21 @@ export function optionAxes(variants: Variant[]): OptionAxes {
   const allColor = variants.every((v) => v.color);
   const allSize = variants.every((v) => v.size);
   if (!allColor && !allSize) return { mode: "list" };
-  const key = (v: Variant) => `${allColor ? v.color!.toLowerCase() : ""}|${allSize ? v.size!.toLowerCase() : ""}`;
+  const key = (v: Variant) =>
+    `${allColor ? v.color!.toLowerCase() : ""}|${allSize ? v.size!.toLowerCase() : ""}`;
   if (new Set(variants.map(key)).size !== variants.length) return { mode: "list" };
-  const uniq = (xs: string[]) => xs.filter((x, i) => xs.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
-  return { mode: "axes", colors: allColor ? uniq(variants.map((v) => v.color!)) : [], sizes: allSize ? uniq(variants.map((v) => v.size!)) : [] };
+  const uniq = (xs: string[]) =>
+    xs.filter((x, i) => xs.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
+  return {
+    mode: "axes",
+    colors: allColor ? uniq(variants.map((v) => v.color!)) : [],
+    sizes: allSize ? uniq(variants.map((v) => v.size!)) : [],
+  };
 }
 
 /** "Black / XL" style label for the cart and the order, from whatever the option has. */
-export const variantLabel = (v: Pick<Variant, "name" | "size" | "color">) => (v.color && v.size ? `${v.color} / ${v.size}` : v.name);
+export const variantLabel = (v: Pick<Variant, "name" | "size" | "color">) =>
+  v.color && v.size ? `${v.color} / ${v.size}` : v.name;
 
 /** Strips the option name the old import added: "Hoodie (Black / XL)" → "Hoodie". */
 export function stripOptionName(name: string, optionName: string | undefined) {
@@ -125,6 +206,7 @@ export function stripOptionName(name: string, optionName: string | undefined) {
   if (name.endsWith(suffix)) return name.slice(0, -suffix.length).trim() || name;
   // The old import cut names at 120 characters, which can cut the option name too.
   const at = name.lastIndexOf(" (");
-  if (at > 0 && name.length >= 119 && suffix.startsWith(name.slice(at))) return name.slice(0, at).trim();
+  if (at > 0 && name.length >= 119 && suffix.startsWith(name.slice(at)))
+    return name.slice(0, at).trim();
   return name;
 }

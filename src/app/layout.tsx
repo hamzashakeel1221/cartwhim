@@ -17,22 +17,55 @@ import "./globals.css";
 // Products and photos added in the admin come from the database, so pages are rendered on request instead of at build time.
 export const dynamic = "force-dynamic";
 
-const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" });
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], display: "swap" });
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  display: "swap",
+});
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 const description =
   "Online shopping in Pakistan for gadgets, home & kitchen, fashion, beauty and more. Best prices, Cash on Delivery nationwide, fast delivery and 7 day easy returns.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: `${store.name}: Online Shopping in Pakistan | Cash on Delivery`, template: `%s | ${store.name}` },
+  title: {
+    default: `${store.name}: Online Shopping in Pakistan | Cash on Delivery`,
+    template: `%s | ${store.name}`,
+  },
   description,
   applicationName: store.name,
-  keywords: ["online shopping Pakistan", "cash on delivery", "online store Pakistan", "gadgets", "home and kitchen", "CartWhim"],
+  keywords: [
+    "online shopping Pakistan",
+    "cash on delivery",
+    "online store Pakistan",
+    "gadgets",
+    "home and kitchen",
+    "CartWhim",
+  ],
   alternates: { canonical: "/" },
-  openGraph: { siteName: store.name, locale: "en_PK", type: "website", url: "/", title: `${store.name}: Online Shopping in Pakistan`, description },
-  twitter: { card: "summary_large_image", title: `${store.name}: Online Shopping in Pakistan`, description },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  openGraph: {
+    siteName: store.name,
+    locale: "en_PK",
+    type: "website",
+    url: "/",
+    title: `${store.name}: Online Shopping in Pakistan`,
+    description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${store.name}: Online Shopping in Pakistan`,
+    description,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   formatDetection: { telephone: false },
   appleWebApp: { capable: true, title: store.name, statusBarStyle: "default" },
   // Paste the codes from Google Search Console / Bing Webmaster Tools here after you verify the domain.
@@ -53,17 +86,24 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <JsonLd data={organizationLd()} />
         <ErrorReporter config={browserSentryConfig()} />
         <CatalogProvider>
-        <CartProvider>
-          <WishlistProvider>
-            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
-            <Header />
-            <main id="main" className="min-h-[60vh]">{children}</main>
-            <Footer />
-            <CartDrawer />
-            <BottomNav />
-            <CartToast />
-          </WishlistProvider>
-        </CartProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2"
+              >
+                Skip to content
+              </a>
+              <Header />
+              <main id="main" className="min-h-[60vh]">
+                {children}
+              </main>
+              <Footer />
+              <CartDrawer />
+              <BottomNav />
+              <CartToast />
+            </WishlistProvider>
+          </CartProvider>
         </CatalogProvider>
       </body>
     </html>

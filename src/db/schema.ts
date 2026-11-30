@@ -5,11 +5,26 @@
 // test/db-schema.test.ts fails if a migration and this file disagree. When you add a migration, update this file
 // in the same commit.
 import { sql } from "drizzle-orm";
-import { blob, index, integer, primaryKey, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  unique,
+} from "drizzle-orm/sqlite-core";
 
 // ───────────── orders (0001, 0002, 0004, 0005, 0008) ─────────────
 
-export const orderStatusValues = ["placed", "confirmed", "dispatched", "delivered", "returned", "cancelled"] as const;
+export const orderStatusValues = [
+  "placed",
+  "confirmed",
+  "dispatched",
+  "delivered",
+  "returned",
+  "cancelled",
+] as const;
 // held: waiting for the customer's advance payment to be confirmed before it goes to HHC.
 export const hhcPushValues = ["pending", "sending", "sent", "failed", "skipped", "held"] as const;
 export const advanceStatusValues = ["awaiting", "paid", "rejected"] as const;
@@ -27,7 +42,9 @@ export const orders = sqliteTable(
     city: text("city").notNull(),
     address: text("address").notNull(),
     notes: text("notes"),
-    payment: text("payment", { enum: ["cod"] }).notNull().default("cod"),
+    payment: text("payment", { enum: ["cod"] })
+      .notNull()
+      .default("cod"),
     subtotal: integer("subtotal").notNull(),
     shipping: integer("shipping").notNull(),
     total: integer("total").notNull(),
@@ -60,7 +77,9 @@ export const orders = sqliteTable(
 export const orderItems = sqliteTable(
   "order_items",
   {
-    orderId: text("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
     slug: text("slug").notNull(),
     variantId: text("variant_id").notNull().default(""),
     variantName: text("variant_name"),
@@ -71,7 +90,10 @@ export const orderItems = sqliteTable(
     supplierSku: text("supplier_sku"),
     cost: integer("cost"),
   },
-  (t) => [primaryKey({ columns: [t.orderId, t.slug, t.variantId] }), index("idx_order_items_supplier").on(t.supplier)],
+  (t) => [
+    primaryKey({ columns: [t.orderId, t.slug, t.variantId] }),
+    index("idx_order_items_supplier").on(t.supplier),
+  ],
 );
 
 // ───────────── customers and sessions (0002) ─────────────
@@ -97,7 +119,9 @@ export const sessions = sqliteTable(
   "sessions",
   {
     tokenHash: text("token_hash").primaryKey(),
-    customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
     expiresAt: text("expires_at").notNull(),
     createdAt: text("created_at").notNull(),
   },
@@ -105,9 +129,11 @@ export const sessions = sqliteTable(
 );
 
 // Failed login attempts and other rate-limit hits (keys are namespaced, e.g. "order:ip:1.2.3.4").
-export const loginAttempts = sqliteTable("login_attempts", { key: text("key").notNull(), at: text("at").notNull() }, (t) => [
-  index("idx_login_attempts_key").on(t.key, t.at),
-]);
+export const loginAttempts = sqliteTable(
+  "login_attempts",
+  { key: text("key").notNull(), at: text("at").notNull() },
+  (t) => [index("idx_login_attempts_key").on(t.key, t.at)],
+);
 
 // ───────────── products and media (0003, 0006, 0009, 0010) ─────────────
 
@@ -135,7 +161,9 @@ export const products = sqliteTable(
   (t) => [
     index("idx_products_created").on(t.createdAt),
     index("idx_products_supplier_sku").on(t.supplierSku),
-    index("idx_products_customization").on(t.createdAt).where(sql`needs_customization = 1`),
+    index("idx_products_customization")
+      .on(t.createdAt)
+      .where(sql`needs_customization = 1`),
   ],
 );
 
@@ -149,7 +177,9 @@ export const productPhotos = sqliteTable(
     data: blob("data").notNull(),
     thumb: blob("thumb"),
     createdAt: text("created_at").notNull(),
-    kind: text("kind", { enum: ["image", "video"] }).notNull().default("image"),
+    kind: text("kind", { enum: ["image", "video"] })
+      .notNull()
+      .default("image"),
     r2Key: text("r2_key"),
     r2Key4k: text("r2_key_4k"),
     width: integer("width"),
@@ -160,7 +190,9 @@ export const productPhotos = sqliteTable(
   (t) => [
     index("idx_product_photos_slug").on(t.productSlug, t.position),
     index("idx_product_photos_upscale").on(t.kind, t.r2Key4k),
-    index("idx_photos_upscale_queue").on(t.createdAt, t.id).where(sql`kind = 'image' AND r2_key IS NOT NULL AND r2_key_4k IS NULL`),
+    index("idx_photos_upscale_queue")
+      .on(t.createdAt, t.id)
+      .where(sql`kind = 'image' AND r2_key IS NOT NULL AND r2_key_4k IS NULL`),
   ],
 );
 
@@ -182,7 +214,10 @@ export const productVariants = sqliteTable(
     active: integer("active").notNull().default(1),
     updatedAt: text("updated_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.productSlug, t.id] }), index("idx_product_variants_sku").on(t.supplierSku)],
+  (t) => [
+    primaryKey({ columns: [t.productSlug, t.id] }),
+    index("idx_product_variants_sku").on(t.supplierSku),
+  ],
 );
 
 // ───────────── reviews (0007) ─────────────
@@ -192,12 +227,16 @@ export const reviews = sqliteTable(
   {
     id: text("id").primaryKey(),
     productSlug: text("product_slug").notNull(),
-    customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
     orderId: text("order_id").notNull(),
     name: text("name").notNull(),
     rating: integer("rating").notNull(),
     comment: text("comment").notNull(),
-    status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+    status: text("status", { enum: ["pending", "approved", "rejected"] })
+      .notNull()
+      .default("pending"),
     createdAt: text("created_at").notNull(),
   },
   (t) => [
@@ -211,7 +250,9 @@ export const reviewPhotos = sqliteTable(
   "review_photos",
   {
     id: text("id").primaryKey(),
-    reviewId: text("review_id").notNull().references(() => reviews.id, { onDelete: "cascade" }),
+    reviewId: text("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
     r2Key: text("r2_key").notNull(),
     mime: text("mime").notNull(),
     position: integer("position").notNull(),

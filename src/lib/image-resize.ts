@@ -12,7 +12,13 @@ async function render(file: File, max: number, quality: number): Promise<Blob> {
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Could not read this image"))), "image/jpeg", quality));
+  return new Promise((res, rej) =>
+    canvas.toBlob(
+      (b) => (b ? res(b) : rej(new Error("Could not read this image"))),
+      "image/jpeg",
+      quality,
+    ),
+  );
 }
 
 export async function makeThumb(file: File): Promise<Blob> {

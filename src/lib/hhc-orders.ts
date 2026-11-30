@@ -1,8 +1,16 @@
 import "server-only";
 import { db, last10 } from "./db";
 import {
-  getHhcProductBySlug, hhcCheckoutPreview, HhcError, listBusinessProfiles, listCourierCities, listHhcOrders, parseHhcSku, placeHhcOrder,
-  type HhcCourierCity, type HhcOrderLine,
+  getHhcProductBySlug,
+  hhcCheckoutPreview,
+  HhcError,
+  listBusinessProfiles,
+  listCourierCities,
+  listHhcOrders,
+  parseHhcSku,
+  placeHhcOrder,
+  type HhcCourierCity,
+  type HhcOrderLine,
 } from "./hhc";
 import { getOrder, getSetting, setSetting, type Order, type OrderStatus } from "./orders";
 
@@ -28,7 +36,11 @@ export function hhcPhone(phone: string) {
   return /^3\d{9}$/.test(ten) ? "0" + ten : null;
 }
 
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z]/g, "");
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z]/g, "");
 
 /** Courier-city entries ("CityName-CourierName") that match a city name, best match first. */
 export function matchCourierCities(cities: HhcCourierCity[], city: string): HhcCourierCity[] {
@@ -41,11 +53,16 @@ export function matchCourierCities(cities: HhcCourierCity[], city: string): HhcC
 }
 
 /** Picks the cheapest courier for the city, using HHC's checkout preview; falls back to the first match. */
-async function chooseDestination(lines: HhcOrderLine[], candidates: HhcCourierCity[]): Promise<HhcCourierCity> {
+async function chooseDestination(
+  lines: HhcOrderLine[],
+  candidates: HhcCourierCity[],
+): Promise<HhcCourierCity> {
   if (candidates.length === 1) return candidates[0];
   try {
     const preview = await hhcCheckoutPreview(lines, candidates[0].id);
-    const lowest = (preview.estimatedShipping ?? []).find((e) => e.is_lowest === true || e.is_lowest === 1);
+    const lowest = (preview.estimatedShipping ?? []).find(
+      (e) => e.is_lowest === true || e.is_lowest === 1,
+    );
     const cid = lowest && (lowest.courier_id ?? lowest.courierID ?? lowest.courierId ?? lowest.id);
     const hit = cid !== undefined ? candidates.find((c) => c.id.startsWith(`${cid}-`)) : undefined;
     if (hit) return hit;
@@ -58,9 +75,15 @@ async function chooseDestination(lines: HhcOrderLine[], candidates: HhcCourierCi
 async function businessProfileId(): Promise<number> {
   const saved = Number(await getSetting(BP_KEY));
   if (saved > 0) return saved;
-  const profiles = (await listBusinessProfiles()).filter((p) => p.isVerified === true || p.isVerified === 1);
+  const profiles = (await listBusinessProfiles()).filter(
+    (p) => p.isVerified === true || p.isVerified === 1,
+  );
   const bp = profiles.find((p) => p.bpDefault === true || p.bpDefault === 1) ?? profiles[0];
-  if (!bp) throw new HhcError("Your HHC account has no verified business profile. Add one in HHC → Business Profiles, then press Send again.", 422);
+  if (!bp)
+    throw new HhcError(
+      "Your HHC account has no verified business profile. Add one in HHC → Business Profiles, then press Send again.",
+      422,
+    );
   await setSetting(BP_KEY, String(bp.id));
   return bp.id;
 }
@@ -78,7 +101,11 @@ async function hhcLines(order: Order): Promise<HhcOrderLine[]> {
     if (!p) throw new HhcError(`"${item.name}" is no longer listed on HHC.`, 422);
     if (p.type === "variable") {
       const enabled = (p.variations ?? []).filter((v) => v.status === 1);
-      if (enabled.length !== 1) throw new HhcError(`"${item.name}" comes in several options on HHC. Place this order on HHC by hand.`, 422);
+      if (enabled.length !== 1)
+        throw new HhcError(
+          `"${item.name}" comes in several options on HHC. Place this order on HHC by hand.`,
+          422,
+        );
       lines.push({ product_id: p.id, variation_id: enabled[0].id, quantity: item.qty });
     } else {
       lines.push({ product_id: p.id, quantity: item.qty });
@@ -88,7 +115,9 @@ async function hhcLines(order: Order): Promise<HhcOrderLine[]> {
 }
 
 async function markFailed(id: string, message: string) {
-  await (await db())
+  await (
+    await db()
+  )
     .prepare(`UPDATE orders SET hhc_push = 'failed', hhc_error = ?, updated_at = ? WHERE id = ?`)
     .bind(message.slice(0, 500), new Date().toISOString(), id)
     .run();
@@ -97,11 +126,19 @@ async function markFailed(id: string, message: string) {
 /** An order from the same phone with the same items in the last 6 hours that already went to HHC. */
 async function findDuplicate(order: Order): Promise<string | null> {
   const since = new Date(Date.parse(order.createdAt) - 6 * 3600_000).toISOString();
-  const { results } = await (await db())
-    .prepare(`SELECT id FROM orders WHERE phone_last10 = ? AND id != ? AND created_at >= ? AND hhc_push IN ('sent', 'sending') AND status != 'cancelled'`)
+  const { results } = await (
+    await db()
+  )
+    .prepare(
+      `SELECT id FROM orders WHERE phone_last10 = ? AND id != ? AND created_at >= ? AND hhc_push IN ('sent', 'sending') AND status != 'cancelled'`,
+    )
     .bind(last10(order.customer.phone), order.id, since)
     .all<{ id: string }>();
-  const key = (o: Order) => o.items.map((i) => `${i.slug}:${i.variantId ?? ""}x${i.qty}`).sort().join(",");
+  const key = (o: Order) =>
+    o.items
+      .map((i) => `${i.slug}:${i.variantId ?? ""}x${i.qty}`)
+      .sort()
+      .join(",");
   for (const r of results) {
     const other = await getOrder(r.id);
     if (other && key(other) === key(order)) return other.id;
@@ -118,7 +155,10 @@ export type PushResult = { ok: true; hhcOrderId: number } | { ok: false; error: 
  * already has an HHC order id is never sent again.
  * `manual` skips the duplicate check (the admin pressed Send); `city` overrides the city used to find the courier.
  */
-export async function pushOrderToHhc(id: string, opts: { manual?: boolean; city?: string } = {}): Promise<PushResult> {
+export async function pushOrderToHhc(
+  id: string,
+  opts: { manual?: boolean; city?: string } = {},
+): Promise<PushResult> {
   const d = await db();
   const now = new Date().toISOString();
   const staleSending = new Date(Date.now() - 5 * 60_000).toISOString();
@@ -130,33 +170,56 @@ export async function pushOrderToHhc(id: string, opts: { manual?: boolean; city?
     )
     .bind(now, id, opts.manual ? 1 : 0, staleSending)
     .run();
-  if (!claim.meta.changes) return { ok: false, error: "This order is already sent, cancelled, or being sent." };
+  if (!claim.meta.changes)
+    return { ok: false, error: "This order is already sent, cancelled, or being sent." };
 
   const order = await getOrder(id);
   if (!order) return { ok: false, error: "Order not found." };
   try {
-    if (!order.items.some((i) => i.supplier === "hhc")) throw new HhcError("This order has no HHC products.", 422);
+    if (!order.items.some((i) => i.supplier === "hhc"))
+      throw new HhcError("This order has no HHC products.", 422);
     if (!opts.manual) {
       const dup = await findDuplicate(order);
-      if (dup) throw new HhcError(`Held: looks like a repeat of order ${dup} (same phone and products). Press Send if it is a real second order.`, 422);
+      if (dup)
+        throw new HhcError(
+          `Held: looks like a repeat of order ${dup} (same phone and products). Press Send if it is a real second order.`,
+          422,
+        );
     }
     const phone = hhcPhone(order.customer.phone);
-    if (!phone) throw new HhcError("The phone number is not a Pakistani mobile number (03XXXXXXXXX).", 422);
+    if (!phone)
+      throw new HhcError("The phone number is not a Pakistani mobile number (03XXXXXXXXX).", 422);
 
     const lines = await hhcLines(order);
     const city = opts.city?.trim() || order.customer.city;
     const candidates = matchCourierCities(await listCourierCities(), city);
-    if (!candidates.length) throw new HhcError(`HHC couriers don't list the city "${city}". Type the nearest city HHC delivers to and press Send.`, 422);
+    if (!candidates.length)
+      throw new HhcError(
+        `HHC couriers don't list the city "${city}". Type the nearest city HHC delivers to and press Send.`,
+        422,
+      );
     const destination = await chooseDestination(lines, candidates);
 
-    const hhcItemsTotal = order.items.filter((i) => i.supplier === "hhc").reduce((s, i) => s + i.price * i.qty, 0);
-    if (order.advance && order.advance.status !== "paid") throw new HhcError("Waiting for the customer's advance payment. Confirm it on this order first.", 422);
+    const hhcItemsTotal = order.items
+      .filter((i) => i.supplier === "hhc")
+      .reduce((s, i) => s + i.price * i.qty, 0);
+    if (order.advance && order.advance.status !== "paid")
+      throw new HhcError(
+        "Waiting for the customer's advance payment. Confirm it on this order first.",
+        422,
+      );
     const advancePaid = order.advance?.status === "paid" ? order.advance.amount : 0;
     const prepaid = advancePaid >= order.total;
     const sellPrice = hhcItemsTotal + order.shipping - advancePaid; // the COD amount the courier collects
     const placed = await placeHhcOrder({
-      products: lines, fullName: order.customer.name, address: order.customer.address, destinationCity: destination.id, phone,
-      bpId: await businessProfileId(), sellPrice, prepaid,
+      products: lines,
+      fullName: order.customer.name,
+      address: order.customer.address,
+      destinationCity: destination.id,
+      phone,
+      bpId: await businessProfileId(),
+      sellPrice,
+      prepaid,
     });
     if (!placed?.id) throw new HhcError("HHC did not return an order number.", 502);
 
@@ -166,8 +229,13 @@ export async function pushOrderToHhc(id: string, opts: { manual?: boolean; city?
            status = CASE WHEN status = 'placed' THEN 'confirmed' ELSE status END, updated_at = ? WHERE id = ?`,
       )
       .bind(
-        placed.id, placed.order_status_name ?? "Pending", placed.courier_name ?? destination.cityName.replace(/^.*-/, ""),
-        placed.total != null ? Math.round(placed.total) : null, placed.profit != null ? Math.round(placed.profit) : null, new Date().toISOString(), id,
+        placed.id,
+        placed.order_status_name ?? "Pending",
+        placed.courier_name ?? destination.cityName.replace(/^.*-/, ""),
+        placed.total != null ? Math.round(placed.total) : null,
+        placed.profit != null ? Math.round(placed.profit) : null,
+        new Date().toISOString(),
+        id,
       )
       .run();
     return { ok: true, hhcOrderId: placed.id };
@@ -184,8 +252,19 @@ export async function pushPendingOrders(max = 10) {
   if (!(await autoSendEnabled())) return 0;
   const before = new Date(Date.now() - 2 * 60_000).toISOString();
   // Orders placed while auto-send was off wait for the admin, even after it is turned back on.
-  const switchedOn = (await (await db()).prepare(`SELECT updated_at FROM settings WHERE key = ?`).bind(AUTO_SEND_KEY).first<{ updated_at: string }>().catch(() => null))?.updated_at ?? "";
-  const { results } = await (await db())
+  const switchedOn =
+    (
+      await (
+        await db()
+      )
+        .prepare(`SELECT updated_at FROM settings WHERE key = ?`)
+        .bind(AUTO_SEND_KEY)
+        .first<{ updated_at: string }>()
+        .catch(() => null)
+    )?.updated_at ?? "";
+  const { results } = await (
+    await db()
+  )
     .prepare(
       `SELECT id FROM orders WHERE hhc_order_id IS NULL AND status != 'cancelled' AND created_at < ? AND created_at >= ?
          AND (hhc_push = 'pending' OR (hhc_push = 'failed' AND hhc_attempts < 3 AND hhc_error LIKE 'Could not reach HHC%'))
@@ -206,13 +285,37 @@ export function storeStatusFor(hhcStatus: string | undefined | null): OrderStatu
   if (["delivered", "completed"].includes(s)) return "delivered";
   if (["cancelled", "canceled", "cancelledbysupplier"].includes(s)) return "cancelled";
   if (s.startsWith("return") && s !== "returnconfirmationpending") return "returned"; // Return, Return In Transit, Return Received
-  if (["dispatched", "intransit", "arrivedathhc", "dispatchedfromhhc", "returnconfirmationpending", "reattemptrequest", "outfordelivery"].includes(s)) return "dispatched";
-  if (["pending", "processing", "booked", "preparing", "pickupready", "readyforpickup", "onhold", "pendingpayment"].includes(s)) return "confirmed";
+  if (
+    [
+      "dispatched",
+      "intransit",
+      "arrivedathhc",
+      "dispatchedfromhhc",
+      "returnconfirmationpending",
+      "reattemptrequest",
+      "outfordelivery",
+    ].includes(s)
+  )
+    return "dispatched";
+  if (
+    [
+      "pending",
+      "processing",
+      "booked",
+      "preparing",
+      "pickupready",
+      "readyforpickup",
+      "onhold",
+      "pendingpayment",
+    ].includes(s)
+  )
+    return "confirmed";
   return null;
 }
 
 /** HHC statuses where HHC is waiting for you to choose re-attempt or return. */
-export const needsDecision = (hhcStatus?: string) => norm(hhcStatus ?? "") === "returnconfirmationpending";
+export const needsDecision = (hhcStatus?: string) =>
+  norm(hhcStatus ?? "") === "returnconfirmationpending";
 
 export async function lastStatusSync() {
   return getSetting(LAST_SYNC_KEY);
@@ -222,14 +325,22 @@ export async function lastStatusSync() {
 export async function syncHhcStatuses(): Promise<{ updated: number; checked: number }> {
   const d = await db();
   const { results: mine } = await d
-    .prepare(`SELECT id, hhc_order_id, status, created_at FROM orders WHERE hhc_order_id IS NOT NULL ORDER BY created_at LIMIT 5000`)
+    .prepare(
+      `SELECT id, hhc_order_id, status, created_at FROM orders WHERE hhc_order_id IS NOT NULL ORDER BY created_at LIMIT 5000`,
+    )
     .all<{ id: string; hhc_order_id: number; status: OrderStatus; created_at: string }>();
   if (!mine.length) {
     await setSetting(LAST_SYNC_KEY, new Date().toISOString());
     return { updated: 0, checked: 0 };
   }
-  const oldest = new Date(Math.max(Date.parse(mine[0].created_at) - 86400_000, Date.now() - 90 * 86400_000)).toISOString().slice(0, 10);
-  const remote = new Map((await listHhcOrders({ dateFrom: oldest, pages: 10 })).map((o) => [o.id, o]));
+  const oldest = new Date(
+    Math.max(Date.parse(mine[0].created_at) - 86400_000, Date.now() - 90 * 86400_000),
+  )
+    .toISOString()
+    .slice(0, 10);
+  const remote = new Map(
+    (await listHhcOrders({ dateFrom: oldest, pages: 10 })).map((o) => [o.id, o]),
+  );
   const now = new Date().toISOString();
   const stmts: D1PreparedStatement[] = [];
   for (const m of mine) {
@@ -237,13 +348,21 @@ export async function syncHhcStatuses(): Promise<{ updated: number; checked: num
     if (!r) continue;
     const mapped = storeStatusFor(r.order_status_name);
     stmts.push(
-      d.prepare(
-        `UPDATE orders SET hhc_status = ?, hhc_tracking = COALESCE(?, hhc_tracking), hhc_courier = COALESCE(?, hhc_courier),
+      d
+        .prepare(
+          `UPDATE orders SET hhc_status = ?, hhc_tracking = COALESCE(?, hhc_tracking), hhc_courier = COALESCE(?, hhc_courier),
            hhc_cost = COALESCE(?, hhc_cost), hhc_profit = COALESCE(?, hhc_profit), status = COALESCE(?, status), updated_at = ? WHERE id = ?`,
-      ).bind(
-        r.order_status_name ?? null, r.tracking_no ?? null, r.courier_name ?? null,
-        r.total != null ? Math.round(r.total) : null, r.profit != null ? Math.round(r.profit) : null, mapped, now, m.id,
-      ),
+        )
+        .bind(
+          r.order_status_name ?? null,
+          r.tracking_no ?? null,
+          r.courier_name ?? null,
+          r.total != null ? Math.round(r.total) : null,
+          r.profit != null ? Math.round(r.profit) : null,
+          mapped,
+          now,
+          m.id,
+        ),
     );
   }
   for (let i = 0; i < stmts.length; i += 50) await d.batch(stmts.slice(i, i + 50));
@@ -259,6 +378,8 @@ export async function autoRefresh(): Promise<{ error?: string }> {
     if (!last || Date.now() - Date.parse(last) > 10 * 60_000) await syncHhcStatuses();
     return {};
   } catch (e) {
-    return { error: e instanceof HhcError ? e.message : "Could not reach HHC to refresh order statuses." };
+    return {
+      error: e instanceof HhcError ? e.message : "Could not reach HHC to refresh order statuses.",
+    };
   }
 }

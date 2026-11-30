@@ -4,7 +4,17 @@ import { useRef } from "react";
 
 // 3D tilt that follows the mouse, with a moving glare. Only on devices with a real pointer (no effect on touch),
 // and off for people who prefer reduced motion. Children can use `[transform:translateZ(..)]` to pop out.
-export function Tilt({ children, className = "", max = 10, glare = true }: { children: React.ReactNode; className?: string; max?: number; glare?: boolean }) {
+export function Tilt({
+  children,
+  className = "",
+  max = 10,
+  glare = true,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  max?: number;
+  glare?: boolean;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const shine = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -41,10 +51,16 @@ export function Tilt({ children, className = "", max = 10, glare = true }: { chi
       ref={el}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className={`relative transition-transform duration-300 ease-out [transform-style:preserve-3d] will-change-transform ${className}`}
+      className={`relative transition-transform duration-300 ease-out will-change-transform [transform-style:preserve-3d] ${className}`}
     >
       {children}
-      {glare && <div ref={shine} aria-hidden className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] opacity-0 transition-opacity duration-300" />}
+      {glare && (
+        <div
+          ref={shine}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] opacity-0 transition-opacity duration-300"
+        />
+      )}
     </div>
   );
 }

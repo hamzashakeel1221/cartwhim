@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildEnvelope, makeThrottle, parseDsn, parseStack, sendEnvelope } from "@/lib/sentry-envelope";
+import {
+  buildEnvelope,
+  makeThrottle,
+  parseDsn,
+  parseStack,
+  sendEnvelope,
+} from "@/lib/sentry-envelope";
 import { log, redact, reportError, scrubText } from "@/lib/log";
 import { GET as health, HEAD as healthHead } from "@/app/api/health/route";
 import { cf, resetCloudflare } from "./fake-cloudflare";
@@ -8,22 +14,43 @@ const DSN = "https://abc123@o42.ingest.sentry.io/7";
 
 describe("parseDsn", () => {
   it("turns a DSN into the envelope endpoint", () => {
-    expect(parseDsn(DSN)).toEqual({ endpoint: "https://o42.ingest.sentry.io/api/7/envelope/?sentry_version=7&sentry_key=abc123", publicKey: "abc123", dsn: DSN });
+    expect(parseDsn(DSN)).toEqual({
+      endpoint: "https://o42.ingest.sentry.io/api/7/envelope/?sentry_version=7&sentry_key=abc123",
+      publicKey: "abc123",
+      dsn: DSN,
+    });
   });
   it("rejects empty and malformed DSNs", () => {
-    for (const bad of [undefined, "", "nope", "http://k@o1.ingest.sentry.io/1", "https://o1.ingest.sentry.io/1", "https://k@o1.ingest.sentry.io/abc"]) expect(parseDsn(bad)).toBeNull();
+    for (const bad of [
+      undefined,
+      "",
+      "nope",
+      "http://k@o1.ingest.sentry.io/1",
+      "https://o1.ingest.sentry.io/1",
+      "https://k@o1.ingest.sentry.io/abc",
+    ])
+      expect(parseDsn(bad)).toBeNull();
   });
 });
 
 describe("parseStack", () => {
   it("reads V8 and Firefox stacks, oldest call first, marking library frames", () => {
-    const v8 = "Error: x\n    at inner (https://s/app.js:10:5)\n    at outer (https://s/node_modules/lib.js:2:3)\n    at https://s/anon.js:1:1";
+    const v8 =
+      "Error: x\n    at inner (https://s/app.js:10:5)\n    at outer (https://s/node_modules/lib.js:2:3)\n    at https://s/anon.js:1:1";
     expect(parseStack(v8)).toEqual([
       { function: "?", filename: "https://s/anon.js", lineno: 1, colno: 1, in_app: true },
-      { function: "outer", filename: "https://s/node_modules/lib.js", lineno: 2, colno: 3, in_app: false },
+      {
+        function: "outer",
+        filename: "https://s/node_modules/lib.js",
+        lineno: 2,
+        colno: 3,
+        in_app: false,
+      },
       { function: "inner", filename: "https://s/app.js", lineno: 10, colno: 5, in_app: true },
     ]);
-    expect(parseStack("inner@https://s/a.js:3:4")).toEqual([{ function: "inner", filename: "https://s/a.js", lineno: 3, colno: 4, in_app: true }]);
+    expect(parseStack("inner@https://s/a.js:3:4")).toEqual([
+      { function: "inner", filename: "https://s/a.js", lineno: 3, colno: 4, in_app: true },
+    ]);
     expect(parseStack(undefined)).toEqual([]);
   });
 });
@@ -41,13 +68,22 @@ describe("buildEnvelope", () => {
     expect(eventId).toMatch(/^[0-9a-f]{32}$/);
     expect(header).toMatchObject({ event_id: eventId, dsn: DSN });
     expect(item).toEqual({ type: "event" });
-    expect(event).toMatchObject({ event_id: eventId, platform: "node", level: "error", release: "v1", request: { url: "https://cartwhim.pk/track-order", method: "GET" } });
+    expect(event).toMatchObject({
+      event_id: eventId,
+      platform: "node",
+      level: "error",
+      release: "v1",
+      request: { url: "https://cartwhim.pk/track-order", method: "GET" },
+    });
     expect(event.exception.values[0]).toMatchObject({ type: "TypeError", value: "boom" });
     expect(event.exception.values[0].stacktrace.frames.length).toBeGreaterThan(0);
   });
   it("accepts non-Error values", () => {
     const { body } = buildEnvelope(parseDsn(DSN)!, { error: { code: 1 }, platform: "javascript" });
-    expect(JSON.parse(body.split("\n")[2]).exception.values[0]).toMatchObject({ type: "Error", value: '{"code":1}' });
+    expect(JSON.parse(body.split("\n")[2]).exception.values[0]).toMatchObject({
+      type: "Error",
+      value: '{"code":1}',
+    });
   });
 });
 
@@ -68,8 +104,17 @@ describe("sendEnvelope", () => {
   it("posts as text/plain and never throws", async () => {
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
     expect(await sendEnvelope(parseDsn(DSN)!, "x", fetcher as unknown as typeof fetch)).toBe(true);
-    expect(fetcher).toHaveBeenCalledWith(parseDsn(DSN)!.endpoint, expect.objectContaining({ method: "POST", body: "x", headers: { "content-type": "text/plain;charset=UTF-8" } }));
-    const failing = vi.fn(async () => { throw new Error("offline"); });
+    expect(fetcher).toHaveBeenCalledWith(
+      parseDsn(DSN)!.endpoint,
+      expect.objectContaining({
+        method: "POST",
+        body: "x",
+        headers: { "content-type": "text/plain;charset=UTF-8" },
+      }),
+    );
+    const failing = vi.fn(async () => {
+      throw new Error("offline");
+    });
     expect(await sendEnvelope(parseDsn(DSN)!, "x", failing as unknown as typeof fetch)).toBe(false);
   });
 });
@@ -77,20 +122,48 @@ describe("sendEnvelope", () => {
 describe("redact", () => {
   it("hides secrets and customer details, keeps the rest", () => {
     const out = redact({
-      orderId: "CW-1", total: 2500, password: "hunter2", ADMIN_PASSWORD: "x", authorization: "Basic abc", cookie: "s=1",
-      phone: "03001234567", email: "a@b.pk", address: "House 1", customer: { name: "Sara", cardNumber: "4242" }, apiKey: "k", HHC_APP_KEY: "k",
+      orderId: "CW-1",
+      total: 2500,
+      password: "hunter2",
+      ADMIN_PASSWORD: "x",
+      authorization: "Basic abc",
+      cookie: "s=1",
+      phone: "03001234567",
+      email: "a@b.pk",
+      address: "House 1",
+      customer: { name: "Sara", cardNumber: "4242" },
+      apiKey: "k",
+      HHC_APP_KEY: "k",
     });
     expect(out).toEqual({
-      orderId: "CW-1", total: 2500, password: "[redacted]", ADMIN_PASSWORD: "[redacted]", authorization: "[redacted]", cookie: "[redacted]",
-      phone: "[redacted]", email: "[redacted]", address: "[redacted]", customer: { name: "Sara", cardNumber: "[redacted]" }, apiKey: "[redacted]", HHC_APP_KEY: "[redacted]",
+      orderId: "CW-1",
+      total: 2500,
+      password: "[redacted]",
+      ADMIN_PASSWORD: "[redacted]",
+      authorization: "[redacted]",
+      cookie: "[redacted]",
+      phone: "[redacted]",
+      email: "[redacted]",
+      address: "[redacted]",
+      customer: { name: "Sara", cardNumber: "[redacted]" },
+      apiKey: "[redacted]",
+      HHC_APP_KEY: "[redacted]",
     });
   });
   it("scrubs emails and long numbers out of free text and errors", () => {
-    expect(scrubText("no account for sara@x.pk / 0300 1234567, card 4242 4242 4242 4242")).toBe("no account for [email] / [number], card [number]");
-    expect(redact(new Error("dup sara@x.pk"))).toMatchObject({ type: "Error", message: "dup [email]" });
+    expect(scrubText("no account for sara@x.pk / 0300 1234567, card 4242 4242 4242 4242")).toBe(
+      "no account for [email] / [number], card [number]",
+    );
+    expect(redact(new Error("dup sara@x.pk"))).toMatchObject({
+      type: "Error",
+      message: "dup [email]",
+    });
   });
   it("keeps our own ids and error digests intact", () => {
-    expect(redact({ digest: "3547228615", orderId: "CW-1234567890" })).toEqual({ digest: "3547228615", orderId: "CW-1234567890" });
+    expect(redact({ digest: "3547228615", orderId: "CW-1234567890" })).toEqual({
+      digest: "3547228615",
+      orderId: "CW-1234567890",
+    });
   });
   it("caps depth and length", () => {
     expect(redact({ a: { b: { c: { d: { e: 1 } } } } })).toEqual({ a: { b: { c: { d: "[…]" } } } });
@@ -108,10 +181,20 @@ describe("log", () => {
     const info = vi.spyOn(console, "log").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     log.info("order.placed", { orderId: "CW-1", phone: "0300" });
-    expect(JSON.parse(info.mock.calls[0][0] as string)).toMatchObject({ level: "info", event: "order.placed", orderId: "CW-1", phone: "[redacted]" });
+    expect(JSON.parse(info.mock.calls[0][0] as string)).toMatchObject({
+      level: "info",
+      event: "order.placed",
+      orderId: "CW-1",
+      phone: "[redacted]",
+    });
     log.error("order.save_failed", new Error("D1 down"), { orderId: "CW-1" });
     const line = JSON.parse(error.mock.calls[0][0] as string);
-    expect(line).toMatchObject({ level: "error", event: "order.save_failed", orderId: "CW-1", error: { type: "Error", message: "D1 down" } });
+    expect(line).toMatchObject({
+      level: "error",
+      event: "order.save_failed",
+      orderId: "CW-1",
+      error: { type: "Error", message: "D1 down" },
+    });
     expect(line.sentryId).toBeUndefined(); // no DSN set
   });
 
@@ -127,7 +210,10 @@ describe("log", () => {
     process.env.SENTRY_DSN = DSN;
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
     vi.spyOn(console, "error").mockImplementation(() => {});
-    log.error("checkout.failed", new Error("no customer sara@x.pk, unique-" + Math.random()), { phone: "03001234567", orderId: "CW-9" });
+    log.error("checkout.failed", new Error("no customer sara@x.pk, unique-" + Math.random()), {
+      phone: "03001234567",
+      orderId: "CW-9",
+    });
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
     const [url, init] = fetcher.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(parseDsn(DSN)!.endpoint);

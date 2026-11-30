@@ -13,6 +13,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...res, site }, { status: res.ok ? 200 : 400 });
   } catch (e) {
     log.error("hhc.activate_failed", e);
-    return NextResponse.json({ error: e instanceof HhcError ? e.message : "Could not reach HHC" }, { status: 502 });
+    return NextResponse.json(
+      { error: e instanceof HhcError ? e.message : "Could not reach HHC" },
+      { status: 502 },
+    );
   }
 }

@@ -11,14 +11,25 @@ export function parseDsn(dsn: string | undefined | null): Dsn | null {
   try {
     const u = new URL(dsn.trim());
     const projectId = u.pathname.split("/").filter(Boolean).pop();
-    if (u.protocol !== "https:" || !u.username || !projectId || !/^\d+$/.test(projectId)) return null;
-    return { endpoint: `https://${u.host}/api/${projectId}/envelope/?sentry_version=7&sentry_key=${u.username}`, publicKey: u.username, dsn: dsn.trim() };
+    if (u.protocol !== "https:" || !u.username || !projectId || !/^\d+$/.test(projectId))
+      return null;
+    return {
+      endpoint: `https://${u.host}/api/${projectId}/envelope/?sentry_version=7&sentry_key=${u.username}`,
+      publicKey: u.username,
+      dsn: dsn.trim(),
+    };
   } catch {
     return null;
   }
 }
 
-export type Frame = { filename?: string; function?: string; lineno?: number; colno?: number; in_app?: boolean };
+export type Frame = {
+  filename?: string;
+  function?: string;
+  lineno?: number;
+  colno?: number;
+  in_app?: boolean;
+};
 
 /** V8 ("    at fn (file:1:2)") and Firefox/Safari ("fn@file:1:2") stack lines → Sentry frames, oldest call first. */
 export function parseStack(stack: string | undefined): Frame[] {
@@ -55,10 +66,14 @@ export type EventInput = {
   extra?: Record<string, unknown>;
 };
 
-const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
+const hex = (n: number) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
 
 function asError(e: unknown): { type: string; value: string; stack?: string } {
-  if (e instanceof Error) return { type: e.name || "Error", value: e.message.slice(0, 1000), stack: e.stack };
+  if (e instanceof Error)
+    return { type: e.name || "Error", value: e.message.slice(0, 1000), stack: e.stack };
   return { type: "Error", value: (typeof e === "string" ? e : safeJson(e)).slice(0, 1000) };
 }
 
@@ -84,10 +99,14 @@ export function buildEnvelope(dsn: Dsn, input: EventInput, now = new Date()) {
     environment: input.environment ?? "production",
     release: input.release,
     transaction: input.transaction,
-    request: input.request ? { url, method: input.request.method, headers: input.request.headers } : undefined,
+    request: input.request
+      ? { url, method: input.request.method, headers: input.request.headers }
+      : undefined,
     tags: input.tags,
     extra: input.extra,
-    exception: { values: [{ type: err.type, value: err.value, stacktrace: { frames: parseStack(err.stack) } }] },
+    exception: {
+      values: [{ type: err.type, value: err.value, stacktrace: { frames: parseStack(err.stack) } }],
+    },
     sdk: { name: "cartwhim.minimal", version: "1.0.0" },
   };
   const body = [
@@ -127,7 +146,12 @@ export const fingerprintOf = (e: unknown) => {
 /** Fire-and-forget POST. text/plain keeps the browser from sending a CORS preflight. Never throws. */
 export async function sendEnvelope(dsn: Dsn, body: string, fetcher: typeof fetch = fetch) {
   try {
-    const res = await fetcher(dsn.endpoint, { method: "POST", body, headers: { "content-type": "text/plain;charset=UTF-8" }, keepalive: true });
+    const res = await fetcher(dsn.endpoint, {
+      method: "POST",
+      body,
+      headers: { "content-type": "text/plain;charset=UTF-8" },
+      keepalive: true,
+    });
     return res.ok;
   } catch {
     return false;

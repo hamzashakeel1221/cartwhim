@@ -7,7 +7,11 @@ import { LoginForm } from "../forms";
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   const { next } = await searchParams;
   if (await getCustomer()) redirect(next ?? "/account");
   return (

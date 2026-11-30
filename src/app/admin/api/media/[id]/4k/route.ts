@@ -8,11 +8,16 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const denied = guardAdmin(req);
   if (denied) return denied;
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+  if (!/^[0-9a-f-]{36}$/.test(id))
+    return NextResponse.json({ error: "Photo not found" }, { status: 404 });
   const length = Number(req.headers.get("content-length"));
-  if (length > 60_000_000) return NextResponse.json({ error: "4K photo is larger than 60 MB" }, { status: 413 });
+  if (length > 60_000_000)
+    return NextResponse.json({ error: "4K photo is larger than 60 MB" }, { status: 413 });
   // Streamed straight into storage when the size is known, so a 30 MB photo never sits in memory (CPU limit).
-  const saving = req.body && length > 0 ? save4kStream(id, req.body, length) : req.arrayBuffer().then((data) => save4k(id, data));
+  const saving =
+    req.body && length > 0
+      ? save4kStream(id, req.body, length)
+      : req.arrayBuffer().then((data) => save4k(id, data));
   const res = await saving.catch((e) => {
     log.error("admin.photo_4k_save_failed", e, { id });
     return { error: "Could not save" };
@@ -25,6 +30,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const denied = guardAdmin(req);
   if (denied) return denied;
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id)) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+  if (!/^[0-9a-f-]{36}$/.test(id))
+    return NextResponse.json({ error: "Photo not found" }, { status: 404 });
   return NextResponse.json({ ok: await keepOriginal(id) });
 }

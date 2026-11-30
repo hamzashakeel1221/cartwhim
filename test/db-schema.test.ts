@@ -34,7 +34,13 @@ const fromDrizzle = (t: SQLiteTable) => {
 
 describe("Drizzle schema matches the migrations", () => {
   it("describes every table the migrations create", () => {
-    const real = (sqlite.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).all() as { name: string }[]).map((r) => r.name);
+    const real = (
+      sqlite
+        .prepare(
+          `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
+        )
+        .all() as { name: string }[]
+    ).map((r) => r.name);
     expect(tables.map((t) => getTableConfig(t).name).sort()).toEqual(real);
   });
 
@@ -46,11 +52,15 @@ describe("Drizzle schema matches the migrations", () => {
     });
 
     it(`${name}: same indexes`, () => {
-      const real = (sqlite.prepare(`PRAGMA index_list(${name})`).all() as { name: string; origin: string }[])
+      const real = (
+        sqlite.prepare(`PRAGMA index_list(${name})`).all() as { name: string; origin: string }[]
+      )
         .filter((i) => i.origin === "c")
         .map((i) => i.name)
         .sort();
-      const ours = getTableConfig(t).indexes.map((i) => i.config.name).sort();
+      const ours = getTableConfig(t)
+        .indexes.map((i) => i.config.name)
+        .sort();
       expect(ours).toEqual(real);
     });
   }

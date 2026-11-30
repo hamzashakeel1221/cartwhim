@@ -10,7 +10,8 @@ export async function GET(req: Request) {
   if (denied) return denied;
   try {
     // The 4K numbers alone (polled by the admin page): don't also read every import row.
-    if (new URL(req.url).searchParams.get("stats") === "1") return NextResponse.json({ media: await mediaStats() });
+    if (new URL(req.url).searchParams.get("stats") === "1")
+      return NextResponse.json({ media: await mediaStats() });
     const [progress, media] = await Promise.all([bulkProgress(), mediaStats()]);
     return NextResponse.json({
       media,
@@ -19,7 +20,10 @@ export async function GET(req: Request) {
     });
   } catch (e) {
     log.error("admin.bulk_progress_failed", e);
-    return NextResponse.json({ error: "Run the database update first (migration 0006)." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Run the database update first (migration 0006)." },
+      { status: 500 },
+    );
   }
 }
 
@@ -36,7 +40,10 @@ export async function POST(req: Request) {
     log.error("admin.bulk_import_failed", e, { slug });
     const message = e instanceof HhcError ? e.message : "Unexpected error";
     // A refused key or HHC being down stops the whole run; anything else is recorded and the run moves on.
-    if (e instanceof HhcError && (e.status === 503 || /refused the app key/.test(e.message))) return NextResponse.json({ error: message, stop: true }, { status: 502 });
-    return NextResponse.json(await failed(slug, message).catch(() => ({ status: "failed", message })));
+    if (e instanceof HhcError && (e.status === 503 || /refused the app key/.test(e.message)))
+      return NextResponse.json({ error: message, stop: true }, { status: 502 });
+    return NextResponse.json(
+      await failed(slug, message).catch(() => ({ status: "failed", message })),
+    );
   }
 }

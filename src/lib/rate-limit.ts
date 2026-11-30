@@ -5,7 +5,9 @@ import { orm } from "./db";
 // Simple fixed-window limiter on the login_attempts table (key, at). Keys are namespaced, e.g. "order:ip:1.2.3.4".
 export async function overLimit(key: string, max: number, windowMs: number) {
   const since = new Date(Date.now() - windowMs).toISOString();
-  const row = await (await orm())
+  const row = await (
+    await orm()
+  )
     .select({ n: count() })
     .from(loginAttempts)
     .where(and(eq(loginAttempts.key, key), gt(loginAttempts.at, since)))

@@ -15,6 +15,7 @@ binding `DB`). D1 is SQLite run by Cloudflare.
 
   A wrong table or column name, or a value of the wrong type, is now a TypeScript error instead of a runtime crash.
   Every value goes to D1 as a bound parameter, so user input can never change the SQL (no SQL injection).
+
 - Moved to Drizzle so far: customer accounts and sessions (`lib/auth.ts`), rate limiting (`lib/rate-limit.ts`) and
   orders and settings (`lib/orders.ts`). Every other file still uses `db()` with hand-written SQL; those queries
   already bind every value with `?`, and are moved over one file at a time (plan below).

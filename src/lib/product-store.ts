@@ -38,9 +38,22 @@ export type ProductInput = {
 };
 
 type ProductRow = {
-  slug: string; name: string; category: string; supplier: string; supplier_sku: string | null; cost: number | null;
-  price: number; compare_at: number | null; stock: number; description: string; highlights: string; tags: string;
-  scroll3d: number; published: number; created_at: string; needs_customization?: number;
+  slug: string;
+  name: string;
+  category: string;
+  supplier: string;
+  supplier_sku: string | null;
+  cost: number | null;
+  price: number;
+  compare_at: number | null;
+  stock: number;
+  description: string;
+  highlights: string;
+  tags: string;
+  scroll3d: number;
+  published: number;
+  created_at: string;
+  needs_customization?: number;
 };
 
 export { MAX_PHOTOS } from "./media";
@@ -76,7 +89,12 @@ function rowToProduct(r: ProductRow): Product {
   };
 }
 
-type PhotoRow = { id: string; product_slug: string; kind: "image" | "video" | null; link?: string | null };
+type PhotoRow = {
+  id: string;
+  product_slug: string;
+  kind: "image" | "video" | null;
+  link?: string | null;
+};
 
 // Supplier hosts that next/image may load from (next.config.ts → images.remotePatterns). Other links go through
 // /api/photo, which redirects to them.
@@ -85,7 +103,10 @@ const DIRECT_HOSTS = /^https:\/\/hhcnewapp\.blr1\.cdn\.digitaloceanspaces\.com\/
 function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
   const map: CatalogOverlay["photos"] = {};
   for (const row of rows) {
-    const p = { ...row, link: row.link && (row.kind === "video" || DIRECT_HOSTS.test(row.link)) ? row.link : null };
+    const p = {
+      ...row,
+      link: row.link && (row.kind === "video" || DIRECT_HOSTS.test(row.link)) ? row.link : null,
+    };
     const entry = (map[p.product_slug] ??= { images: [], thumbs: [] });
     // Files still on the supplier's server are used straight from there (resized by next/image like other HHC photos).
     if (p.kind === "video") (entry.videos ??= []).push(p.link ?? productVideoUrl(p.id));
@@ -152,7 +173,9 @@ async function readSnapshot(): Promise<{ at: number; value: CatalogOverlay } | n
 async function writeSnapshot(snap: { at: number; value: CatalogOverlay }) {
   try {
     const b = await snapshotBucket();
-    await b?.put(SNAPSHOT_KEY, JSON.stringify(snap), { httpMetadata: { contentType: "application/json" } });
+    await b?.put(SNAPSHOT_KEY, JSON.stringify(snap), {
+      httpMetadata: { contentType: "application/json" },
+    });
   } catch (e) {
     console.warn("Could not save the catalog snapshot", e);
   }
@@ -178,21 +201,34 @@ async function loadOverlayFromDb(): Promise<CatalogOverlay> {
   try {
     const d = await db();
     const [prods, photos] = await d.batch([
-      d.prepare(`SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`),
-      d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`),
+      d.prepare(
+        `SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`,
+      ),
+      d.prepare(
+        `SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`,
+      ),
     ]);
     const withOptions = await slugsWithVariants();
-    const added = (prods.results as ProductRow[]).map(rowToProduct).map((p) => (withOptions.has(p.slug) ? { ...p, hasOptions: true } : p));
+    const added = (prods.results as ProductRow[])
+      .map(rowToProduct)
+      .map((p) => (withOptions.has(p.slug) ? { ...p, hasOptions: true } : p));
     return { added, photos: buildPhotoMap(photos.results as PhotoRow[]) };
   } catch (e) {
     // Before migration 0006 the kind column does not exist yet: fall back to photos only.
     try {
       const d = await db();
       const [prods, photos] = await d.batch([
-        d.prepare(`SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`),
-        d.prepare(`SELECT id, product_slug, NULL AS kind FROM product_photos ORDER BY product_slug, position, created_at`),
+        d.prepare(
+          `SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`,
+        ),
+        d.prepare(
+          `SELECT id, product_slug, NULL AS kind FROM product_photos ORDER BY product_slug, position, created_at`,
+        ),
       ]);
-      return { added: (prods.results as ProductRow[]).map(rowToProduct), photos: buildPhotoMap(photos.results as PhotoRow[]) };
+      return {
+        added: (prods.results as ProductRow[]).map(rowToProduct),
+        photos: buildPhotoMap(photos.results as PhotoRow[]),
+      };
     } catch {
       console.error("Could not load admin products (is migration 0003 applied?)", e);
       return emptyOverlay;
@@ -213,11 +249,22 @@ export const findProduct = cache(async (slug: string): Promise<Product | undefin
   try {
     const d = await db();
     const [row, variants] = await Promise.all([
-      d.prepare(`SELECT description, highlights FROM products WHERE slug = ?`).bind(slug).first<{ description: string; highlights: string }>(),
+      d
+        .prepare(`SELECT description, highlights FROM products WHERE slug = ?`)
+        .bind(slug)
+        .first<{ description: string; highlights: string }>(),
       listVariants(slug),
     ]);
-    const withVariants = variants.length ? { ...listed, variants: variants.map(publicVariant) } : listed;
-    return row ? { ...withVariants, description: row.description, highlights: parseList<string>(row.highlights) } : withVariants;
+    const withVariants = variants.length
+      ? { ...listed, variants: variants.map(publicVariant) }
+      : listed;
+    return row
+      ? {
+          ...withVariants,
+          description: row.description,
+          highlights: parseList<string>(row.highlights),
+        }
+      : withVariants;
   } catch {
     return listed;
   }
@@ -229,18 +276,28 @@ export async function productsInCategory(category: string): Promise<Product[]> {
 
 // ───────────── admin ─────────────
 
-export type AdminProduct = Product & { published: boolean; photoCount: number; videoCount: number; needsCustomization: boolean };
+export type AdminProduct = Product & {
+  published: boolean;
+  photoCount: number;
+  videoCount: number;
+  needsCustomization: boolean;
+};
 
 /**
  * Everything, including hidden admin products, for the admin list. Returns `ready: false` if the tables are missing.
  * With `onlyCustomization`, reads just the flagged products (and their photos) through idx_products_customization.
  */
-export async function listAdminProducts({ onlyCustomization = false } = {}): Promise<{ ready: boolean; products: AdminProduct[] }> {
+export async function listAdminProducts({ onlyCustomization = false } = {}): Promise<{
+  ready: boolean;
+  products: AdminProduct[];
+}> {
   try {
     const d = await db();
     const flagged = `SELECT slug FROM products WHERE needs_customization = 1`;
     const [prods, photos] = await d.batch([
-      d.prepare(`SELECT ${ADMIN_LIST_COLUMNS} FROM products ${onlyCustomization ? "WHERE needs_customization = 1" : ""} ORDER BY created_at DESC`),
+      d.prepare(
+        `SELECT ${ADMIN_LIST_COLUMNS} FROM products ${onlyCustomization ? "WHERE needs_customization = 1" : ""} ORDER BY created_at DESC`,
+      ),
       d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos
         ${onlyCustomization ? `WHERE product_slug IN (${flagged})` : ""} ORDER BY product_slug, position, created_at`),
     ]);
@@ -248,52 +305,106 @@ export async function listAdminProducts({ onlyCustomization = false } = {}): Pro
     const attach = (p: Product, published: boolean, needsCustomization: boolean): AdminProduct => {
       const ph = photoMap[p.slug];
       const merged = ph?.images.length ? { ...p, images: ph.images, thumbs: ph.thumbs } : p;
-      return { ...merged, published, needsCustomization, photoCount: merged.images?.length ?? 0, videoCount: ph?.videos?.length ?? (p.video ? 1 : 0) };
+      return {
+        ...merged,
+        published,
+        needsCustomization,
+        photoCount: merged.images?.length ?? 0,
+        videoCount: ph?.videos?.length ?? (p.video ? 1 : 0),
+      };
     };
     return {
       ready: true,
       products: [
-        ...(prods.results as ProductRow[]).map((r) => attach(rowToProduct(r), r.published === 1, r.needs_customization === 1)),
+        ...(prods.results as ProductRow[]).map((r) =>
+          attach(rowToProduct(r), r.published === 1, r.needs_customization === 1),
+        ),
         // Built-in products live in catalog.ts and cannot be flagged.
         ...(onlyCustomization ? [] : builtIn.map((p) => attach(p, true, false))),
       ],
     };
   } catch (e) {
     console.error("Admin products unavailable", e);
-    return { ready: false, products: builtIn.map((p) => ({ ...p, published: true, needsCustomization: false, photoCount: p.images?.length ?? 0, videoCount: p.video ? 1 : 0 })) };
+    return {
+      ready: false,
+      products: builtIn.map((p) => ({
+        ...p,
+        published: true,
+        needsCustomization: false,
+        photoCount: p.images?.length ?? 0,
+        videoCount: p.video ? 1 : 0,
+      })),
+    };
   }
 }
 
-export type AdminPhoto = { id: string; kind: "image" | "video"; url: string; thumb: string; original: string; width: number | null; height: number | null; has4k: boolean; bytes: number | null };
+export type AdminPhoto = {
+  id: string;
+  kind: "image" | "video";
+  url: string;
+  thumb: string;
+  original: string;
+  width: number | null;
+  height: number | null;
+  has4k: boolean;
+  bytes: number | null;
+};
 
 export async function listPhotos(slug: string): Promise<AdminPhoto[]> {
   const d = await db();
   const { results } = await d
-    .prepare(`SELECT id, kind, width, height, bytes, (r2_key_4k IS NOT NULL AND r2_key_4k != 'kept-original') AS has4k FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`)
+    .prepare(
+      `SELECT id, kind, width, height, bytes, (r2_key_4k IS NOT NULL AND r2_key_4k != 'kept-original') AS has4k FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`,
+    )
     .bind(slug)
-    .all<{ id: string; kind: "image" | "video"; width: number | null; height: number | null; bytes: number | null; has4k: number }>();
+    .all<{
+      id: string;
+      kind: "image" | "video";
+      width: number | null;
+      height: number | null;
+      bytes: number | null;
+      has4k: number;
+    }>();
   return results.map((r) => ({
-    id: r.id, kind: r.kind, width: r.width, height: r.height, bytes: r.bytes, has4k: r.has4k === 1,
+    id: r.id,
+    kind: r.kind,
+    width: r.width,
+    height: r.height,
+    bytes: r.bytes,
+    has4k: r.has4k === 1,
     url: r.kind === "video" ? productVideoUrl(r.id) : productPhotoUrl(r.id),
     thumb: r.kind === "video" ? "" : productPhotoUrl(r.id, true),
     original: r.kind === "video" ? productVideoUrl(r.id) : `${productPhotoUrl(r.id)}?s=original`,
   }));
 }
 
-export async function getAdminProduct(slug: string): Promise<(Product & { published: boolean; needsCustomization: boolean }) | null> {
+export async function getAdminProduct(
+  slug: string,
+): Promise<(Product & { published: boolean; needsCustomization: boolean }) | null> {
   const d = await db();
-  const row = await d.prepare(`SELECT * FROM products WHERE slug = ?`).bind(slug).first<ProductRow>();
-  return row ? { ...rowToProduct(row), published: row.published === 1, needsCustomization: row.needs_customization === 1 } : null;
+  const row = await d
+    .prepare(`SELECT * FROM products WHERE slug = ?`)
+    .bind(slug)
+    .first<ProductRow>();
+  return row
+    ? {
+        ...rowToProduct(row),
+        published: row.published === 1,
+        needsCustomization: row.needs_customization === 1,
+      }
+    : null;
 }
 
 function slugify(name: string) {
-  return name
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/g, "") || "product";
+  return (
+    name
+      .toLowerCase()
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60)
+      .replace(/-+$/g, "") || "product"
+  );
 }
 
 async function uniqueSlug(name: string) {
@@ -319,8 +430,23 @@ export async function createProduct(input: ProductInput): Promise<string> {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
-      slug, input.name, input.category, input.supplier, input.supplierSku || null, input.cost ?? null, input.price, input.compareAt ?? null,
-      input.stock, input.description, JSON.stringify(input.highlights), JSON.stringify(input.tags), input.scroll3d ? 1 : 0, input.published ? 1 : 0, input.needsCustomization ? 1 : 0, now, now,
+      slug,
+      input.name,
+      input.category,
+      input.supplier,
+      input.supplierSku || null,
+      input.cost ?? null,
+      input.price,
+      input.compareAt ?? null,
+      input.stock,
+      input.description,
+      JSON.stringify(input.highlights),
+      JSON.stringify(input.tags),
+      input.scroll3d ? 1 : 0,
+      input.published ? 1 : 0,
+      input.needsCustomization ? 1 : 0,
+      now,
+      now,
     )
     .run();
   return slug;
@@ -335,9 +461,22 @@ export async function updateProduct(slug: string, input: ProductInput): Promise<
          highlights = ?, tags = ?, scroll3d = ?, published = ?, needs_customization = COALESCE(?, needs_customization), updated_at = ? WHERE slug = ?`,
     )
     .bind(
-      input.name, input.category, input.supplier, input.supplierSku || null, input.cost ?? null, input.price, input.compareAt ?? null, input.stock,
-      input.description, JSON.stringify(input.highlights), JSON.stringify(input.tags), input.scroll3d ? 1 : 0, input.published ? 1 : 0,
-      input.needsCustomization === undefined ? null : input.needsCustomization ? 1 : 0, new Date().toISOString(), slug,
+      input.name,
+      input.category,
+      input.supplier,
+      input.supplierSku || null,
+      input.cost ?? null,
+      input.price,
+      input.compareAt ?? null,
+      input.stock,
+      input.description,
+      JSON.stringify(input.highlights),
+      JSON.stringify(input.tags),
+      input.scroll3d ? 1 : 0,
+      input.published ? 1 : 0,
+      input.needsCustomization === undefined ? null : input.needsCustomization ? 1 : 0,
+      new Date().toISOString(),
+      slug,
     )
     .run();
   return (res.meta.changes ?? 0) > 0;
@@ -351,7 +490,11 @@ export async function deleteProduct(slug: string): Promise<boolean> {
     d.prepare(`DELETE FROM product_photos WHERE product_slug = ?`).bind(slug),
     d.prepare(`DELETE FROM products WHERE slug = ?`).bind(slug),
   ]);
-  await d.prepare(`DELETE FROM product_variants WHERE product_slug = ?`).bind(slug).run().catch(() => {});
+  await d
+    .prepare(`DELETE FROM product_variants WHERE product_slug = ?`)
+    .bind(slug)
+    .run()
+    .catch(() => {});
   return (res.meta.changes ?? 0) > 0;
 }
 
@@ -359,14 +502,27 @@ export async function deleteProduct(slug: string): Promise<boolean> {
 
 export { sniffImage, type PhotoMime } from "./media";
 
-export async function addPhoto(slug: string, mime: PhotoMime, data: ArrayBuffer, thumb: ArrayBuffer | null): Promise<{ id: string } | { error: string }> {
+export async function addPhoto(
+  slug: string,
+  mime: PhotoMime,
+  data: ArrayBuffer,
+  thumb: ArrayBuffer | null,
+): Promise<{ id: string } | { error: string }> {
   const d = await db();
   invalidateCatalog();
-  const count = await d.prepare(`SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) AS last FROM product_photos WHERE product_slug = ?`).bind(slug).first<{ n: number; last: number }>();
-  if ((count?.n ?? 0) >= MAX_PHOTOS) return { error: `A product can have up to ${MAX_PHOTOS} photos.` };
+  const count = await d
+    .prepare(
+      `SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) AS last FROM product_photos WHERE product_slug = ?`,
+    )
+    .bind(slug)
+    .first<{ n: number; last: number }>();
+  if ((count?.n ?? 0) >= MAX_PHOTOS)
+    return { error: `A product can have up to ${MAX_PHOTOS} photos.` };
   const id = crypto.randomUUID();
   await d
-    .prepare(`INSERT INTO product_photos (id, product_slug, position, mime, data, thumb, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .prepare(
+      `INSERT INTO product_photos (id, product_slug, position, mime, data, thumb, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
     .bind(id, slug, (count?.last ?? -1) + 1, mime, data, thumb, new Date().toISOString())
     .run();
   return { id };
@@ -381,41 +537,95 @@ export async function deletePhoto(id: string): Promise<boolean> {
 /** Move one photo to the front (it becomes the main photo). */
 export async function makeMainPhoto(id: string): Promise<boolean> {
   const d = await db();
-  const row = await d.prepare(`SELECT product_slug FROM product_photos WHERE id = ?`).bind(id).first<{ product_slug: string }>();
+  const row = await d
+    .prepare(`SELECT product_slug FROM product_photos WHERE id = ?`)
+    .bind(id)
+    .first<{ product_slug: string }>();
   if (!row) return false;
-  const { results } = await d.prepare(`SELECT id FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`).bind(row.product_slug).all<{ id: string }>();
+  const { results } = await d
+    .prepare(`SELECT id FROM product_photos WHERE product_slug = ? ORDER BY position, created_at`)
+    .bind(row.product_slug)
+    .all<{ id: string }>();
   const order = [id, ...results.map((r) => r.id).filter((x) => x !== id)];
-  await d.batch(order.map((pid, i) => d.prepare(`UPDATE product_photos SET position = ? WHERE id = ?`).bind(i, pid)));
+  await d.batch(
+    order.map((pid, i) =>
+      d.prepare(`UPDATE product_photos SET position = ? WHERE id = ?`).bind(i, pid),
+    ),
+  );
   invalidateCatalog();
   return true;
 }
 
 // ───────────── supplier sync (HHC import) ─────────────
 
-export type SupplierLink = { slug: string; supplierSku: string | null; price: number; cost: number | null; stock: number; published: boolean };
+export type SupplierLink = {
+  slug: string;
+  supplierSku: string | null;
+  price: number;
+  cost: number | null;
+  stock: number;
+  published: boolean;
+};
 
 /** Admin products that come from one supplier, with the supplier's product code. */
 export async function listSupplierProducts(supplier: string): Promise<SupplierLink[]> {
   const d = await db();
   const { results } = await d
-    .prepare(`SELECT slug, supplier_sku, price, cost, stock, published FROM products WHERE supplier = ?`)
+    .prepare(
+      `SELECT slug, supplier_sku, price, cost, stock, published FROM products WHERE supplier = ?`,
+    )
     .bind(supplier)
-    .all<{ slug: string; supplier_sku: string | null; price: number; cost: number | null; stock: number; published: number }>();
-  return results.map((r) => ({ slug: r.slug, supplierSku: r.supplier_sku, price: r.price, cost: r.cost, stock: r.stock, published: r.published === 1 }));
+    .all<{
+      slug: string;
+      supplier_sku: string | null;
+      price: number;
+      cost: number | null;
+      stock: number;
+      published: number;
+    }>();
+  return results.map((r) => ({
+    slug: r.slug,
+    supplierSku: r.supplier_sku,
+    price: r.price,
+    cost: r.cost,
+    stock: r.stock,
+    published: r.published === 1,
+  }));
 }
 
 /**
  * The store product already linked to one supplier product code (also matches the older "<code>-v<option>" codes).
  * Uses the supplier_sku index (migration 0009), so it reads a row or two instead of every product.
  */
-export async function findSupplierProduct(supplier: string, sku: string): Promise<SupplierLink | null> {
+export async function findSupplierProduct(
+  supplier: string,
+  sku: string,
+): Promise<SupplierLink | null> {
   const d = await db();
   const r = await d
-    .prepare(`SELECT slug, supplier_sku, price, cost, stock, published FROM products
-      WHERE (supplier_sku = ? OR (supplier_sku >= ? AND supplier_sku < ?)) AND supplier = ? ORDER BY supplier_sku = ? DESC LIMIT 1`)
+    .prepare(
+      `SELECT slug, supplier_sku, price, cost, stock, published FROM products
+      WHERE (supplier_sku = ? OR (supplier_sku >= ? AND supplier_sku < ?)) AND supplier = ? ORDER BY supplier_sku = ? DESC LIMIT 1`,
+    )
     .bind(sku, `${sku}-v`, `${sku}-w`, supplier, sku)
-    .first<{ slug: string; supplier_sku: string | null; price: number; cost: number | null; stock: number; published: number }>();
-  return r ? { slug: r.slug, supplierSku: r.supplier_sku, price: r.price, cost: r.cost, stock: r.stock, published: r.published === 1 } : null;
+    .first<{
+      slug: string;
+      supplier_sku: string | null;
+      price: number;
+      cost: number | null;
+      stock: number;
+      published: number;
+    }>();
+  return r
+    ? {
+        slug: r.slug,
+        supplierSku: r.supplier_sku,
+        price: r.price,
+        cost: r.cost,
+        stock: r.stock,
+        published: r.published === 1,
+      }
+    : null;
 }
 
 /** Refresh what the supplier controls (our cost and their stock) without touching anything you edited. */
@@ -424,5 +634,11 @@ export async function updateCostAndStock(updates: { slug: string; cost: number; 
   const d = await db();
   invalidateCatalog();
   const now = new Date().toISOString();
-  await d.batch(updates.map((u) => d.prepare(`UPDATE products SET cost = ?, stock = ?, updated_at = ? WHERE slug = ?`).bind(u.cost, u.stock, now, u.slug)));
+  await d.batch(
+    updates.map((u) =>
+      d
+        .prepare(`UPDATE products SET cost = ?, stock = ?, updated_at = ? WHERE slug = ?`)
+        .bind(u.cost, u.stock, now, u.slug),
+    ),
+  );
 }

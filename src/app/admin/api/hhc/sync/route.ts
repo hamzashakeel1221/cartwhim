@@ -12,11 +12,17 @@ export async function POST(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
   try {
-    const linked = (await listSupplierProducts("hhc")).map((l) => ({ ...l, ref: parseHhcSku(l.supplierSku) })).filter((l) => l.ref);
-    const hhc = new Map((await getHhcProducts(linked.map((l) => l.ref!.productId))).map((p) => [p.id, p]));
+    const linked = (await listSupplierProducts("hhc"))
+      .map((l) => ({ ...l, ref: parseHhcSku(l.supplierSku) }))
+      .filter((l) => l.ref);
+    const hhc = new Map(
+      (await getHhcProducts(linked.map((l) => l.ref!.productId))).map((p) => [p.id, p]),
+    );
     const refOf = new Map(linked.map((l) => [l.slug, l.ref!.productId]));
     // Products with sizes or colours: each option has its own cost and stock; the product shows their total.
-    const withOptions = await syncAllVariantStock((slug) => (refOf.has(slug) ? hhc.get(refOf.get(slug)!) : undefined)).catch(() => new Map());
+    const withOptions = await syncAllVariantStock((slug) =>
+      refOf.has(slug) ? hhc.get(refOf.get(slug)!) : undefined,
+    ).catch(() => new Map());
     const updates: { slug: string; cost: number; stock: number }[] = [];
     const unavailable: string[] = [];
     const lossMaking: string[] = [];
@@ -43,6 +49,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ checked: linked.length, unavailable, lossMaking });
   } catch (e) {
     log.error("hhc.sync_failed", e);
-    return NextResponse.json({ error: e instanceof HhcError ? e.message : "Sync failed" }, { status: e instanceof HhcError ? e.status : 500 });
+    return NextResponse.json(
+      { error: e instanceof HhcError ? e.message : "Sync failed" },
+      { status: e instanceof HhcError ? e.status : 500 },
+    );
   }
 }

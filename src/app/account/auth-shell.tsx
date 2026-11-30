@@ -1,11 +1,19 @@
 import { Banknote, Heart, PackageCheck, Zap } from "lucide-react";
 
-export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+export function AuthShell({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="container-x grid max-w-5xl gap-8 pt-8 lg:grid-cols-2 lg:pt-14">
       <div className="hidden flex-col justify-between rounded-[2rem] bg-ink p-10 text-white lg:flex">
         <div>
-          <h2 className="text-3xl font-bold leading-tight">Shop faster, track everything.</h2>
+          <h2 className="text-3xl leading-tight font-bold">Shop faster, track everything.</h2>
         </div>
         <ul className="space-y-4 text-stone-300">
           {[
@@ -15,7 +23,14 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             [Banknote, "Still Cash on Delivery, always"],
           ].map(([I, t]) => {
             const C = I as typeof Zap;
-            return <li key={t as string} className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10"><C className="h-4 w-4 text-brand-200" /></span>{t as string}</li>;
+            return (
+              <li key={t as string} className="flex items-center gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10">
+                  <C className="h-4 w-4 text-brand-200" />
+                </span>
+                {t as string}
+              </li>
+            );
           })}
         </ul>
       </div>

@@ -17,7 +17,12 @@ export async function GET() {
   }
   const ok = database === "ok";
   return NextResponse.json(
-    { status: ok ? "ok" : "degraded", database, version: release() ?? null, ms: Date.now() - started },
+    {
+      status: ok ? "ok" : "degraded",
+      database,
+      version: release() ?? null,
+      ms: Date.now() - started,
+    },
     { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } },
   );
 }

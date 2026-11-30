@@ -4,16 +4,42 @@ import { estimateProfit, hhcCourier, hhcFees } from "@/lib/hhc-fees";
 
 describe("profitFor (pricing policy)", () => {
   it.each([
-    [0, 200], [199, 200], [200, 300], [399, 300], [400, 400], [499, 400], [500, 500], [999, 500],
-    [1000, 800], [1499, 800], [1500, 1000], [1999, 1000], [2000, 1500], [2999, 1500],
-    [3000, 2000], [3999, 2000], [4000, 2500], [4999, 2500], [5000, 3000], [10_000, 5500],
+    [0, 200],
+    [199, 200],
+    [200, 300],
+    [399, 300],
+    [400, 400],
+    [499, 400],
+    [500, 500],
+    [999, 500],
+    [1000, 800],
+    [1499, 800],
+    [1500, 1000],
+    [1999, 1000],
+    [2000, 1500],
+    [2999, 1500],
+    [3000, 2000],
+    [3999, 2000],
+    [4000, 2500],
+    [4999, 2500],
+    [5000, 3000],
+    [10_000, 5500],
   ])("cost %i → profit %i", (cost, profit) => {
     expect(profitFor(cost)).toBe(profit);
   });
 });
 
 describe("endIn9", () => {
-  it.each([[723, 729], [729, 729], [730, 739], [720, 729], [0, 9], [1, 9], [9, 9], [1300, 1309]])("%i → %i", (n, out) => {
+  it.each([
+    [723, 729],
+    [729, 729],
+    [730, 739],
+    [720, 729],
+    [0, 9],
+    [1, 9],
+    [9, 9],
+    [1300, 1309],
+  ])("%i → %i", (n, out) => {
     expect(endIn9(n)).toBe(out);
   });
   it("always ends in 9 and is never below the input", () => {
@@ -39,7 +65,8 @@ describe("priceFor", () => {
     expect(priceFor(500, 900)).toBe(1409);
   });
   it("never sells below cost + policy profit", () => {
-    for (let cost = 0; cost < 8000; cost += 37) expect(priceFor(cost) - cost).toBeGreaterThanOrEqual(profitFor(cost));
+    for (let cost = 0; cost < 8000; cost += 37)
+      expect(priceFor(cost) - cost).toBeGreaterThanOrEqual(profitFor(cost));
   });
 });
 

@@ -18,10 +18,32 @@ export const store = {
 };
 
 export const pakistanCities = [
-  "Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar",
-  "Quetta", "Sialkot", "Gujranwala", "Hyderabad", "Bahawalpur", "Sargodha", "Sukkur",
-  "Abbottabad", "Mardan", "Sahiwal", "Gujrat", "Rahim Yar Khan", "Sheikhupura",
-  "Jhelum", "Larkana", "Dera Ghazi Khan", "Mirpur (AJK)", "Muzaffarabad", "Other",
+  "Karachi",
+  "Lahore",
+  "Islamabad",
+  "Rawalpindi",
+  "Faisalabad",
+  "Multan",
+  "Peshawar",
+  "Quetta",
+  "Sialkot",
+  "Gujranwala",
+  "Hyderabad",
+  "Bahawalpur",
+  "Sargodha",
+  "Sukkur",
+  "Abbottabad",
+  "Mardan",
+  "Sahiwal",
+  "Gujrat",
+  "Rahim Yar Khan",
+  "Sheikhupura",
+  "Jhelum",
+  "Larkana",
+  "Dera Ghazi Khan",
+  "Mirpur (AJK)",
+  "Muzaffarabad",
+  "Other",
 ];
 
 export function shippingFor(subtotal: number): number {

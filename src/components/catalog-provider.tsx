@@ -3,7 +3,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { emptyOverlay, mergeCatalog, type CatalogOverlay, type Product } from "@/lib/catalog";
 
-type CatalogState = { products: Product[]; getProduct: (slug: string) => Product | undefined; loaded: boolean };
+type CatalogState = {
+  products: Product[];
+  getProduct: (slug: string) => Product | undefined;
+  loaded: boolean;
+};
 
 const CatalogContext = createContext<CatalogState | null>(null);
 
@@ -18,10 +22,16 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     fetch("/api/catalog")
       .then((r) => (r.ok ? (r.json() as Promise<CatalogOverlay>) : null))
-      .then((o) => { if (alive && o) setOverlay(o); })
+      .then((o) => {
+        if (alive && o) setOverlay(o);
+      })
       .catch(() => {})
-      .finally(() => { if (alive) setLoaded(true); });
-    return () => { alive = false; };
+      .finally(() => {
+        if (alive) setLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const value = useMemo<CatalogState>(() => {

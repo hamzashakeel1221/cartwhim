@@ -6,15 +6,15 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "services": [
     // Self-reference service binding required by OpenNext, must match "name" above.
-    { "binding": "WORKER_SELF_REFERENCE", "service": "cartwhim" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "cartwhim" },
   ],
   "images": {
     // Cloudflare Images binding for next/image optimization
-    "binding": "IMAGES"
+    "binding": "IMAGES",
   },
   "d1_databases": [
     {
@@ -22,19 +22,19 @@
       // and remembers it for later deploys.
       "binding": "DB",
       "database_name": "cartwhim",
-      "migrations_dir": "migrations"
-    }
+      "migrations_dir": "migrations",
+    },
   ],
   // Full-quality photo storage (4K) in the R2 bucket "cartwhim-media". To run without R2, comment this out:
   // imports then link to HHC's own photos.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cartwhim-media" }],
   // Branch previews (wrangler preview, used by Workers Builds for pull requests) need their own bindings block.
   "previews": {
-    "images": { "binding": "IMAGES" }
+    "images": { "binding": "IMAGES" },
   },
   "observability": { "enabled": true },
   // Exposes the deployed version id, so logs, Sentry errors and /api/health show which deploy is running.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Keep variables and secrets set in the Cloudflare dashboard (ADMIN_PASSWORD) on every deploy.
-  "keep_vars": true
+  "keep_vars": true,
 }

@@ -1,6 +1,13 @@
 // Sends browser errors (crashes, unhandled promise rejections, error boundaries) to Sentry. See sentry-envelope.ts
 // for why this is not the official SDK. Configured by <ErrorReporter> in the root layout; does nothing until then.
-import { buildEnvelope, fingerprintOf, makeThrottle, parseDsn, sendEnvelope, type Dsn } from "./sentry-envelope";
+import {
+  buildEnvelope,
+  fingerprintOf,
+  makeThrottle,
+  parseDsn,
+  sendEnvelope,
+  type Dsn,
+} from "./sentry-envelope";
 
 type Config = { dsn: string; environment?: string; release?: string };
 
@@ -15,20 +22,37 @@ export function configureBrowserErrors(cfg: Config | null) {
 }
 
 // Noise that isn't a bug in this site: browser extensions, cross-origin scripts, benign layout warnings.
-const IGNORE = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection captured|AbortError|The operation was aborted|Load failed$|Failed to fetch$|NetworkError when attempting/i;
+const IGNORE =
+  /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection captured|AbortError|The operation was aborted|Load failed$|Failed to fetch$|NetworkError when attempting/i;
 
 export function shouldIgnore(error: unknown, filename?: string) {
   const message = error instanceof Error ? error.message : String(error ?? "");
   if (IGNORE.test(message)) return true;
-  const stack = error instanceof Error ? error.stack ?? "" : "";
+  const stack = error instanceof Error ? (error.stack ?? "") : "";
   if (/(chrome|moz|safari(-web)?)-extension:\/\//.test(stack + " " + (filename ?? ""))) return true;
-  if (filename && typeof location !== "undefined" && filename.startsWith("http") && !filename.startsWith(location.origin)) return true;
+  if (
+    filename &&
+    typeof location !== "undefined" &&
+    filename.startsWith("http") &&
+    !filename.startsWith(location.origin)
+  )
+    return true;
   return false;
 }
 
 /** Reports one browser error. Returns the Sentry event id, or undefined when not sent. */
-export function reportClientError(error: unknown, extra?: Record<string, unknown>, filename?: string) {
-  if (!target || sent >= MAX_PER_PAGE || shouldIgnore(error, filename) || !allow(fingerprintOf(error))) return undefined;
+export function reportClientError(
+  error: unknown,
+  extra?: Record<string, unknown>,
+  filename?: string,
+) {
+  if (
+    !target ||
+    sent >= MAX_PER_PAGE ||
+    shouldIgnore(error, filename) ||
+    !allow(fingerprintOf(error))
+  )
+    return undefined;
   sent++;
   const { eventId, body } = buildEnvelope(target, {
     error,
@@ -36,7 +60,10 @@ export function reportClientError(error: unknown, extra?: Record<string, unknown
     environment: target.environment,
     release: target.release,
     // Path only: query strings can carry order ids or phone numbers (track-order).
-    request: { url: location.origin + location.pathname, headers: { "User-Agent": navigator.userAgent } },
+    request: {
+      url: location.origin + location.pathname,
+      headers: { "User-Agent": navigator.userAgent },
+    },
     tags: { runtime: "browser" },
     extra,
   });

@@ -1,7 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addPhoto, createProduct, deleteProduct, deletePhoto, findProduct, findSupplierProduct, getAdminProduct, getCatalog, getOverlay, invalidateCatalog,
-  listAdminProducts, listPhotos, listSupplierProducts, makeMainPhoto, updateCostAndStock, updateProduct, type ProductInput,
+  addPhoto,
+  createProduct,
+  deleteProduct,
+  deletePhoto,
+  findProduct,
+  findSupplierProduct,
+  getAdminProduct,
+  getCatalog,
+  getOverlay,
+  invalidateCatalog,
+  listAdminProducts,
+  listPhotos,
+  listSupplierProducts,
+  makeMainPhoto,
+  updateCostAndStock,
+  updateProduct,
+  type ProductInput,
 } from "@/lib/product-store";
 import { addImage, addLinked } from "@/lib/media";
 import { products as builtIn } from "@/lib/catalog";
@@ -10,8 +25,20 @@ import { cf, resetCloudflare } from "./fake-cloudflare";
 import { jpeg } from "./helpers";
 
 const input = (extra: Partial<ProductInput> = {}): ProductInput => ({
-  name: "Digital Kitchen Scale", category: "home-kitchen", supplier: "hhc", supplierSku: "555", cost: 500, price: 1009, compareAt: 1899, stock: 12,
-  description: "Weighs up to 5 kg.", highlights: ["5 kg", "Tare"], tags: ["new"], scroll3d: true, published: true, ...extra,
+  name: "Digital Kitchen Scale",
+  category: "home-kitchen",
+  supplier: "hhc",
+  supplierSku: "555",
+  cost: 500,
+  price: 1009,
+  compareAt: 1899,
+  stock: 12,
+  description: "Weighs up to 5 kg.",
+  highlights: ["5 kg", "Tare"],
+  tags: ["new"],
+  scroll3d: true,
+  published: true,
+  ...extra,
 });
 
 beforeEach(() => {
@@ -23,7 +50,15 @@ describe("creating and editing products", () => {
   it("creates a product with a slug from its name", async () => {
     const slug = await createProduct(input());
     expect(slug).toBe("digital-kitchen-scale");
-    expect(await getAdminProduct(slug)).toMatchObject({ name: "Digital Kitchen Scale", price: 1009, cost: 500, highlights: ["5 kg", "Tare"], tags: ["new"], published: true, fromAdmin: true });
+    expect(await getAdminProduct(slug)).toMatchObject({
+      name: "Digital Kitchen Scale",
+      price: 1009,
+      cost: 500,
+      highlights: ["5 kg", "Tare"],
+      tags: ["new"],
+      published: true,
+      fromAdmin: true,
+    });
   });
   it("gives duplicate names their own slug", async () => {
     expect(await createProduct(input())).toBe("digital-kitchen-scale");
@@ -73,7 +108,9 @@ describe("the storefront catalog", () => {
     const slug = await createProduct(input());
     const cdn = "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/2026/a.jpg";
     await addLinked(slug, "image", cdn);
-    const other = (await addLinked(slug, "image", "https://elsewhere.example/b.jpg")) as { id: string };
+    const other = (await addLinked(slug, "image", "https://elsewhere.example/b.jpg")) as {
+      id: string;
+    };
     invalidateCatalog();
     expect((await getOverlay()).photos[slug].images).toEqual([cdn, `/api/photo/${other.id}`]);
   });
@@ -148,8 +185,13 @@ describe("photos in the admin", () => {
   });
   it("old-style photos are stored in the database, up to the limit", async () => {
     const slug = await createProduct(input());
-    for (let i = 0; i < 8; i++) expect(await addPhoto(slug, "image/jpeg", jpeg(5, 5).slice().buffer, null)).toHaveProperty("id");
-    expect(await addPhoto(slug, "image/jpeg", jpeg(5, 5).slice().buffer, null)).toHaveProperty("error");
+    for (let i = 0; i < 8; i++)
+      expect(await addPhoto(slug, "image/jpeg", jpeg(5, 5).slice().buffer, null)).toHaveProperty(
+        "id",
+      );
+    expect(await addPhoto(slug, "image/jpeg", jpeg(5, 5).slice().buffer, null)).toHaveProperty(
+      "error",
+    );
   });
   it("admin list shows drafts, photo counts and the customization filter", async () => {
     const a = await createProduct(input({ needsCustomization: true }));
@@ -157,7 +199,11 @@ describe("photos in the admin", () => {
     await addImage(a, jpeg(10, 10).slice().buffer);
     const all = await listAdminProducts();
     expect(all.ready).toBe(true);
-    expect(all.products.find((p) => p.slug === a)).toMatchObject({ photoCount: 1, needsCustomization: true, published: true });
+    expect(all.products.find((p) => p.slug === a)).toMatchObject({
+      photoCount: 1,
+      needsCustomization: true,
+      published: true,
+    });
     expect(all.products.find((p) => p.name === "Draft")!.published).toBe(false);
     const flagged = await listAdminProducts({ onlyCustomization: true });
     expect(flagged.products.map((p) => p.slug)).toEqual([a]);

@@ -1,5 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { codAmount, findOrder, getOrder, getSetting, groupBySupplier, listOrders, newOrderId, ordersByPhone, ordersSince, saveOrder, setAdvanceStatus, setOrderStatus, setSetting } from "@/lib/orders";
+import {
+  codAmount,
+  findOrder,
+  getOrder,
+  getSetting,
+  groupBySupplier,
+  listOrders,
+  newOrderId,
+  ordersByPhone,
+  ordersSince,
+  saveOrder,
+  setAdvanceStatus,
+  setOrderStatus,
+  setSetting,
+} from "@/lib/orders";
 import { advanceFor, hasReturnedBefore } from "@/lib/advance";
 import { last10 } from "@/lib/db";
 import { resetCloudflare } from "./fake-cloudflare";
@@ -9,19 +23,56 @@ beforeEach(() => void resetCloudflare());
 
 describe("saving and reading orders", () => {
   it("round-trips an order with its items", async () => {
-    const o = makeOrder({ customer: { name: "Sara", phone: "0321-7654321", email: "s@x.pk", city: "Karachi", address: "Flat 3, Block 5, Clifton", notes: "Call first" } });
+    const o = makeOrder({
+      customer: {
+        name: "Sara",
+        phone: "0321-7654321",
+        email: "s@x.pk",
+        city: "Karachi",
+        address: "Flat 3, Block 5, Clifton",
+        notes: "Call first",
+      },
+    });
     await saveOrder(o);
     const back = await getOrder(o.id);
-    expect(back).toMatchObject({ id: o.id, status: "placed", subtotal: 1009, shipping: 199, total: 1208, customer: o.customer, items: o.items });
+    expect(back).toMatchObject({
+      id: o.id,
+      status: "placed",
+      subtotal: 1009,
+      shipping: 199,
+      total: 1208,
+      customer: o.customer,
+      items: o.items,
+    });
     expect(back!.hhc?.push).toBe("pending");
   });
   it("stores the chosen size or colour", async () => {
-    const o = makeOrder({ items: [{ slug: "tee", name: "Tee (Red / M)", price: 999, qty: 2, supplier: "hhc", supplierSku: "5-v7", cost: 400, variantId: "v7", variantName: "Red / M" }] });
+    const o = makeOrder({
+      items: [
+        {
+          slug: "tee",
+          name: "Tee (Red / M)",
+          price: 999,
+          qty: 2,
+          supplier: "hhc",
+          supplierSku: "5-v7",
+          cost: 400,
+          variantId: "v7",
+          variantName: "Red / M",
+        },
+      ],
+    });
     await saveOrder(o);
-    expect((await getOrder(o.id))!.items[0]).toMatchObject({ variantId: "v7", variantName: "Red / M", qty: 2 });
+    expect((await getOrder(o.id))!.items[0]).toMatchObject({
+      variantId: "v7",
+      variantName: "Red / M",
+      qty: 2,
+    });
   });
   it("skips HHC for orders with no HHC items, and holds orders awaiting an advance", async () => {
-    const own = makeOrder({ items: [{ slug: "x", name: "X", price: 100, qty: 1, supplier: "oshi" }] });
+    const own = makeOrder({
+      items: [{ slug: "x", name: "X", price: 100, qty: 1, supplier: "oshi" }],
+    });
     const held = makeOrder({ advance: { amount: 1208, ref: "TXN123456", status: "awaiting" } });
     await saveOrder(own);
     await saveOrder(held);
@@ -34,7 +85,12 @@ describe("saving and reading orders", () => {
     expect(await getOrder("CW-NOPE")).toBeUndefined();
   });
   it("does not save half an order when an item fails", async () => {
-    const bad = makeOrder({ items: [{ slug: "x", name: "X", price: 100, qty: 1, supplier: "hhc" }, { slug: "y", name: null as unknown as string, price: 1, qty: 1, supplier: "hhc" }] });
+    const bad = makeOrder({
+      items: [
+        { slug: "x", name: "X", price: 100, qty: 1, supplier: "hhc" },
+        { slug: "y", name: null as unknown as string, price: 1, qty: 1, supplier: "hhc" },
+      ],
+    });
     await expect(saveOrder(bad)).rejects.toThrow();
     expect(await getOrder(bad.id)).toBeUndefined();
   });
@@ -50,7 +106,14 @@ describe("finding orders", () => {
   it("lists newest first, by customer and by phone", async () => {
     await addCustomer("c1");
     const a = makeOrder({ customerId: "c1" });
-    const b = makeOrder({ customer: { name: "B", phone: "03111111111", city: "Multan", address: "Some long address here" } });
+    const b = makeOrder({
+      customer: {
+        name: "B",
+        phone: "03111111111",
+        city: "Multan",
+        address: "Some long address here",
+      },
+    });
     await saveOrder(a);
     await saveOrder(b);
     expect((await listOrders()).map((o) => o.id)).toEqual([b.id, a.id]);
@@ -124,12 +187,17 @@ describe("settings", () => {
 
 describe("helpers", () => {
   it("groups items by supplier", () => {
-    const o = makeOrder({ items: [
-      { slug: "a", name: "A", price: 1, qty: 1, supplier: "hhc" },
-      { slug: "b", name: "B", price: 1, qty: 1, supplier: "oshi" },
-      { slug: "c", name: "C", price: 1, qty: 1, supplier: "hhc" },
-    ] });
-    expect(groupBySupplier(o).map((g) => [g.supplier, g.items.map((i) => i.slug)])).toEqual([["hhc", ["a", "c"]], ["oshi", ["b"]]]);
+    const o = makeOrder({
+      items: [
+        { slug: "a", name: "A", price: 1, qty: 1, supplier: "hhc" },
+        { slug: "b", name: "B", price: 1, qty: 1, supplier: "oshi" },
+        { slug: "c", name: "C", price: 1, qty: 1, supplier: "hhc" },
+      ],
+    });
+    expect(groupBySupplier(o).map((g) => [g.supplier, g.items.map((i) => i.slug)])).toEqual([
+      ["hhc", ["a", "c"]],
+      ["oshi", ["b"]],
+    ]);
   });
   it("order ids are CW- plus 6 unambiguous characters", () => {
     const ids = new Set(Array.from({ length: 500 }, newOrderId));

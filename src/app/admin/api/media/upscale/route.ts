@@ -14,6 +14,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ target: TARGET_4K, ...(await pendingUpscale(limit, after)) });
   } catch (e) {
     log.error("admin.upscale_list_failed", e);
-    return NextResponse.json({ error: "Could not list photos. Has migration 0006 been applied?" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not list photos. Has migration 0006 been applied?" },
+      { status: 500 },
+    );
   }
 }

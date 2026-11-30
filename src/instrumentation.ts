@@ -8,12 +8,23 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   const { log } = await import("./lib/log");
   const digest = (error as { digest?: string } | null)?.digest;
   // Redirects and notFound() are thrown as errors but are not failures.
-  if (typeof digest === "string" && /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK)/.test(digest)) return;
+  if (
+    typeof digest === "string" &&
+    /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK)/.test(digest)
+  )
+    return;
   const path = request.path.split("?")[0];
   log.error(
     "request.failed",
     error,
-    { method: request.method, path, routePath: context.routePath, routeType: context.routeType, renderSource: context.renderSource, digest },
+    {
+      method: request.method,
+      path,
+      routePath: context.routePath,
+      routeType: context.routeType,
+      renderSource: context.renderSource,
+      digest,
+    },
     { url: path, method: request.method },
   );
 };

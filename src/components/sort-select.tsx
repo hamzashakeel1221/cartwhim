@@ -3,7 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 // On a category page the sort jumps to /products with that category kept (sorted views are not indexed).
-export function SortSelect({ basePath, preset }: { basePath?: string; preset?: Record<string, string> }) {
+export function SortSelect({
+  basePath,
+  preset,
+}: {
+  basePath?: string;
+  preset?: Record<string, string>;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -15,7 +21,8 @@ export function SortSelect({ basePath, preset }: { basePath?: string; preset?: R
       onChange={(e) => {
         const next = new URLSearchParams(params);
         for (const [k, v] of Object.entries(preset ?? {})) next.set(k, v);
-        if (e.target.value === "featured") next.delete("sort"); else next.set("sort", e.target.value);
+        if (e.target.value === "featured") next.delete("sort");
+        else next.set("sort", e.target.value);
         router.push(`${basePath ?? pathname}?${next.toString()}`);
       }}
     >

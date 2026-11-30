@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { addReview, countPendingReviews, deleteReview, findReviewPhoto, listReviewsForAdmin, productReviews, publicName, reviewEligibility, setReviewStatus } from "@/lib/reviews";
+import {
+  addReview,
+  countPendingReviews,
+  deleteReview,
+  findReviewPhoto,
+  listReviewsForAdmin,
+  productReviews,
+  publicName,
+  reviewEligibility,
+  setReviewStatus,
+} from "@/lib/reviews";
 import { saveOrder, setOrderStatus } from "@/lib/orders";
 import { cf, resetCloudflare } from "./fake-cloudflare";
 import { addCustomer, jpeg, makeOrder } from "./helpers";
@@ -8,7 +18,10 @@ beforeEach(() => void resetCloudflare());
 
 async function buyer(id = "c1", phone = "03001234567") {
   const c = await addCustomer(id, { name: "Ali Raza Khan", phone });
-  const o = makeOrder({ customerId: id, customer: { name: "Ali", phone, city: "Lahore", address: "House 1, Street 2" } });
+  const o = makeOrder({
+    customerId: id,
+    customer: { name: "Ali", phone, city: "Lahore", address: "House 1, Street 2" },
+  });
   await saveOrder(o);
   return { c, o };
 }
@@ -31,7 +44,14 @@ describe("who can review", () => {
     expect(await reviewEligibility(c, "something-else")).toBe("not-buyer");
   });
   it("matches orders placed by phone before the account existed", async () => {
-    const o = makeOrder({ customer: { name: "Ali", phone: "+92 300 1234567", city: "Lahore", address: "House 1, Street 2" } });
+    const o = makeOrder({
+      customer: {
+        name: "Ali",
+        phone: "+92 300 1234567",
+        city: "Lahore",
+        address: "House 1, Street 2",
+      },
+    });
     await saveOrder(o);
     await setOrderStatus(o.id, "delivered");
     const c = await addCustomer("c9", { phone: "03001234567" });
@@ -43,7 +63,13 @@ describe("posting and approving reviews", () => {
   it("saves a pending review with photos, then shows it once approved", async () => {
     const { c, o } = await buyer();
     await setOrderStatus(o.id, "delivered");
-    expect(await addReview(c, "kitchen-scale", { rating: 4, comment: "Accurate and handy.", photos: [jpeg(10, 10).slice().buffer] })).toEqual({ ok: true });
+    expect(
+      await addReview(c, "kitchen-scale", {
+        rating: 4,
+        comment: "Accurate and handy.",
+        photos: [jpeg(10, 10).slice().buffer],
+      }),
+    ).toEqual({ ok: true });
     expect([...cf.env.MEDIA!.files.keys()][0]).toMatch(/^reviews\/.+\.jpg$/);
     expect((await productReviews("kitchen-scale")).reviews).toEqual([]); // waiting for approval
     expect(await countPendingReviews()).toBe(1);
@@ -58,17 +84,33 @@ describe("posting and approving reviews", () => {
   });
   it("one review per customer per product, buyers only, photos must be images", async () => {
     const { c, o } = await buyer();
-    expect(await addReview(c, "kitchen-scale", { rating: 5, comment: "Great", photos: [] })).toHaveProperty("error");
+    expect(
+      await addReview(c, "kitchen-scale", { rating: 5, comment: "Great", photos: [] }),
+    ).toHaveProperty("error");
     await setOrderStatus(o.id, "delivered");
-    expect(await addReview(c, "kitchen-scale", { rating: 5, comment: "Great", photos: [new TextEncoder().encode("<svg>").buffer] })).toEqual({ error: "Photos must be JPG, PNG or WebP." });
-    expect(await addReview(c, "kitchen-scale", { rating: 5, comment: "Great", photos: [] })).toEqual({ ok: true });
-    expect(await addReview(c, "kitchen-scale", { rating: 5, comment: "Again", photos: [] })).toEqual({ error: "You have already reviewed this product." });
+    expect(
+      await addReview(c, "kitchen-scale", {
+        rating: 5,
+        comment: "Great",
+        photos: [new TextEncoder().encode("<svg>").buffer],
+      }),
+    ).toEqual({ error: "Photos must be JPG, PNG or WebP." });
+    expect(
+      await addReview(c, "kitchen-scale", { rating: 5, comment: "Great", photos: [] }),
+    ).toEqual({ ok: true });
+    expect(
+      await addReview(c, "kitchen-scale", { rating: 5, comment: "Again", photos: [] }),
+    ).toEqual({ error: "You have already reviewed this product." });
   });
   it("averages ratings to one decimal and deletes reviews with their photos", async () => {
     for (const [i, rating] of [5, 4, 4].entries()) {
       const { c, o } = await buyer(`c${i}`, `0300000000${i}`);
       await setOrderStatus(o.id, "delivered");
-      await addReview(c, "kitchen-scale", { rating, comment: "ok", photos: i === 0 ? [jpeg(5, 5).slice().buffer] : [] });
+      await addReview(c, "kitchen-scale", {
+        rating,
+        comment: "ok",
+        photos: i === 0 ? [jpeg(5, 5).slice().buffer] : [],
+      });
     }
     for (const r of await listReviewsForAdmin("pending")) await setReviewStatus(r.id, "approved");
     expect((await productReviews("kitchen-scale")).average).toBe(4.3);
