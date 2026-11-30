@@ -34,7 +34,7 @@ export default async function EditProduct({ params }: { params: Promise<{ slug: 
               name: mine!.name, category: mine!.category, supplier: mine!.supplier, supplierSku: mine!.supplierSku ?? "", cost: mine!.cost?.toString() ?? "",
               price: String(mine!.price), compareAt: mine!.compareAt?.toString() ?? "", stock: String(mine!.stock), description: mine!.description,
               highlights: mine!.highlights.join("\n"), trending: !!mine!.tags?.includes("trending"), deal: !!mine!.tags?.includes("deal"), isNew: !!mine!.tags?.includes("new"),
-              scroll3d: mine!.scroll3d !== false, published: mine!.published,
+              scroll3d: mine!.scroll3d !== false, published: mine!.published, needsCustomization: mine!.needsCustomization,
             }}
           />
         </div>

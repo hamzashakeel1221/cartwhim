@@ -59,4 +59,5 @@ export const productInputSchema = z.object({
   tags: z.array(z.enum(["trending", "deal", "new"])).max(3),
   scroll3d: z.boolean(),
   published: z.boolean(),
+  needsCustomization: z.boolean().optional(),
 });
