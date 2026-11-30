@@ -29,13 +29,13 @@ npm run preview                  # runs the real Cloudflare build locally
 
 ## Where to change things
 
-| What | File |
-|---|---|
-| Store name, WhatsApp number, delivery fee, free delivery limit | `src/lib/store-config.ts` |
-| Products and categories | `src/lib/catalog.ts` |
-| Suppliers | `src/lib/suppliers.ts` |
-| Brand colours and fonts | `src/app/globals.css`, `src/app/layout.tsx` |
-| Database tables | `migrations/` |
+| What                                                           | File                                        |
+| -------------------------------------------------------------- | ------------------------------------------- |
+| Store name, WhatsApp number, delivery fee, free delivery limit | `src/lib/store-config.ts`                   |
+| Products and categories                                        | `src/lib/catalog.ts`                        |
+| Suppliers                                                      | `src/lib/suppliers.ts`                      |
+| Brand colours and fonts                                        | `src/app/globals.css`, `src/app/layout.tsx` |
+| Database tables                                                | `migrations/`                               |
 
 Each product has a `supplier` (id from `suppliers.ts`), an optional `supplierSku` (the supplier's product code) and an optional `cost` (what the supplier charges you). These are never shown to shoppers. Real photos go in `public/products/` and are listed in the product's `images` array; until then a branded placeholder is shown.
 

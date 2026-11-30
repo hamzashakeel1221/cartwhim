@@ -15,7 +15,8 @@ const fromSqlite = (row: Row | undefined): Row | undefined => {
 };
 
 const toSqlite = (v: unknown): SQLInputValue => {
-  if (v === undefined) throw new Error("D1_TYPE_ERROR: Type 'undefined' not supported for value 'undefined'");
+  if (v === undefined)
+    throw new Error("D1_TYPE_ERROR: Type 'undefined' not supported for value 'undefined'");
   if (v instanceof ArrayBuffer) return new Uint8Array(v);
   if (ArrayBuffer.isView(v)) return new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
   if (typeof v === "boolean") return v ? 1 : 0;
@@ -23,7 +24,11 @@ const toSqlite = (v: unknown): SQLInputValue => {
 };
 
 export class FakeStatement {
-  constructor(private db: FakeD1, readonly sql: string, private params: unknown[] = []) {}
+  constructor(
+    private db: FakeD1,
+    readonly sql: string,
+    private params: unknown[] = [],
+  ) {}
   bind(...params: unknown[]) {
     return new FakeStatement(this.db, this.sql, params);
   }
@@ -41,19 +46,27 @@ export class FakeStatement {
     return (col ? row[col] : row) as T;
   }
   async all<T = Row>() {
-    const results = (this.stmt().all(...this.params.map(toSqlite)) as Row[]).map((r) => fromSqlite(r)!) as T[];
+    const results = (this.stmt().all(...this.params.map(toSqlite)) as Row[]).map((r) =>
+      fromSqlite(r)!,
+    ) as T[];
     return { results, success: true, meta: { rows_read: results.length } };
   }
   async run() {
     const r = this.stmt().run(...this.params.map(toSqlite));
-    return { results: [], success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
+    return {
+      results: [],
+      success: true,
+      meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) },
+    };
   }
   async raw<T = unknown[]>() {
     return (await this.all<Row>()).results.map((r) => Object.values(r)) as T[];
   }
   /** Used by batch: reads return rows, writes return an empty list, like D1. */
   async exec() {
-    return /^\s*(select|with)\b/i.test(this.sql) || /\breturning\b/i.test(this.sql) ? this.all() : this.run();
+    return /^\s*(select|with)\b/i.test(this.sql) || /\breturning\b/i.test(this.sql)
+      ? this.all()
+      : this.run();
   }
 }
 
@@ -65,7 +78,10 @@ export class FakeD1 {
 
   constructor() {
     const dir = join(__dirname, "..", "migrations");
-    for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) this.sqlite.exec(readFileSync(join(dir, f), "utf8"));
+    for (const f of readdirSync(dir)
+      .filter((x) => x.endsWith(".sql"))
+      .sort())
+      this.sqlite.exec(readFileSync(join(dir, f), "utf8"));
   }
   prepare(sql: string) {
     return new FakeStatement(this, sql);
@@ -105,12 +121,19 @@ export class FakeR2 {
       json: async () => JSON.parse(new TextDecoder().decode(bytes)),
     };
   }
-  async put(key: string, value: ArrayBuffer | Uint8Array | string | ReadableStream, opts?: { httpMetadata?: { contentType?: string } }) {
+  async put(
+    key: string,
+    value: ArrayBuffer | Uint8Array | string | ReadableStream,
+    opts?: { httpMetadata?: { contentType?: string } },
+  ) {
     const body =
-      typeof value === "string" ? new TextEncoder().encode(value)
-      : value instanceof ArrayBuffer ? new Uint8Array(value)
-      : value instanceof Uint8Array ? value
-      : new Uint8Array(await new Response(value).arrayBuffer());
+      typeof value === "string"
+        ? new TextEncoder().encode(value)
+        : value instanceof ArrayBuffer
+          ? new Uint8Array(value)
+          : value instanceof Uint8Array
+            ? value
+            : new Uint8Array(await new Response(value).arrayBuffer());
     this.files.set(key, { body, contentType: opts?.httpMetadata?.contentType });
     return { key };
   }
@@ -120,7 +143,9 @@ export class FakeR2 {
   }
   async head(key: string) {
     const o = this.files.get(key);
-    return o ? { key, size: o.body.byteLength, httpMetadata: { contentType: o.contentType } } : null;
+    return o
+      ? { key, size: o.body.byteLength, httpMetadata: { contentType: o.contentType } }
+      : null;
   }
   async delete(keys: string | string[]) {
     for (const k of Array.isArray(keys) ? keys : [keys]) this.files.delete(k);
@@ -129,7 +154,10 @@ export class FakeR2 {
 
 export type FakeEnv = { DB: FakeD1; MEDIA?: FakeR2; IMAGES?: unknown };
 
-export const cf: { env: FakeEnv; waitUntil: Promise<unknown>[] } = { env: { DB: new FakeD1(), MEDIA: new FakeR2() }, waitUntil: [] };
+export const cf: { env: FakeEnv; waitUntil: Promise<unknown>[] } = {
+  env: { DB: new FakeD1(), MEDIA: new FakeR2() },
+  waitUntil: [],
+};
 
 /** A fresh, empty database and bucket. Call in beforeEach. */
 export function resetCloudflare(env: Partial<FakeEnv> = {}) {

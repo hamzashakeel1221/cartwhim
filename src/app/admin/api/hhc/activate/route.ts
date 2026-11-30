@@ -11,6 +11,9 @@ export async function POST(req: Request) {
     const res = await activateHhcKey(site);
     return NextResponse.json({ ...res, site }, { status: res.ok ? 200 : 400 });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof HhcError ? e.message : "Could not reach HHC" }, { status: 502 });
+    return NextResponse.json(
+      { error: e instanceof HhcError ? e.message : "Could not reach HHC" },
+      { status: 502 },
+    );
   }
 }

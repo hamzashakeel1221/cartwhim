@@ -68,7 +68,16 @@ export function productLd(p: Product) {
     sku: productSku(p),
     image: p.images?.length ? p.images.map(abs) : [abs(`/products/${p.slug}/opengraph-image`)],
     category: getCategory(p.category)?.name,
-    ...(p.reviews > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews, bestRating: 5 } } : {}),
+    ...(p.reviews > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: p.rating,
+            reviewCount: p.reviews,
+            bestRating: 5,
+          },
+        }
+      : {}),
     offers: {
       "@type": "Offer",
       url: abs(`/products/${p.slug}`),
@@ -82,7 +91,11 @@ export function productLd(p: Product) {
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
-        shippingRate: { "@type": "MonetaryAmount", currency: "PKR", value: p.price >= store.shipping.freeOver ? 0 : store.shipping.flatFee },
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          currency: "PKR",
+          value: p.price >= store.shipping.freeOver ? 0 : store.shipping.flatFee,
+        },
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
           handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
@@ -98,7 +111,12 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: abs(it.path) })),
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      item: abs(it.path),
+    })),
   };
 }
 
@@ -112,7 +130,12 @@ export function itemListLd(c: Category, list: Product[]) {
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: list.length,
-      itemListElement: list.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/products/${p.slug}`), name: p.name })),
+      itemListElement: list.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: abs(`/products/${p.slug}`),
+        name: p.name,
+      })),
     },
   };
 }
@@ -121,10 +144,19 @@ export function faqLd(faqs: { q: string; a: string }[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
   };
 }
 
 export function JsonLd({ data }: { data: object | object[] }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+    />
+  );
 }

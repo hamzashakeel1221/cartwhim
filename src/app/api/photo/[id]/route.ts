@@ -32,7 +32,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     } catch (e) {
       if (attempt >= 2) {
         console.error("Could not look up photo", id, e);
-        return new Response("Busy, try again", { status: 503, headers: { "Retry-After": "1", "Cache-Control": "no-store" } });
+        return new Response("Busy, try again", {
+          status: 503,
+          headers: { "Retry-After": "1", "Cache-Control": "no-store" },
+        });
       }
       await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
     }
@@ -41,7 +44,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (media.link) return Response.redirect(media.link, 302);
   if (media.legacy) {
     return new Response(media.legacy, {
-      headers: { "Content-Type": media.mime, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },
+      headers: {
+        "Content-Type": media.mime,
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   }
 
@@ -50,10 +57,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const { env } = await getCloudflareContext({ async: true });
       const obj = await (await bucket()).get(media.key!);
       if (obj && env.IMAGES) {
-        const out = await env.IMAGES.input(obj.body).transform({ width: w, fit: "scale-down" }).output({ format: "image/webp", quality: 88 });
+        const out = await env.IMAGES.input(obj.body)
+          .transform({ width: w, fit: "scale-down" })
+          .output({ format: "image/webp", quality: 88 });
         const body = await out.response().arrayBuffer();
         const res = new Response(body, {
-          headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" },
+          headers: {
+            "Content-Type": "image/webp",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+          },
         });
         await cache.put(req.url, res.clone()).catch(() => {});
         return res;

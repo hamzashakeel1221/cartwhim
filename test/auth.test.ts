@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createSession, destroySession, findCustomerForLogin, getCustomer, hashPassword, recordFailedAttempt, tooManyAttempts, verifyPassword } from "@/lib/auth";
+import {
+  createSession,
+  destroySession,
+  findCustomerForLogin,
+  getCustomer,
+  hashPassword,
+  recordFailedAttempt,
+  tooManyAttempts,
+  verifyPassword,
+} from "@/lib/auth";
 import { clientIp, hit, overLimit } from "@/lib/rate-limit";
 import { cf, resetCloudflare } from "./fake-cloudflare";
 import { cookieJar } from "./setup";
@@ -28,7 +37,9 @@ describe("sessions", () => {
     await createSession("c1");
     const token = cookieJar.get("cw_session")!;
     expect(token).toMatch(/^[0-9a-f]{64}$/);
-    const stored = await cf.env.DB.prepare("SELECT token_hash FROM sessions").first<{ token_hash: string }>();
+    const stored = await cf.env.DB.prepare("SELECT token_hash FROM sessions").first<{
+      token_hash: string;
+    }>();
     expect(stored!.token_hash).not.toBe(token);
     expect(await getCustomer()).toMatchObject({ id: "c1", name: "Sara Ali" });
   });
@@ -42,7 +53,9 @@ describe("sessions", () => {
   it("ignores expired sessions and made-up tokens", async () => {
     await addCustomer("c1");
     await createSession("c1");
-    await cf.env.DB.prepare("UPDATE sessions SET expires_at = ?").bind("2000-01-01T00:00:00Z").run();
+    await cf.env.DB.prepare("UPDATE sessions SET expires_at = ?")
+      .bind("2000-01-01T00:00:00Z")
+      .run();
     expect(await getCustomer()).toBeNull();
     cookieJar.set("cw_session", "f".repeat(64));
     expect(await getCustomer()).toBeNull();
@@ -70,8 +83,12 @@ describe("rate limits", () => {
     expect(await overLimit("order:ip:1.2.3.4", 3, 3600_000)).toBe(false);
   });
   it("reads the visitor's IP from Cloudflare's header first", () => {
-    expect(clientIp(new Headers({ "cf-connecting-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2" }))).toBe("1.1.1.1");
-    expect(clientIp(new Request("https://x", { headers: { "x-forwarded-for": "3.3.3.3, 4.4.4.4" } }))).toBe("3.3.3.3");
+    expect(
+      clientIp(new Headers({ "cf-connecting-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2" })),
+    ).toBe("1.1.1.1");
+    expect(
+      clientIp(new Request("https://x", { headers: { "x-forwarded-for": "3.3.3.3, 4.4.4.4" } })),
+    ).toBe("3.3.3.3");
     expect(clientIp(new Headers())).toBe("unknown");
   });
 });

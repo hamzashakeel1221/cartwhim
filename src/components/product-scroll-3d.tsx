@@ -31,11 +31,17 @@ export function ProductScroll3D({ product }: { product: Product }) {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mw = window.matchMedia("(max-width: 639px)");
-    const sync = () => { setReduced(mq.matches); setNarrow(mw.matches); };
+    const sync = () => {
+      setReduced(mq.matches);
+      setNarrow(mw.matches);
+    };
     sync();
     mq.addEventListener("change", sync);
     mw.addEventListener("change", sync);
-    return () => { mq.removeEventListener("change", sync); mw.removeEventListener("change", sync); };
+    return () => {
+      mq.removeEventListener("change", sync);
+      mw.removeEventListener("change", sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -64,21 +70,29 @@ export function ProductScroll3D({ product }: { product: Product }) {
       aria-roledescription="carousel"
       aria-label={`${product.name} photos`}
       className="relative mt-12 overflow-hidden bg-ink py-10 text-white sm:mt-16 sm:py-14"
-      onKeyDown={(e) => { if (e.key === "ArrowRight") go(active + 1); if (e.key === "ArrowLeft") go(active - 1); }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") go(active + 1);
+        if (e.key === "ArrowLeft") go(active - 1);
+      }}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_55%,rgba(226,83,31,0.22),transparent_70%)]" />
-      <div className="pointer-events-none absolute inset-0 opacity-50 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1.5px)] [background-size:46px_46px]" />
+      <div className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1.5px)] [background-size:46px_46px] opacity-50" />
 
       <div className="container-x relative text-center">
         <h2 className="mx-auto max-w-2xl text-2xl font-bold sm:text-4xl">Take a closer look</h2>
-        <p className="mt-1.5 text-sm text-white/65">{narrow ? "Swipe through the photos" : "Use the arrows or click a photo"}</p>
+        <p className="mt-1.5 text-sm text-white/65">
+          {narrow ? "Swipe through the photos" : "Use the arrows or click a photo"}
+        </p>
       </div>
 
       <div
         className="relative mx-auto mt-6 h-[min(72vw,380px)] max-w-5xl touch-pan-y select-none [perspective:1100px] sm:mt-8"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        onTouchStart={(e) => { setPaused(true); touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+        onTouchStart={(e) => {
+          setPaused(true);
+          touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }}
         onTouchEnd={(e) => {
           const s = touch.current;
           touch.current = null;
@@ -104,7 +118,7 @@ export function ProductScroll3D({ product }: { product: Product }) {
                 aria-label={`Show photo ${i + 1} of ${n}`}
                 aria-current={a === 0}
                 onClick={() => go(i)}
-                className="absolute left-1/2 top-0 aspect-square h-full overflow-hidden rounded-3xl bg-white shadow-[0_30px_70px_rgba(0,0,0,0.5)] transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] [backface-visibility:hidden] motion-reduce:transition-none"
+                className="absolute top-0 left-1/2 aspect-square h-full overflow-hidden rounded-3xl bg-white shadow-[0_30px_70px_rgba(0,0,0,0.5)] transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] [backface-visibility:hidden] motion-reduce:transition-none"
                 style={{
                   transform: `translateX(calc(-50% + ${d * step}%)) translateZ(${-a * 180}px) rotateY(${Math.max(-1, Math.min(1, d)) * -32}deg) scale(${1 - Math.min(a, 2) * 0.08})`,
                   opacity: hidden ? 0 : a === 0 ? 1 : 0.75,
@@ -113,22 +127,44 @@ export function ProductScroll3D({ product }: { product: Product }) {
                   pointerEvents: hidden ? "none" : "auto",
                 }}
               >
-                <Image src={photoSrc(src, 800)} alt={`${product.name} view ${i + 1}`} fill sizes="(max-width: 640px) 72vw, 380px" unoptimized className="object-contain p-3" />
+                <Image
+                  src={photoSrc(src, 800)}
+                  alt={`${product.name} view ${i + 1}`}
+                  fill
+                  sizes="(max-width: 640px) 72vw, 380px"
+                  unoptimized
+                  className="object-contain p-3"
+                />
               </button>
             );
           })}
         </div>
 
-        <button type="button" onClick={() => go(active - 1)} aria-label="Previous photo" className="absolute left-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25 sm:grid">
+        <button
+          type="button"
+          onClick={() => go(active - 1)}
+          aria-label="Previous photo"
+          className="absolute top-1/2 left-3 z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25 sm:grid"
+        >
           <ChevronLeft className="h-6 w-6" />
         </button>
-        <button type="button" onClick={() => go(active + 1)} aria-label="Next photo" className="absolute right-3 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25 sm:grid">
+        <button
+          type="button"
+          onClick={() => go(active + 1)}
+          aria-label="Next photo"
+          className="absolute top-1/2 right-3 z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25 sm:grid"
+        >
           <ChevronRight className="h-6 w-6" />
         </button>
       </div>
 
       <div className="container-x relative mt-6 flex flex-col items-center gap-4 text-center">
-        <p className="min-h-[1.5rem] max-w-md text-sm font-medium text-white/85 sm:text-base" aria-live="polite">{caption}</p>
+        <p
+          className="min-h-[1.5rem] max-w-md text-sm font-medium text-white/85 sm:text-base"
+          aria-live="polite"
+        >
+          {caption}
+        </p>
         <div className="flex gap-1.5">
           {photos.map((_, i) => (
             <button
@@ -142,7 +178,11 @@ export function ProductScroll3D({ product }: { product: Product }) {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <p className="price font-display text-2xl font-bold">{formatPKR(product.price)}</p>
-          <button onClick={() => add(product.slug, 1, { openDrawer: true })} disabled={product.stock <= 0} className="btn btn-primary">
+          <button
+            onClick={() => add(product.slug, 1, { openDrawer: true })}
+            disabled={product.stock <= 0}
+            className="btn btn-primary"
+          >
             <ShoppingCart className="h-5 w-5" /> {product.stock > 0 ? "Add to cart" : "Sold out"}
           </button>
         </div>

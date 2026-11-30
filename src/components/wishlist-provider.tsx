@@ -25,7 +25,9 @@ function load(key: string): string[] {
 }
 
 function save(key: string, v: string[]) {
-  try { localStorage.setItem(key, JSON.stringify(v)); } catch {}
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {}
 }
 
 // Wishlist and "recently viewed" are kept in the browser, no login needed.
@@ -56,7 +58,10 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const value = useMemo(() => ({ slugs, ready, recent, toggle, markViewed, has: (s: string) => slugs.includes(s) }), [slugs, ready, recent, toggle, markViewed]);
+  const value = useMemo(
+    () => ({ slugs, ready, recent, toggle, markViewed, has: (s: string) => slugs.includes(s) }),
+    [slugs, ready, recent, toggle, markViewed],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

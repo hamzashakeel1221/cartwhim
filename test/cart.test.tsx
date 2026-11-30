@@ -11,19 +11,49 @@ const { WishlistProvider, useWishlist } = await import("@/components/wishlist-pr
 const { products } = await import("@/lib/catalog");
 
 const builtIn = products.find((p) => p.stock >= 3 && p.price < 1000)!;
-const adminProduct = { slug: "admin-thing", name: "Admin Thing", category: "home-kitchen", supplier: "hhc", price: 2500, rating: 0, reviews: 0, stock: 2, icon: "x", description: "", highlights: [], fromAdmin: true };
-const withOptions = { ...adminProduct, slug: "tee", name: "Tee", price: 809, stock: 10, hasOptions: true };
+const adminProduct = {
+  slug: "admin-thing",
+  name: "Admin Thing",
+  category: "home-kitchen",
+  supplier: "hhc",
+  price: 2500,
+  rating: 0,
+  reviews: 0,
+  stock: 2,
+  icon: "x",
+  description: "",
+  highlights: [],
+  fromAdmin: true,
+};
+const withOptions = {
+  ...adminProduct,
+  slug: "tee",
+  name: "Tee",
+  price: 809,
+  stock: 10,
+  hasOptions: true,
+};
 
 let catalogResponse: unknown;
 beforeEach(() => {
   localStorage.clear();
   push.mockClear();
-  catalogResponse = { added: [adminProduct, withOptions], photos: { "admin-thing": { images: ["/api/photo/1"], thumbs: ["/api/photo/1?s=thumb"] } } };
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(catalogResponse))));
+  catalogResponse = {
+    added: [adminProduct, withOptions],
+    photos: { "admin-thing": { images: ["/api/photo/1"], thumbs: ["/api/photo/1?s=thumb"] } },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(catalogResponse))),
+  );
 });
 afterEach(() => vi.unstubAllGlobals());
 
-type Api = { cart: ReturnType<typeof useCart>; catalog: ReturnType<typeof useCatalog>; wish: ReturnType<typeof useWishlist> };
+type Api = {
+  cart: ReturnType<typeof useCart>;
+  catalog: ReturnType<typeof useCatalog>;
+  wish: ReturnType<typeof useWishlist>;
+};
 function mount() {
   const api = {} as Api;
   function Probe() {
@@ -32,7 +62,15 @@ function mount() {
     api.wish = useWishlist();
     return null;
   }
-  render(<CatalogProvider><CartProvider><WishlistProvider><Probe /></WishlistProvider></CartProvider></CatalogProvider>);
+  render(
+    <CatalogProvider>
+      <CartProvider>
+        <WishlistProvider>
+          <Probe />
+        </WishlistProvider>
+      </CartProvider>
+    </CatalogProvider>,
+  );
   return api;
 }
 
@@ -47,7 +85,10 @@ describe("catalog in the browser", () => {
     expect(api.catalog.products[0].slug).toBe("admin-thing");
   });
   it("still works with built-in products if /api/catalog fails", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("error", { status: 503 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("error", { status: 503 })),
+    );
     const api = mount();
     await waitFor(() => expect(api.catalog.loaded).toBe(true));
     expect(api.catalog.getProduct("admin-thing")).toBeUndefined();
@@ -59,7 +100,15 @@ describe("cart", () => {
   it("is not ready until the catalog has loaded, so checkout never shows an empty cart by mistake", async () => {
     localStorage.setItem("cartwhim-cart-v1", JSON.stringify([{ slug: "admin-thing", qty: 1 }]));
     let release!: () => void;
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((r) => (release = () => r(new Response(JSON.stringify(catalogResponse)))))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>(
+            (r) => (release = () => r(new Response(JSON.stringify(catalogResponse)))),
+          ),
+      ),
+    );
     const api = mount();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(api.cart.ready).toBe(false);
@@ -86,10 +135,19 @@ describe("cart", () => {
     act(() => api.cart.add("tee"));
     expect(api.cart.count).toBe(0);
     expect(push).toHaveBeenCalledWith("/products/tee");
-    act(() => api.cart.add("tee", 1, { variant: { id: "v1", name: "Red / M", price: 909, stock: 1 } }));
-    act(() => api.cart.add("tee", 1, { variant: { id: "v2", name: "Blue / L", price: 809, stock: 4 } }));
-    act(() => api.cart.add("tee", 3, { variant: { id: "v1", name: "Red / M", price: 909, stock: 1 } }));
-    expect(api.cart.lines.map((l) => [l.key, l.qty, l.product.price])).toEqual([["tee~v1", 1, 909], ["tee~v2", 1, 809]]);
+    act(() =>
+      api.cart.add("tee", 1, { variant: { id: "v1", name: "Red / M", price: 909, stock: 1 } }),
+    );
+    act(() =>
+      api.cart.add("tee", 1, { variant: { id: "v2", name: "Blue / L", price: 809, stock: 4 } }),
+    );
+    act(() =>
+      api.cart.add("tee", 3, { variant: { id: "v1", name: "Red / M", price: 909, stock: 1 } }),
+    );
+    expect(api.cart.lines.map((l) => [l.key, l.qty, l.product.price])).toEqual([
+      ["tee~v1", 1, 909],
+      ["tee~v2", 1, 809],
+    ]);
   });
   it("changes quantity, removes, clears, and remembers the cart", async () => {
     const api = mount();
@@ -97,7 +155,9 @@ describe("cart", () => {
     act(() => api.cart.add(builtIn.slug, 1));
     act(() => api.cart.setQty(builtIn.slug, 3));
     expect(api.cart.count).toBe(3);
-    expect(JSON.parse(localStorage.getItem("cartwhim-cart-v1")!)).toEqual([{ slug: builtIn.slug, qty: 3 }]);
+    expect(JSON.parse(localStorage.getItem("cartwhim-cart-v1")!)).toEqual([
+      { slug: builtIn.slug, qty: 3 },
+    ]);
     act(() => api.cart.setQty(builtIn.slug, 0));
     expect(api.cart.count).toBe(0);
     act(() => api.cart.add(builtIn.slug, 1));
@@ -108,7 +168,13 @@ describe("cart", () => {
     expect(api.cart.lines).toEqual([]);
   });
   it("hides products that left the store and ignores a broken saved cart", async () => {
-    localStorage.setItem("cartwhim-cart-v1", JSON.stringify([{ slug: "gone", qty: 1 }, { slug: builtIn.slug, qty: 1 }]));
+    localStorage.setItem(
+      "cartwhim-cart-v1",
+      JSON.stringify([
+        { slug: "gone", qty: 1 },
+        { slug: builtIn.slug, qty: 1 },
+      ]),
+    );
     const api = mount();
     await waitFor(() => expect(api.cart.ready).toBe(true));
     expect(api.cart.lines.map((l) => l.slug)).toEqual([builtIn.slug]);

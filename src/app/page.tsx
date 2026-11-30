@@ -26,12 +26,25 @@ export default async function Home() {
   const products = await getCatalog();
   const bySlug = (slug: string) => products.find((p) => p.slug === slug);
   const trending = products.filter((p) => p.tags?.includes("trending"));
-  const deals = [...products].sort((a, b) => (discountPercent(b.price, b.compareAt) ?? 0) - (discountPercent(a.price, a.compareAt) ?? 0)).slice(0, 8);
+  const deals = [...products]
+    .sort(
+      (a, b) =>
+        (discountPercent(b.price, b.compareAt) ?? 0) - (discountPercent(a.price, a.compareAt) ?? 0),
+    )
+    .slice(0, 8);
   const fresh = products.filter((p) => p.tags?.includes("new")).slice(0, 8);
   const maxOff = Math.max(0, ...products.map((p) => discountPercent(p.price, p.compareAt) ?? 0));
-  const heroPicks = ["kids-lcd-writing-tablet-8-5", "tummy-trimmer-single-spring", "digital-luggage-scale-50kg"].map(bySlug).filter(Boolean) as Product[];
+  const heroPicks = [
+    "kids-lcd-writing-tablet-8-5",
+    "tummy-trimmer-single-spring",
+    "digital-luggage-scale-50kg",
+  ]
+    .map(bySlug)
+    .filter(Boolean) as Product[];
   const inCat = (slug: string) => products.filter((p) => p.category === slug);
-  const cats = categories.map((c) => ({ ...c, items: inCat(c.slug) })).filter((c) => c.items.length);
+  const cats = categories
+    .map((c) => ({ ...c, items: inCat(c.slug) }))
+    .filter((c) => c.items.length);
   const fromPrice = (slug: string) => Math.min(...inCat(slug).map((p) => p.price));
 
   return (
@@ -42,15 +55,29 @@ export default async function Home() {
       <section className="container-x pt-6 sm:pt-12">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
           <div>
-            <h1 className="text-[2.6rem] font-extrabold leading-[0.98] sm:text-6xl lg:text-[4.6rem]">
+            <h1 className="text-[2.6rem] leading-[0.98] font-extrabold sm:text-6xl lg:text-[4.6rem]">
               Everything you want, <span className="text-brand-600">on a whim.</span>
             </h1>
             <p className="mt-5 max-w-[34rem] text-[15px] leading-relaxed text-stone-600 sm:text-lg">
-              Useful gadgets, home helpers and learning toys, picked for quality and delivered anywhere in Pakistan. Open the parcel, check it, then pay the rider.
+              Useful gadgets, home helpers and learning toys, picked for quality and delivered
+              anywhere in Pakistan. Open the parcel, check it, then pay the rider.
             </p>
             <div className="mt-7 flex gap-3">
-              <Link href="/products" className="btn btn-primary flex-1 py-3.5 sm:flex-none sm:px-8">Shop now <ArrowRight className="h-4 w-4" /></Link>
-              <Link href="/products?tag=deal" className="btn btn-ghost flex-1 py-3.5 sm:flex-none sm:px-6">Deals<span className="hidden sm:inline">{maxOff ? `, up to ${maxOff}% off` : ""}</span>{maxOff ? <span className="price rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-white sm:hidden">-{maxOff}%</span> : null}</Link>
+              <Link href="/products" className="btn btn-primary flex-1 py-3.5 sm:flex-none sm:px-8">
+                Shop now <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/products?tag=deal"
+                className="btn btn-ghost flex-1 py-3.5 sm:flex-none sm:px-6"
+              >
+                Deals
+                <span className="hidden sm:inline">{maxOff ? `, up to ${maxOff}% off` : ""}</span>
+                {maxOff ? (
+                  <span className="price rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-white sm:hidden">
+                    -{maxOff}%
+                  </span>
+                ) : null}
+              </Link>
             </div>
           </div>
           <HeroPicks picks={heroPicks} />
@@ -59,13 +86,16 @@ export default async function Home() {
 
       {/* Promises: one quiet band, not four boxes */}
       <section className="container-x mt-10 sm:mt-14" aria-label="Why shop with us">
-        <ul className="scrollbar-none -mx-4 flex overflow-x-auto border-y border-line px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+        <ul className="-mx-4 flex scrollbar-none overflow-x-auto border-y border-line px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
           {perks.map(({ icon: I, title, text }, i) => (
-            <li key={title} className={`flex shrink-0 items-center gap-3 py-4 pr-6 sm:pr-4 ${i ? "border-l border-line pl-6 sm:pl-5" : ""}`}>
+            <li
+              key={title}
+              className={`flex shrink-0 items-center gap-3 py-4 pr-6 sm:pr-4 ${i ? "border-l border-line pl-6 sm:pl-5" : ""}`}
+            >
               <I className="h-5 w-5 shrink-0 text-brand-600" strokeWidth={1.8} />
               <div>
-                <p className="whitespace-nowrap text-sm font-semibold">{title}</p>
-                <p className="whitespace-nowrap text-xs text-stone-500">{text}</p>
+                <p className="text-sm font-semibold whitespace-nowrap">{title}</p>
+                <p className="text-xs whitespace-nowrap text-stone-500">{text}</p>
               </div>
             </li>
           ))}
@@ -75,14 +105,29 @@ export default async function Home() {
       {/* Categories, shown with a real product from each */}
       <section className="container-x mt-12 sm:mt-16">
         <SectionHead title="Shop by category" href="/categories" />
-        <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
+        <div className="-mx-4 flex scrollbar-none gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
           {cats.map((c) => (
-            <Link key={c.slug} href={`/category/${c.slug}`} className="group w-[38%] shrink-0 sm:w-auto">
+            <Link
+              key={c.slug}
+              href={`/category/${c.slug}`}
+              className="group w-[38%] shrink-0 sm:w-auto"
+            >
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-                {photo(c.items[0]) && <Image src={photoSrc(photo(c.items[0])!, 600)} unoptimized={isOwnPhoto(photo(c.items[0])!)} alt={c.items[0].name} fill sizes="(max-width: 640px) 40vw, 16vw" className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]" />}
+                {photo(c.items[0]) && (
+                  <Image
+                    src={photoSrc(photo(c.items[0])!, 600)}
+                    unoptimized={isOwnPhoto(photo(c.items[0])!)}
+                    alt={c.items[0].name}
+                    fill
+                    sizes="(max-width: 640px) 40vw, 16vw"
+                    className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]"
+                  />
+                )}
               </div>
-              <p className="mt-2 text-sm font-semibold leading-tight">{c.name}</p>
-              <p className="text-xs text-stone-500">{c.items.length} product{c.items.length === 1 ? "" : "s"}</p>
+              <p className="mt-2 text-sm leading-tight font-semibold">{c.name}</p>
+              <p className="text-xs text-stone-500">
+                {c.items.length} product{c.items.length === 1 ? "" : "s"}
+              </p>
             </Link>
           ))}
         </div>
@@ -97,45 +142,85 @@ export default async function Home() {
           </div>
           <Countdown />
         </div>
-        <div className="snap-row">{deals.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
+        <div className="snap-row">
+          {deals.map((p) => (
+            <ProductCard key={p.slug} product={p} />
+          ))}
+        </div>
       </section>
 
       {/* Trending */}
       <section className="container-x mt-12 sm:mt-16">
         <SectionHead title="Trending in Pakistan" href="/products?sort=popular" />
-        <div className="snap-row">{trending.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
+        <div className="snap-row">
+          {trending.map((p) => (
+            <ProductCard key={p.slug} product={p} />
+          ))}
+        </div>
       </section>
 
       {/* Two collections */}
       <section className="container-x mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 sm:gap-4">
-        <Collection href="/category/home-kitchen" title="Organise your home" price={fromPrice("home-kitchen")} items={inCat("home-kitchen")} tone="bg-[#efe6da]" />
-        <Collection href="/category/kids-toys" title="Screen-free learning toys" price={fromPrice("kids-toys")} items={inCat("kids-toys")} tone="bg-[#e3ebe1]" />
+        <Collection
+          href="/category/home-kitchen"
+          title="Organise your home"
+          price={fromPrice("home-kitchen")}
+          items={inCat("home-kitchen")}
+          tone="bg-[#efe6da]"
+        />
+        <Collection
+          href="/category/kids-toys"
+          title="Screen-free learning toys"
+          price={fromPrice("kids-toys")}
+          items={inCat("kids-toys")}
+          tone="bg-[#e3ebe1]"
+        />
       </section>
 
       {/* New arrivals */}
       <section className="container-x mt-12 sm:mt-16">
         <SectionHead title="Just landed" href="/products?sort=new" />
-        <div className="snap-row">{fresh.map((p) => <ProductCard key={p.slug} product={p} />)}</div>
+        <div className="snap-row">
+          {fresh.map((p) => (
+            <ProductCard key={p.slug} product={p} />
+          ))}
+        </div>
       </section>
 
-      <div className="container-x"><RecentlyViewed /></div>
+      <div className="container-x">
+        <RecentlyViewed />
+      </div>
 
       {/* Cash on Delivery + WhatsApp */}
       <section className="container-x mt-14 sm:mt-20">
         <div className="overflow-hidden rounded-[1.75rem] bg-ink px-6 py-9 text-white sm:px-12 sm:py-14">
           <div className="grid items-end gap-8 lg:grid-cols-[1.4fr_1fr]">
             <div>
-              <h2 className="text-3xl font-bold leading-tight sm:text-5xl">No card? Pay cash at your door.</h2>
-              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">Open the parcel, check your item, then pay the rider. Prefer chatting? Send us your order on WhatsApp.</p>
+              <h2 className="text-3xl leading-tight font-bold sm:text-5xl">
+                No card? Pay cash at your door.
+              </h2>
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">
+                Open the parcel, check your item, then pay the rider. Prefer chatting? Send us your
+                order on WhatsApp.
+              </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/products" className="btn btn-primary">Start shopping</Link>
-                <a href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent("Hi CartWhim, I want to place an order.")}`} className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15">
+                <Link href="/products" className="btn btn-primary">
+                  Start shopping
+                </Link>
+                <a
+                  href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent("Hi CartWhim, I want to place an order.")}`}
+                  className="btn bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/15"
+                >
                   <MessageCircle className="h-5 w-5" /> Order on WhatsApp
                 </a>
               </div>
             </div>
             <dl className="grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-5 lg:border-t-0 lg:pt-0">
-              {[["50+", "cities"], ["24h", "dispatch"], [`${store.returnDays} days`, "to return"]].map(([a, b]) => (
+              {[
+                ["50+", "cities"],
+                ["24h", "dispatch"],
+                [`${store.returnDays} days`, "to return"],
+              ].map(([a, b]) => (
                 <div key={b} className="px-3 first:pl-0">
                   <dt className="sr-only">{b}</dt>
                   <dd className="font-display text-2xl font-bold sm:text-3xl">{a}</dd>
@@ -150,15 +235,37 @@ export default async function Home() {
       {/* FAQ: title and store story on the left, answers on the right */}
       <section className="container-x mt-14 sm:mt-20">
         <div className="grid border-y border-dashed border-line lg:grid-cols-12 lg:border-x">
-          <div className="border-b border-dashed border-line py-8 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-12">
-            <h2 className="text-3xl font-bold leading-tight sm:text-5xl">Questions, answered</h2>
+          <div className="border-b border-dashed border-line py-8 lg:col-span-5 lg:border-r lg:border-b-0 lg:p-12">
+            <h2 className="text-3xl leading-tight font-bold sm:text-5xl">Questions, answered</h2>
             <div className="mt-5 space-y-3 text-[15px] leading-relaxed text-stone-600">
               <p>
-                {store.name} is an online store for everyday finds: <Link className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="/category/electronics">luggage scales and handy gadgets</Link>,{" "}
-                <Link className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="/category/home-kitchen">kitchen and home organisers</Link>,{" "}
-                <Link className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink" href="/category/kids-toys">learning toys for kids</Link> and more.
+                {store.name} is an online store for everyday finds:{" "}
+                <Link
+                  className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
+                  href="/category/electronics"
+                >
+                  luggage scales and handy gadgets
+                </Link>
+                ,{" "}
+                <Link
+                  className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
+                  href="/category/home-kitchen"
+                >
+                  kitchen and home organisers
+                </Link>
+                ,{" "}
+                <Link
+                  className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
+                  href="/category/kids-toys"
+                >
+                  learning toys for kids
+                </Link>{" "}
+                and more.
               </p>
-              <p>We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and 50+ cities with Cash on Delivery.</p>
+              <p>
+                We deliver to Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar
+                and 50+ cities with Cash on Delivery.
+              </p>
             </div>
           </div>
           <div className="lg:col-span-7">
@@ -173,9 +280,22 @@ export default async function Home() {
 function HeroPicks({ picks }: { picks: Product[] }) {
   const [a, b, c] = picks;
   const tile = (p: Product, big: boolean, priority = false) => (
-    <Link href={`/products/${p.slug}`} className="group relative block overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-line">
+    <Link
+      href={`/products/${p.slug}`}
+      className="group relative block overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-line"
+    >
       <div className="relative aspect-square">
-        {photo(p) && <Image src={photoSrc(big ? p.images![0] : photo(p)!, big ? 1200 : 600)} unoptimized={isOwnPhoto(big ? p.images![0] : photo(p)!)} alt={p.name} fill priority={priority} sizes={big ? "(max-width: 1024px) 60vw, 30vw" : "(max-width: 1024px) 40vw, 18vw"} className="photo-enhance object-cover transition duration-700 ease-out group-hover:scale-[1.04]" />}
+        {photo(p) && (
+          <Image
+            src={photoSrc(big ? p.images![0] : photo(p)!, big ? 1200 : 600)}
+            unoptimized={isOwnPhoto(big ? p.images![0] : photo(p)!)}
+            alt={p.name}
+            fill
+            priority={priority}
+            sizes={big ? "(max-width: 1024px) 60vw, 30vw" : "(max-width: 1024px) 40vw, 18vw"}
+            className="photo-enhance object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
+          />
+        )}
       </div>
       {big ? (
         <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl bg-white/95 px-3 py-2 shadow-lift">
@@ -183,7 +303,9 @@ function HeroPicks({ picks }: { picks: Product[] }) {
           <p className="price shrink-0 text-sm font-bold">{formatPKR(p.price)}</p>
         </div>
       ) : (
-        <p className="price absolute bottom-2 left-2 rounded-lg bg-white/95 px-2 py-1 text-xs font-bold shadow-lift sm:text-sm">{formatPKR(p.price)}</p>
+        <p className="price absolute bottom-2 left-2 rounded-lg bg-white/95 px-2 py-1 text-xs font-bold shadow-lift sm:text-sm">
+          {formatPKR(p.price)}
+        </p>
       )}
     </Link>
   );
@@ -203,29 +325,63 @@ function SectionHead({ title, href }: { title: string; href: string }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
       <h2 className="text-2xl font-bold sm:text-4xl">{title}</h2>
-      <Link href={href} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
+      <Link
+        href={href}
+        className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
+      >
         See all <ArrowRight className="h-4 w-4" />
       </Link>
     </div>
   );
 }
 
-function Collection({ href, title, price, items, tone }: { href: string; title: string; price: number; items: Product[]; tone: string }) {
+function Collection({
+  href,
+  title,
+  price,
+  items,
+  tone,
+}: {
+  href: string;
+  title: string;
+  price: number;
+  items: Product[];
+  tone: string;
+}) {
   const shots = items.slice(0, 2);
   return (
-    <Link href={href} className={`group relative flex min-h-48 items-end overflow-hidden rounded-[1.75rem] ${tone} p-6 sm:min-h-64 sm:p-8`}>
+    <Link
+      href={href}
+      className={`group relative flex min-h-48 items-end overflow-hidden rounded-[1.75rem] ${tone} p-6 sm:min-h-64 sm:p-8`}
+    >
       <div className="relative z-10 max-w-[56%] sm:max-w-[50%]">
-        <p className="font-display text-[1.4rem] font-bold leading-tight sm:text-3xl">{title}</p>
+        <p className="font-display text-[1.4rem] leading-tight font-bold sm:text-3xl">{title}</p>
         <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">
-          {Number.isFinite(price) ? `From ${formatPKR(price)}` : "Shop now"} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+          {Number.isFinite(price) ? `From ${formatPKR(price)}` : "Shop now"}{" "}
+          <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
         </p>
       </div>
-      <div className="absolute -right-6 top-1/2 flex -translate-y-1/2 gap-2 sm:right-6 sm:gap-3">
-        {shots.map((p, i) => photo(p) && (
-          <div key={p.slug} className={`relative w-[5.5rem] overflow-hidden rounded-2xl bg-white shadow-float sm:w-36 ${i ? "translate-y-6 rotate-3" : "-rotate-3"} transition duration-500 group-hover:rotate-0`}>
-            <div className="relative aspect-square"><Image src={photoSrc(photo(p)!, 400)} unoptimized={isOwnPhoto(photo(p)!)} alt={p.name} fill sizes="150px" className="photo-enhance object-cover" /></div>
-          </div>
-        ))}
+      <div className="absolute top-1/2 -right-6 flex -translate-y-1/2 gap-2 sm:right-6 sm:gap-3">
+        {shots.map(
+          (p, i) =>
+            photo(p) && (
+              <div
+                key={p.slug}
+                className={`relative w-[5.5rem] overflow-hidden rounded-2xl bg-white shadow-float sm:w-36 ${i ? "translate-y-6 rotate-3" : "-rotate-3"} transition duration-500 group-hover:rotate-0`}
+              >
+                <div className="relative aspect-square">
+                  <Image
+                    src={photoSrc(photo(p)!, 400)}
+                    unoptimized={isOwnPhoto(photo(p)!)}
+                    alt={p.name}
+                    fill
+                    sizes="150px"
+                    className="photo-enhance object-cover"
+                  />
+                </div>
+              </div>
+            ),
+        )}
       </div>
     </Link>
   );

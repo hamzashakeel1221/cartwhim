@@ -3,9 +3,16 @@
 import { useState } from "react";
 import type { DayPoint } from "@/lib/analytics";
 
-const pkr = (n: number) => "Rs. " + new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n);
-const short = (n: number) => (n >= 100000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
-const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(d + "T12:00:00Z").toLocaleDateString("en-PK", { ...opts, timeZone: "UTC" });
+const pkr = (n: number) =>
+  "Rs. " + new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n);
+const short = (n: number) =>
+  n >= 100000
+    ? `${Math.round(n / 1000)}k`
+    : n >= 1000
+      ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`
+      : String(n);
+const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(d + "T12:00:00Z").toLocaleDateString("en-PK", { ...opts, timeZone: "UTC" });
 
 /** Sales per day, one bar per day, with a hover tooltip showing orders and sales. */
 export function SalesChart({ points }: { points: DayPoint[] }) {
@@ -26,11 +33,19 @@ export function SalesChart({ points }: { points: DayPoint[] }) {
 
   return (
     <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Sales per day" onMouseLeave={() => setHover(null)}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full"
+        role="img"
+        aria-label="Sales per day"
+        onMouseLeave={() => setHover(null)}
+      >
         {Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step).map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#e7e5e4" strokeWidth={1} />
-            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="#78716c">{short(v)}</text>
+            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="#78716c">
+              {short(v)}
+            </text>
           </g>
         ))}
         {points.map((pt, i) => {
@@ -50,18 +65,30 @@ export function SalesChart({ points }: { points: DayPoint[] }) {
                 </text>
               )}
               {/* Hit target: the whole column, wider than the bar */}
-              <rect x={pad.l + i * slot} y={pad.t} width={slot} height={plotH} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
+              <rect
+                x={pad.l + i * slot}
+                y={pad.t}
+                width={slot}
+                height={plotH}
+                fill="transparent"
+                onMouseEnter={() => setHover(i)}
+                onClick={() => setHover(i)}
+              />
             </g>
           );
         })}
       </svg>
       {p && hover != null && (
         <div
-          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl bg-ink px-3 py-2 text-xs text-white shadow-lg"
+          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl bg-ink px-3 py-2 text-xs whitespace-nowrap text-white shadow-lg"
           style={{ left: `${((pad.l + hover * slot + slot / 2) / W) * 100}%` }}
         >
-          <p className="font-semibold">{dayLabel(p.day, { weekday: "short", day: "numeric", month: "short" })}</p>
-          <p>{p.orders} order{p.orders === 1 ? "" : "s"} · {pkr(p.sales)}</p>
+          <p className="font-semibold">
+            {dayLabel(p.day, { weekday: "short", day: "numeric", month: "short" })}
+          </p>
+          <p>
+            {p.orders} order{p.orders === 1 ? "" : "s"} · {pkr(p.sales)}
+          </p>
         </div>
       )}
     </div>

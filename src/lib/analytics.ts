@@ -14,7 +14,8 @@ export const ranges = {
 } as const;
 export type RangeKey = keyof typeof ranges;
 
-export const pkDay = (iso: string | number) => new Date(new Date(iso).getTime() + PK_OFFSET).toISOString().slice(0, 10);
+export const pkDay = (iso: string | number) =>
+  new Date(new Date(iso).getTime() + PK_OFFSET).toISOString().slice(0, 10);
 
 /** Start of the range (ISO, UTC) — midnight Pakistan time, `days` days back including today. */
 export function rangeStart(key: RangeKey, now = Date.now()): string | null {
@@ -82,14 +83,20 @@ export function summarize(orders: Order[], everyOrder: Order[]): Summary {
     const k = o.customer.phone.replace(/\D/g, "").slice(-10);
     phones.set(k, (phones.get(k) ?? 0) + 1);
   }
-  const earliest = orders.length ? orders.reduce((m, o) => (o.createdAt < m ? o.createdAt : m), orders[0].createdAt) : "";
-  const newCustomers = [...phones.keys()].filter((k) => (firstOrder.get(k) ?? "") >= earliest).length;
+  const earliest = orders.length
+    ? orders.reduce((m, o) => (o.createdAt < m ? o.createdAt : m), orders[0].createdAt)
+    : "";
+  const newCustomers = [...phones.keys()].filter(
+    (k) => (firstOrder.get(k) ?? "") >= earliest,
+  ).length;
   const totalOrdersByPhone = new Map<string, number>();
   for (const o of everyOrder) {
     const k = o.customer.phone.replace(/\D/g, "").slice(-10);
     totalOrdersByPhone.set(k, (totalOrdersByPhone.get(k) ?? 0) + 1);
   }
-  const repeatCustomers = [...phones.keys()].filter((k) => (totalOrdersByPhone.get(k) ?? 0) > 1).length;
+  const repeatCustomers = [...phones.keys()].filter(
+    (k) => (totalOrdersByPhone.get(k) ?? 0) > 1,
+  ).length;
 
   return {
     orders: orders.length,
@@ -97,9 +104,15 @@ export function summarize(orders: Order[], everyOrder: Order[]): Summary {
     deliveredSales: orders.filter((o) => o.status === "delivered").reduce((s, o) => s + o.total, 0),
     aov: live.length ? Math.round(sales / live.length) : 0,
     units: live.reduce((s, o) => s + o.items.reduce((n, i) => n + i.qty, 0), 0),
-    profitEarned: orders.filter((o) => o.status === "delivered").reduce((s, o) => s + (orderProfit(o) ?? 0), 0),
-    profitExpected: orders.filter((o) => isOpen(o.status)).reduce((s, o) => s + (orderProfit(o) ?? 0), 0),
-    delivered, returned, cancelled,
+    profitEarned: orders
+      .filter((o) => o.status === "delivered")
+      .reduce((s, o) => s + (orderProfit(o) ?? 0), 0),
+    profitExpected: orders
+      .filter((o) => isOpen(o.status))
+      .reduce((s, o) => s + (orderProfit(o) ?? 0), 0),
+    delivered,
+    returned,
+    cancelled,
     open: orders.filter((o) => isOpen(o.status)).length,
     deliveryRate: finished ? delivered / finished : null,
     returnRate: finished ? returned / finished : null,
@@ -109,7 +122,9 @@ export function summarize(orders: Order[], everyOrder: Order[]): Summary {
     repeatCustomers,
     repeatRate: phones.size ? repeatCustomers / phones.size : null,
     needsAttention: orders.filter((o) => o.hhc?.push === "failed").length,
-    awaitingDecision: orders.filter((o) => /return\s*confirmation\s*pending/i.test(o.hhc?.status ?? "")).length,
+    awaitingDecision: orders.filter((o) =>
+      /return\s*confirmation\s*pending/i.test(o.hhc?.status ?? ""),
+    ).length,
   };
 }
 
@@ -117,7 +132,17 @@ export type DayPoint = { day: string; orders: number; sales: number };
 
 /** One point per day in the range (Pakistan dates), including days with no orders. */
 export function daily(orders: Order[], key: RangeKey, now = Date.now()): DayPoint[] {
-  const days = ranges[key].days || Math.min(180, Math.max(7, Math.ceil((now - Date.parse(orders.at(-1)?.createdAt ?? new Date(now).toISOString())) / 86400_000) + 1));
+  const days =
+    ranges[key].days ||
+    Math.min(
+      180,
+      Math.max(
+        7,
+        Math.ceil(
+          (now - Date.parse(orders.at(-1)?.createdAt ?? new Date(now).toISOString())) / 86400_000,
+        ) + 1,
+      ),
+    );
   const map = new Map<string, DayPoint>();
   for (let i = days - 1; i >= 0; i--) {
     const day = pkDay(now - i * 86400_000);
@@ -132,11 +157,23 @@ export function daily(orders: Order[], key: RangeKey, now = Date.now()): DayPoin
   return [...map.values()];
 }
 
-export type Row = { key: string; label: string; orders: number; units: number; sales: number; delivered: number; returned: number; returnRate: number | null };
+export type Row = {
+  key: string;
+  label: string;
+  orders: number;
+  units: number;
+  sales: number;
+  delivered: number;
+  returned: number;
+  returnRate: number | null;
+};
 
 function finish(rows: Map<string, Row>) {
   return [...rows.values()]
-    .map((r) => ({ ...r, returnRate: r.delivered + r.returned ? r.returned / (r.delivered + r.returned) : null }))
+    .map((r) => ({
+      ...r,
+      returnRate: r.delivered + r.returned ? r.returned / (r.delivered + r.returned) : null,
+    }))
     .sort((a, b) => b.sales - a.sales || b.orders - a.orders);
 }
 
@@ -144,7 +181,16 @@ export function topProducts(orders: Order[]): Row[] {
   const rows = new Map<string, Row>();
   for (const o of orders) {
     for (const i of o.items) {
-      const r = rows.get(i.slug) ?? { key: i.slug, label: i.name, orders: 0, units: 0, sales: 0, delivered: 0, returned: 0, returnRate: null };
+      const r = rows.get(i.slug) ?? {
+        key: i.slug,
+        label: i.name,
+        orders: 0,
+        units: 0,
+        sales: 0,
+        delivered: 0,
+        returned: 0,
+        returnRate: null,
+      };
       r.orders++;
       if (o.status !== "cancelled") {
         r.units += i.qty;
@@ -162,7 +208,16 @@ export function topCities(orders: Order[]): Row[] {
   const rows = new Map<string, Row>();
   for (const o of orders) {
     const k = o.customer.city.trim().toLowerCase();
-    const r = rows.get(k) ?? { key: k, label: o.customer.city.trim(), orders: 0, units: 0, sales: 0, delivered: 0, returned: 0, returnRate: null };
+    const r = rows.get(k) ?? {
+      key: k,
+      label: o.customer.city.trim(),
+      orders: 0,
+      units: 0,
+      sales: 0,
+      delivered: 0,
+      returned: 0,
+      returnRate: null,
+    };
     r.orders++;
     if (o.status !== "cancelled") {
       r.units += o.items.reduce((n, i) => n + i.qty, 0);
@@ -176,8 +231,19 @@ export function topCities(orders: Order[]): Row[] {
 }
 
 export type CustomerRow = {
-  phone: string; name: string; city: string; email?: string; orders: number; spent: number; delivered: number; returned: number; cancelled: number;
-  firstOrder: string; lastOrder: string; returnRate: number | null; accountId?: string;
+  phone: string;
+  name: string;
+  city: string;
+  email?: string;
+  orders: number;
+  spent: number;
+  delivered: number;
+  returned: number;
+  cancelled: number;
+  firstOrder: string;
+  lastOrder: string;
+  returnRate: number | null;
+  accountId?: string;
 };
 
 export function customers(orders: Order[]): CustomerRow[] {
@@ -186,11 +252,25 @@ export function customers(orders: Order[]): CustomerRow[] {
   for (const o of orders) {
     const k = o.customer.phone.replace(/\D/g, "").slice(-10);
     const r = rows.get(k) ?? {
-      phone: o.customer.phone, name: o.customer.name, city: o.customer.city, email: o.customer.email, orders: 0, spent: 0, delivered: 0, returned: 0, cancelled: 0,
-      firstOrder: o.createdAt, lastOrder: o.createdAt, returnRate: null, accountId: o.customerId,
+      phone: o.customer.phone,
+      name: o.customer.name,
+      city: o.customer.city,
+      email: o.customer.email,
+      orders: 0,
+      spent: 0,
+      delivered: 0,
+      returned: 0,
+      cancelled: 0,
+      firstOrder: o.createdAt,
+      lastOrder: o.createdAt,
+      returnRate: null,
+      accountId: o.customerId,
     };
     r.orders++;
-    if (o.status === "delivered") { r.delivered++; r.spent += o.total; }
+    if (o.status === "delivered") {
+      r.delivered++;
+      r.spent += o.total;
+    }
     if (o.status === "returned") r.returned++;
     if (o.status === "cancelled") r.cancelled++;
     if (o.createdAt < r.firstOrder) r.firstOrder = o.createdAt;
@@ -200,11 +280,15 @@ export function customers(orders: Order[]): CustomerRow[] {
     rows.set(k, r);
   }
   return [...rows.values()]
-    .map((r) => ({ ...r, returnRate: r.delivered + r.returned ? r.returned / (r.delivered + r.returned) : null }))
+    .map((r) => ({
+      ...r,
+      returnRate: r.delivered + r.returned ? r.returned / (r.delivered + r.returned) : null,
+    }))
     .sort((a, b) => b.lastOrder.localeCompare(a.lastOrder));
 }
 
-export const pct = (v: number | null, digits = 0) => (v == null ? "–" : `${(v * 100).toFixed(digits)}%`);
+export const pct = (v: number | null, digits = 0) =>
+  v == null ? "–" : `${(v * 100).toFixed(digits)}%`;
 
 /** Change from the previous period, as a fraction; null when there is nothing to compare with. */
 export const change = (now: number, before: number) => (before ? (now - before) / before : null);

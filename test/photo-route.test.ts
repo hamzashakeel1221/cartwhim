@@ -15,7 +15,10 @@ const images = {
         await new Response(body).arrayBuffer();
         if (imagesFail) throw new Error("ERROR 9422: monthly transformation limit reached");
         resizeCalls.push(width);
-        return { response: () => new Response(`webp-${width}`, { headers: { "content-type": "image/webp" } }) };
+        return {
+          response: () =>
+            new Response(`webp-${width}`, { headers: { "content-type": "image/webp" } }),
+        };
       },
     }),
   }),
@@ -39,7 +42,8 @@ const call = (path: string) => {
   const id = path.split("/")[3].split("?")[0];
   return GET(new Request(`https://shop.test${path}`), { params: Promise.resolve({ id }) });
 };
-const upload = async (w = 1000, h = 800) => ((await addImage("p1", jpeg(w, h).slice().buffer)) as { id: string }).id;
+const upload = async (w = 1000, h = 800) =>
+  ((await addImage("p1", jpeg(w, h).slice().buffer)) as { id: string }).id;
 
 describe("/api/photo/[id]", () => {
   it("404s for a malformed or unknown id", async () => {
@@ -48,13 +52,17 @@ describe("/api/photo/[id]", () => {
   });
   it("serves the original until a 4K version exists, then the 4K one", async () => {
     const id = await upload();
-    expect((await call(`/api/photo/${id}`)).headers.get("content-length")).toBe(String(jpeg(1000, 800).length));
+    expect((await call(`/api/photo/${id}`)).headers.get("content-length")).toBe(
+      String(jpeg(1000, 800).length),
+    );
     await save4k(id, jpeg(3840, 3072).slice().buffer);
     const r = await call(`/api/photo/${id}`);
     expect(r.status).toBe(200);
     expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([...jpeg(3840, 3072)]);
     expect(r.headers.get("cache-control")).toBe("public, max-age=86400");
-    expect((await call(`/api/photo/${id}?s=original`)).headers.get("content-length")).toBe(String(jpeg(1000, 800).length));
+    expect((await call(`/api/photo/${id}?s=original`)).headers.get("content-length")).toBe(
+      String(jpeg(1000, 800).length),
+    );
   });
   it("resizes card thumbnails to the asked width and caches the result", async () => {
     const id = await upload();

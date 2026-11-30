@@ -17,39 +17,80 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = checkoutSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Please check the highlighted fields.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
+    return NextResponse.json(
+      { error: "Please check the highlighted fields.", fields: parsed.error.flatten().fieldErrors },
+      { status: 400 },
+    );
   }
   const data = parsed.data;
 
   // Stop bots from flooding orders (each one can be sent to HHC automatically).
   const ipKey = "order:ip:" + clientIp(req);
   const phoneKey = "order:phone:" + last10(data.phone);
-  const limited = await Promise.all([overLimit(ipKey, 10, 3600_000), overLimit(phoneKey, 5, 3600_000)]).catch(() => [false, false]);
+  const limited = await Promise.all([
+    overLimit(ipKey, 10, 3600_000),
+    overLimit(phoneKey, 5, 3600_000),
+  ]).catch(() => [false, false]);
   if (limited.some(Boolean)) {
-    return NextResponse.json({ error: "Too many orders in a short time. Please wait a while or order on WhatsApp." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Too many orders in a short time. Please wait a while or order on WhatsApp." },
+      { status: 429 },
+    );
   }
 
   // Never trust prices from the browser: rebuild the order from the catalog.
   const items: Order["items"] = [];
   for (const line of data.items) {
     const p = await findProduct(line.slug);
-    if (!p) return NextResponse.json({ error: "A product in your cart is no longer available." }, { status: 400 });
+    if (!p)
+      return NextResponse.json(
+        { error: "A product in your cart is no longer available." },
+        { status: 400 },
+      );
     // Products with sizes or colours: the price, stock and HHC code come from the option the customer chose.
     const options = p.fromAdmin ? await listVariants(p.slug) : [];
     if (!options.length) {
       // A sold-out product used to go through with quantity 0 (an empty order sent to HHC).
-      if (p.stock <= 0) return NextResponse.json({ error: `${p.name} just sold out. Please remove it from your cart.` }, { status: 400 });
-      items.push({ slug: p.slug, name: p.name, price: p.price, qty: Math.min(line.qty, p.stock), supplier: p.supplier, supplierSku: p.supplierSku, cost: p.cost });
+      if (p.stock <= 0)
+        return NextResponse.json(
+          { error: `${p.name} just sold out. Please remove it from your cart.` },
+          { status: 400 },
+        );
+      items.push({
+        slug: p.slug,
+        name: p.name,
+        price: p.price,
+        qty: Math.min(line.qty, p.stock),
+        supplier: p.supplier,
+        supplierSku: p.supplierSku,
+        cost: p.cost,
+      });
       continue;
     }
-    const v = options.find((o) => o.id === line.variant) ?? (options.length === 1 ? options[0] : undefined);
-    if (!v) return NextResponse.json({ error: `Please choose a size or colour for ${p.name}.` }, { status: 400 });
+    const v =
+      options.find((o) => o.id === line.variant) ?? (options.length === 1 ? options[0] : undefined);
+    if (!v)
+      return NextResponse.json(
+        { error: `Please choose a size or colour for ${p.name}.` },
+        { status: 400 },
+      );
     const label = variantLabel(v);
-    if (v.stock <= 0) return NextResponse.json({ error: `${p.name} (${label}) just sold out. Please choose another option.` }, { status: 400 });
+    if (v.stock <= 0)
+      return NextResponse.json(
+        { error: `${p.name} (${label}) just sold out. Please choose another option.` },
+        { status: 400 },
+      );
     if (items.some((i) => i.slug === p.slug && i.variantId === v.id)) continue;
     items.push({
-      slug: p.slug, name: `${p.name} (${label})`.slice(0, 200), price: v.price, qty: Math.min(line.qty, v.stock), supplier: p.supplier,
-      supplierSku: v.supplierSku ?? p.supplierSku, cost: v.cost ?? p.cost, variantId: v.id, variantName: label,
+      slug: p.slug,
+      name: `${p.name} (${label})`.slice(0, 200),
+      price: v.price,
+      qty: Math.min(line.qty, v.stock),
+      supplier: p.supplier,
+      supplierSku: v.supplierSku ?? p.supplierSku,
+      cost: v.cost ?? p.cost,
+      variantId: v.id,
+      variantName: label,
     });
   }
   const customer = await getCustomer();
@@ -65,7 +106,13 @@ export async function POST(req: Request) {
     if (amount > 0) {
       if (!data.advanceRef) {
         return NextResponse.json(
-          { advanceRequired: true, amount, total, accounts: await advanceAccounts(), error: `Please pay ${amount} in advance to confirm this order.` },
+          {
+            advanceRequired: true,
+            amount,
+            total,
+            accounts: await advanceAccounts(),
+            error: `Please pay ${amount} in advance to confirm this order.`,
+          },
           { status: 402 },
         );
       }
@@ -77,10 +124,20 @@ export async function POST(req: Request) {
     id: newOrderId(),
     createdAt: new Date().toISOString(),
     status: "placed",
-    customer: { name: data.name, phone: data.phone, email: data.email || undefined, city: data.city, address: data.address, notes: data.notes || undefined },
+    customer: {
+      name: data.name,
+      phone: data.phone,
+      email: data.email || undefined,
+      city: data.city,
+      address: data.address,
+      notes: data.notes || undefined,
+    },
     payment: "cod",
     customerId: customer?.id,
-    items, subtotal, shipping, total,
+    items,
+    subtotal,
+    shipping,
+    total,
     advance,
   };
 
@@ -89,7 +146,10 @@ export async function POST(req: Request) {
     await Promise.all([hit(ipKey), hit(phoneKey)]).catch(() => {});
   } catch (e) {
     console.error("Failed to save order", e);
-    return NextResponse.json({ error: "We could not place your order right now. Please try again or order on WhatsApp." }, { status: 500 });
+    return NextResponse.json(
+      { error: "We could not place your order right now. Please try again or order on WhatsApp." },
+      { status: 500 },
+    );
   }
 
   // Place the order on HHC in the background, so the customer doesn't wait for it. If this doesn't finish,
@@ -107,8 +167,18 @@ export async function POST(req: Request) {
 
   // Remember the address for next time if the customer hasn't saved one yet.
   if (customer && !customer.address) {
-    await (await db()).prepare(`UPDATE customers SET city = ?, address = ? WHERE id = ?`).bind(data.city, data.address, customer.id).run().catch(() => {});
+    await (
+      await db()
+    )
+      .prepare(`UPDATE customers SET city = ?, address = ? WHERE id = ?`)
+      .bind(data.city, data.address, customer.id)
+      .run()
+      .catch(() => {});
   }
 
-  return NextResponse.json({ id: order.id, total: order.total, advance: order.advance?.amount ?? 0 });
+  return NextResponse.json({
+    id: order.id,
+    total: order.total,
+    advance: order.advance?.amount ?? 0,
+  });
 }

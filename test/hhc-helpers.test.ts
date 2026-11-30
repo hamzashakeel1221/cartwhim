@@ -10,23 +10,37 @@ describe("HHC product codes", () => {
     expect(parseHhcSku(" 123-v45 ")).toEqual({ productId: 123, variationId: 45 });
   });
   it("rejects anything else", () => {
-    for (const bad of ["", null, undefined, "abc", "12-x3", "-v4"]) expect(parseHhcSku(bad)).toBeNull();
+    for (const bad of ["", null, undefined, "abc", "12-x3", "-v4"])
+      expect(parseHhcSku(bad)).toBeNull();
   });
 });
 
 describe("hhcCostAndStock", () => {
   const product = (extra: Partial<HhcProduct> = {}) =>
-    ({ id: 1, wholesalePrice: 499.6, quantity: 10, status_name: "Publish", stock_status_name: "In Stock", variations: [
-      { id: 7, sale_price: 520, quantity: 3, status: 1 },
-      { id: 8, sale_price: 530, quantity: 0, status: 1 },
-      { id: 9, sale_price: 540, quantity: 5, status: 0 },
-    ], ...extra }) as unknown as HhcProduct;
+    ({
+      id: 1,
+      wholesalePrice: 499.6,
+      quantity: 10,
+      status_name: "Publish",
+      stock_status_name: "In Stock",
+      variations: [
+        { id: 7, sale_price: 520, quantity: 3, status: 1 },
+        { id: 8, sale_price: 530, quantity: 0, status: 1 },
+        { id: 9, sale_price: 540, quantity: 5, status: 0 },
+      ],
+      ...extra,
+    }) as unknown as HhcProduct;
   it("uses the product's price and stock", () => {
     expect(hhcCostAndStock(product(), null)).toEqual({ cost: 500, stock: 10, available: true });
   });
   it("is unavailable when unpublished, out of stock or zero quantity", () => {
-    expect(hhcCostAndStock(product({ status_name: "Draft" } as Partial<HhcProduct>), null).available).toBe(false);
-    expect(hhcCostAndStock(product({ stock_status_name: "Out of Stock" } as Partial<HhcProduct>), null).available).toBe(false);
+    expect(
+      hhcCostAndStock(product({ status_name: "Draft" } as Partial<HhcProduct>), null).available,
+    ).toBe(false);
+    expect(
+      hhcCostAndStock(product({ stock_status_name: "Out of Stock" } as Partial<HhcProduct>), null)
+        .available,
+    ).toBe(false);
     expect(hhcCostAndStock(product({ quantity: 0 }), null).available).toBe(false);
     expect(hhcCostAndStock(product({ quantity: -3 }), null).stock).toBe(0);
   });
@@ -42,7 +56,9 @@ describe("hhcCostAndStock", () => {
 
 describe("htmlToText", () => {
   it("turns HHC descriptions into plain text", () => {
-    expect(htmlToText("<p>Hello&nbsp;<b>there</b></p><ul><li>One</li><li>Two &amp; three</li></ul>")).toBe("Hello there\n• One\n• Two & three");
+    expect(
+      htmlToText("<p>Hello&nbsp;<b>there</b></p><ul><li>One</li><li>Two &amp; three</li></ul>"),
+    ).toBe("Hello there\n• One\n• Two & three");
     expect(htmlToText("a<br>b<br/>c")).toBe("a\nb\nc");
     expect(htmlToText("&lt;5&gt; &quot;x&quot; it&#39;s")).toBe('<5> "x" it\'s');
     expect(htmlToText(null)).toBe("");
@@ -57,8 +73,11 @@ describe("HHC order helpers", () => {
   });
   it("matches courier cities exactly first, then by prefix", () => {
     const cities = [
-      { id: "1-1", cityName: "Lahore-Trax" }, { id: "1-2", cityName: "Lahore-Leopards" },
-      { id: "2-1", cityName: "Rahim Yar Khan-Trax" }, { id: "3-1", cityName: "Mirpur-Trax" }, { id: "4-1", cityName: "Mirpurkhas-Trax" },
+      { id: "1-1", cityName: "Lahore-Trax" },
+      { id: "1-2", cityName: "Lahore-Leopards" },
+      { id: "2-1", cityName: "Rahim Yar Khan-Trax" },
+      { id: "3-1", cityName: "Mirpur-Trax" },
+      { id: "4-1", cityName: "Mirpurkhas-Trax" },
     ];
     expect(matchCourierCities(cities, "Lahore").map((c) => c.id)).toEqual(["1-1", "1-2"]);
     expect(matchCourierCities(cities, "rahim yar khan").map((c) => c.id)).toEqual(["2-1"]);
@@ -69,10 +88,20 @@ describe("HHC order helpers", () => {
     expect(matchCourierCities(cities, "")).toEqual([]);
   });
   it.each([
-    ["Delivered", "delivered"], ["Completed", "delivered"], ["Cancelled", "cancelled"], ["Canceled", "cancelled"],
-    ["Return In Transit", "returned"], ["Return Received", "returned"], ["Return Confirmation Pending", "dispatched"],
-    ["In Transit", "dispatched"], ["Out For Delivery", "dispatched"], ["Booked", "confirmed"], ["Pending", "confirmed"],
-    ["Something new", null], ["", null], [null, null],
+    ["Delivered", "delivered"],
+    ["Completed", "delivered"],
+    ["Cancelled", "cancelled"],
+    ["Canceled", "cancelled"],
+    ["Return In Transit", "returned"],
+    ["Return Received", "returned"],
+    ["Return Confirmation Pending", "dispatched"],
+    ["In Transit", "dispatched"],
+    ["Out For Delivery", "dispatched"],
+    ["Booked", "confirmed"],
+    ["Pending", "confirmed"],
+    ["Something new", null],
+    ["", null],
+    [null, null],
   ])("HHC status %s → %s", (hhc, store) => {
     expect(storeStatusFor(hhc)).toBe(store);
   });

@@ -8,7 +8,9 @@ export const ADVANCE_ACCOUNTS_KEY = "advance_accounts";
 
 /** True when this phone number has at least one returned order. */
 export async function hasReturnedBefore(phone: string): Promise<boolean> {
-  const row = await (await db())
+  const row = await (
+    await db()
+  )
     .prepare(`SELECT 1 AS hit FROM orders WHERE phone_last10 = ? AND status = 'returned' LIMIT 1`)
     .bind(last10(phone))
     .first<{ hit: number }>();

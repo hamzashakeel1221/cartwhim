@@ -25,7 +25,15 @@ function canUse3D() {
   }
 }
 
-export function Hero3D({ className = "", compact, fallback }: { className?: string; compact?: boolean; fallback?: React.ReactNode }) {
+export function Hero3D({
+  className = "",
+  compact,
+  fallback,
+}: {
+  className?: string;
+  compact?: boolean;
+  fallback?: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -34,24 +42,33 @@ export function Hero3D({ className = "", compact, fallback }: { className?: stri
   useEffect(() => {
     if (!canUse3D()) return;
     const start = () => setEnabled(true);
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+    };
     if (w.requestIdleCallback) w.requestIdleCallback(start, { timeout: 1500 });
     else setTimeout(start, 600);
   }, []);
 
   useEffect(() => {
     if (!enabled || !box.current) return;
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "100px" });
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), {
+      rootMargin: "100px",
+    });
     io.observe(box.current);
     const t = setTimeout(() => setShown(true), 50);
-    return () => { io.disconnect(); clearTimeout(t); };
+    return () => {
+      io.disconnect();
+      clearTimeout(t);
+    };
   }, [enabled]);
 
   return (
     <div ref={box} className={`relative min-w-0 overflow-hidden ${className}`}>
       {(!enabled || !shown) && fallback}
       {enabled && (
-        <div className={`absolute inset-0 transition-opacity duration-700 ${shown ? "opacity-100" : "opacity-0"}`}>
+        <div
+          className={`absolute inset-0 transition-opacity duration-700 ${shown ? "opacity-100" : "opacity-0"}`}
+        >
           <HeroScene active={visible} compact={compact} />
         </div>
       )}

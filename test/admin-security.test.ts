@@ -5,7 +5,8 @@ import { guardAdmin } from "@/lib/admin-guard";
 
 afterEach(() => vi.unstubAllEnvs());
 
-const req = (auth?: string) => new NextRequest("https://shop.test/admin", { headers: auth ? { authorization: auth } : {} });
+const req = (auth?: string) =>
+  new NextRequest("https://shop.test/admin", { headers: auth ? { authorization: auth } : {} });
 const basic = (user: string, pass: string) => "Basic " + btoa(`${user}:${pass}`);
 
 describe("admin login (Basic Auth)", () => {
@@ -35,14 +36,21 @@ describe("admin login (Basic Auth)", () => {
 });
 
 describe("admin API guard", () => {
-  const api = (headers: Record<string, string>) => new Request("https://shop.test/admin/api/x", { method: "POST", headers });
+  const api = (headers: Record<string, string>) =>
+    new Request("https://shop.test/admin/api/x", { method: "POST", headers });
   it("needs the admin header", () => {
     expect(guardAdmin(api({}))?.status).toBe(403);
     expect(guardAdmin(api({ "x-cartwhim-admin": "1" }))).toBeNull();
   });
   it("blocks requests from other websites", () => {
-    expect(guardAdmin(api({ "x-cartwhim-admin": "1", "sec-fetch-site": "cross-site" }))?.status).toBe(403);
-    expect(guardAdmin(api({ "x-cartwhim-admin": "1", "sec-fetch-site": "same-site" }))?.status).toBe(403);
-    expect(guardAdmin(api({ "x-cartwhim-admin": "1", "sec-fetch-site": "same-origin" }))).toBeNull();
+    expect(
+      guardAdmin(api({ "x-cartwhim-admin": "1", "sec-fetch-site": "cross-site" }))?.status,
+    ).toBe(403);
+    expect(
+      guardAdmin(api({ "x-cartwhim-admin": "1", "sec-fetch-site": "same-site" }))?.status,
+    ).toBe(403);
+    expect(
+      guardAdmin(api({ "x-cartwhim-admin": "1", "sec-fetch-site": "same-origin" })),
+    ).toBeNull();
   });
 });

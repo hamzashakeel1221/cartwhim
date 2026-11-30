@@ -13,7 +13,8 @@ export type CartLine = { slug: string; qty: number; variant?: CartVariant };
 // key: one line per product and option. product: price and stock are the chosen option's.
 type Line = CartLine & { key: string; product: Product; variantName?: string };
 
-export const lineKey = (slug: string, variantId?: string) => (variantId ? `${slug}~${variantId}` : slug);
+export const lineKey = (slug: string, variantId?: string) =>
+  variantId ? `${slug}~${variantId}` : slug;
 const keyOf = (l: CartLine) => lineKey(l.slug, l.variant?.id);
 
 type CartState = {
@@ -53,7 +54,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(KEY, JSON.stringify(raw)); } catch {}
+    try {
+      localStorage.setItem(KEY, JSON.stringify(raw));
+    } catch {}
   }, [raw, ready]);
 
   useEffect(() => {
@@ -62,39 +65,57 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const add = useCallback((slug: string, qty = 1, opts?: { openDrawer?: boolean; variant?: CartVariant }) => {
-    const p = getProduct(slug);
-    if (!p) return;
-    const variant = opts?.variant;
-    // Size / colour has to be chosen on the product page: go there (or scroll to the choices if already there).
-    if (p.hasOptions && !variant) {
-      setDrawerOpen(false);
-      const here = typeof location !== "undefined" && location.pathname === `/products/${slug}`;
-      const el = here ? document.getElementById("product-options") : null;
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-      else router.push(`/products/${slug}`);
-      return;
-    }
-    const max = variant?.stock ?? p.stock;
-    const key = lineKey(slug, variant?.id);
-    setRaw((prev) => {
-      const existing = prev.find((l) => keyOf(l) === key);
-      if (existing) return prev.map((l) => (keyOf(l) === key ? { ...l, variant: variant ?? l.variant, qty: Math.min(l.qty + qty, max) } : l));
-      return [...prev, { slug, qty: Math.min(qty, max), ...(variant ? { variant } : {}) }];
-    });
-    if (opts?.openDrawer) setDrawerOpen(true);
-    else setToast(`${p.name}${variant ? ` (${variant.name})` : ""} added to cart`);
-  }, [getProduct, router]);
+  const add = useCallback(
+    (slug: string, qty = 1, opts?: { openDrawer?: boolean; variant?: CartVariant }) => {
+      const p = getProduct(slug);
+      if (!p) return;
+      const variant = opts?.variant;
+      // Size / colour has to be chosen on the product page: go there (or scroll to the choices if already there).
+      if (p.hasOptions && !variant) {
+        setDrawerOpen(false);
+        const here = typeof location !== "undefined" && location.pathname === `/products/${slug}`;
+        const el = here ? document.getElementById("product-options") : null;
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        else router.push(`/products/${slug}`);
+        return;
+      }
+      const max = variant?.stock ?? p.stock;
+      const key = lineKey(slug, variant?.id);
+      setRaw((prev) => {
+        const existing = prev.find((l) => keyOf(l) === key);
+        if (existing)
+          return prev.map((l) =>
+            keyOf(l) === key
+              ? { ...l, variant: variant ?? l.variant, qty: Math.min(l.qty + qty, max) }
+              : l,
+          );
+        return [...prev, { slug, qty: Math.min(qty, max), ...(variant ? { variant } : {}) }];
+      });
+      if (opts?.openDrawer) setDrawerOpen(true);
+      else setToast(`${p.name}${variant ? ` (${variant.name})` : ""} added to cart`);
+    },
+    [getProduct, router],
+  );
 
-  const setQty = useCallback((key: string, qty: number) => {
-    setRaw((prev) =>
-      qty <= 0
-        ? prev.filter((l) => keyOf(l) !== key)
-        : prev.map((l) => (keyOf(l) === key ? { ...l, qty: Math.min(qty, l.variant?.stock ?? getProduct(l.slug)?.stock ?? qty) } : l)),
-    );
-  }, [getProduct]);
+  const setQty = useCallback(
+    (key: string, qty: number) => {
+      setRaw((prev) =>
+        qty <= 0
+          ? prev.filter((l) => keyOf(l) !== key)
+          : prev.map((l) =>
+              keyOf(l) === key
+                ? { ...l, qty: Math.min(qty, l.variant?.stock ?? getProduct(l.slug)?.stock ?? qty) }
+                : l,
+            ),
+      );
+    },
+    [getProduct],
+  );
 
-  const remove = useCallback((key: string) => setRaw((prev) => prev.filter((l) => keyOf(l) !== key)), []);
+  const remove = useCallback(
+    (key: string) => setRaw((prev) => prev.filter((l) => keyOf(l) !== key)),
+    [],
+  );
   const clear = useCallback(() => setRaw([]), []);
 
   const value = useMemo<CartState>(() => {
@@ -104,16 +125,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (!p) return null;
         // A product that got options after it was added to the cart needs one chosen on its page first.
         if (p.hasOptions && !l.variant) return null;
-        const product = l.variant ? { ...p, price: l.variant.price, stock: l.variant.stock, compareAt: undefined } : p;
+        const product = l.variant
+          ? { ...p, price: l.variant.price, stock: l.variant.stock, compareAt: undefined }
+          : p;
         return { ...l, key: keyOf(l), product, variantName: l.variant?.name };
       })
       .filter((l): l is Line => Boolean(l));
     const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
     const shipping = shippingFor(subtotal);
     return {
-      lines, subtotal, shipping, total: subtotal + shipping, ready: ready && loaded, toast,
+      lines,
+      subtotal,
+      shipping,
+      total: subtotal + shipping,
+      ready: ready && loaded,
+      toast,
       count: lines.reduce((s, l) => s + l.qty, 0),
-      add, setQty, remove, clear, drawerOpen, setDrawerOpen,
+      add,
+      setQty,
+      remove,
+      clear,
+      drawerOpen,
+      setDrawerOpen,
     };
   }, [raw, ready, loaded, toast, add, setQty, remove, clear, drawerOpen, getProduct]);
 

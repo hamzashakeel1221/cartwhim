@@ -17,8 +17,17 @@ export function ShareButton({ title, className = "" }: { title: string; classNam
     } catch {}
   }
   return (
-    <button type="button" onClick={share} aria-label="Share this product" className={`inline-flex items-center justify-center transition active:scale-90 ${className}`}>
-      {copied ? <Check className="h-5 w-5 text-emerald-600" /> : <Share2 className="h-5 w-5 text-ink/70" />}
+    <button
+      type="button"
+      onClick={share}
+      aria-label="Share this product"
+      className={`inline-flex items-center justify-center transition active:scale-90 ${className}`}
+    >
+      {copied ? (
+        <Check className="h-5 w-5 text-emerald-600" />
+      ) : (
+        <Share2 className="h-5 w-5 text-ink/70" />
+      )}
     </button>
   );
 }

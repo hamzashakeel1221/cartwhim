@@ -3,7 +3,10 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
@@ -19,7 +22,13 @@ const nextConfig: NextConfig = {
     qualities: [75, 90],
     localPatterns: [{ pathname: "/api/photo/**" }, { pathname: "/**", search: "" }],
     // Product photos hosted by HHC Dropshipping (used by the HHC products in lib/hhc-products.ts).
-    remotePatterns: [{ protocol: "https", hostname: "hhcnewapp.blr1.cdn.digitaloceanspaces.com", pathname: "/uploads/**" }],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "hhcnewapp.blr1.cdn.digitaloceanspaces.com",
+        pathname: "/uploads/**",
+      },
+    ],
   },
 };
 

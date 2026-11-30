@@ -27,62 +27,118 @@ body {
   color: var(--color-ink);
   caret-color: var(--color-brand-600);
 }
-h1, h2, .font-display { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.025em; text-wrap: balance; }
-.price { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.price {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
 
 /* Component classes live in a layer so Tailwind utilities (p-0, px-7...) can override them. */
 @layer components {
-.container-x {
-  margin-inline: auto;
-  width: 100%;
-  max-width: 80rem;
-  padding-inline: 1rem;
-}
-@media (min-width: 640px) {
-  .container-x { padding-inline: 1.5rem; }
+  .container-x {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 80rem;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .container-x {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    transition:
+      background-color 150ms,
+      transform 150ms,
+      box-shadow 150ms;
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn-primary {
+    background: var(--color-brand-600);
+    color: white;
+    box-shadow:
+      0 1px 2px rgb(163 54 18 / 0.3),
+      0 10px 22px -12px rgb(200 67 26 / 0.8);
+  }
+  .btn-primary:hover {
+    background: var(--color-brand-700);
+  }
+  .btn-primary:disabled {
+    background: #b9b3ab;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .btn-dark {
+    background: var(--color-ink);
+    color: white;
+  }
+  .btn-dark:hover {
+    background: #34323b;
+  }
+  .btn-ghost {
+    background: white;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+  }
+  .btn-ghost:hover {
+    border-color: #b9b3ab;
+  }
+
+  .input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-line);
+    background: white;
+    padding: 0.7rem 0.9rem;
+    outline: none;
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  .input:focus {
+    border-color: var(--color-brand-600);
+    box-shadow: 0 0 0 3px rgb(200 67 26 / 0.15);
+  }
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  padding: 0.75rem 1.5rem;
-  font-weight: 600;
-  transition: background-color 150ms, transform 150ms, box-shadow 150ms;
+.scrollbar-none {
+  scrollbar-width: none;
 }
-.btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--color-brand-600); color: white; box-shadow: 0 1px 2px rgb(163 54 18 / 0.3), 0 10px 22px -12px rgb(200 67 26 / 0.8); }
-.btn-primary:hover { background: var(--color-brand-700); }
-.btn-primary:disabled { background: #b9b3ab; box-shadow: none; cursor: not-allowed; }
-.btn-dark { background: var(--color-ink); color: white; }
-.btn-dark:hover { background: #34323b; }
-.btn-ghost { background: white; color: var(--color-ink); border: 1px solid var(--color-line); }
-.btn-ghost:hover { border-color: #b9b3ab; }
-
-.input {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-line);
-  background: white;
-  padding: 0.7rem 0.9rem;
-  outline: none;
-  transition: border-color 150ms, box-shadow 150ms;
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
-.input:focus { border-color: var(--color-brand-600); box-shadow: 0 0 0 3px rgb(200 67 26 / 0.15); }
-
-}
-
-.scrollbar-none { scrollbar-width: none; }
-.scrollbar-none::-webkit-scrollbar { display: none; }
 
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes shimmer {
-  100% { transform: translateX(100%); }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .snap-row {
@@ -98,24 +154,62 @@ h1, h2, .font-display { font-family: var(--font-display); font-optical-sizing: a
   padding-bottom: 0.5rem;
   scrollbar-width: none;
 }
-.snap-row::-webkit-scrollbar { display: none; }
-.snap-row > * { scroll-snap-align: start; }
+.snap-row::-webkit-scrollbar {
+  display: none;
+}
+.snap-row > * {
+  scroll-snap-align: start;
+}
 @media (min-width: 640px) {
-  .snap-row { grid-auto-columns: 30%; margin-inline: -1.5rem; padding-inline: 1.5rem; scroll-padding-inline: 1.5rem; }
+  .snap-row {
+    grid-auto-columns: 30%;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+  }
 }
 @media (min-width: 1024px) {
-  .snap-row { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; overflow: visible; margin: 0; padding: 0; }
+  .snap-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
 }
 
-html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
-::selection { background: var(--color-brand-200); color: var(--color-ink); }
-:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; border-radius: 6px; }
-a { text-underline-offset: 3px; }
-html { scrollbar-color: #c9c2b8 transparent; }
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-ink);
+}
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+a {
+  text-underline-offset: 3px;
+}
+html {
+  scrollbar-color: #c9c2b8 transparent;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Supplier photos: a light, natural lift (a bit brighter, more contrast and colour) without changing how the product looks. */
-.photo-enhance { filter: brightness(1.04) contrast(1.06) saturate(1.08); }
+.photo-enhance {
+  filter: brightness(1.04) contrast(1.06) saturate(1.08);
+}

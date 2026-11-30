@@ -50,8 +50,20 @@ describe("store config", () => {
 });
 
 describe("sortProducts", () => {
-  const p = (slug: string, price: number, extra: Partial<Product> = {}): Product =>
-    ({ slug, name: slug, category: "x", supplier: "hhc", price, rating: 0, reviews: 0, stock: 1, icon: "x", description: "", highlights: [], ...extra });
+  const p = (slug: string, price: number, extra: Partial<Product> = {}): Product => ({
+    slug,
+    name: slug,
+    category: "x",
+    supplier: "hhc",
+    price,
+    rating: 0,
+    reviews: 0,
+    stock: 1,
+    icon: "x",
+    description: "",
+    highlights: [],
+    ...extra,
+  });
   const list = [
     p("a", 300, { reviews: 5 }),
     p("b", 100, { reviews: 9, compareAt: 200 }),

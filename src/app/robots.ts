@@ -3,7 +3,21 @@ import { abs } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/account", "/checkout", "/cart", "/order-success", "/wishlist"] }],
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/admin",
+          "/api/",
+          "/account",
+          "/checkout",
+          "/cart",
+          "/order-success",
+          "/wishlist",
+        ],
+      },
+    ],
     sitemap: abs("/sitemap.xml"),
   };
 }

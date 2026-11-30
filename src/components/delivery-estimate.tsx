@@ -7,8 +7,32 @@ import { pakistanCities } from "@/lib/store-config";
 // Courier days from HHC's warehouses (pickup to first delivery attempt, Sundays and holidays not counted),
 // using the fastest courier on each route. Source: HHC "RouteWise Delivery Time", platform-wide data, Nov 2026.
 const COURIER_DAYS: Record<"Karachi" | "Lahore", Record<string, number>> = {
-  Karachi: { Karachi: 1, Hyderabad: 1, Faisalabad: 2, Sialkot: 2, Lahore: 3, Islamabad: 3, Rawalpindi: 3, Multan: 3, Peshawar: 3, Quetta: 3, Gujranwala: 3 },
-  Lahore: { Lahore: 1, Sialkot: 1, Karachi: 2, Islamabad: 2, Rawalpindi: 2, Faisalabad: 2, Multan: 2, Peshawar: 2, Gujranwala: 2, Hyderabad: 3, Quetta: 4 },
+  Karachi: {
+    Karachi: 1,
+    Hyderabad: 1,
+    Faisalabad: 2,
+    Sialkot: 2,
+    Lahore: 3,
+    Islamabad: 3,
+    Rawalpindi: 3,
+    Multan: 3,
+    Peshawar: 3,
+    Quetta: 3,
+    Gujranwala: 3,
+  },
+  Lahore: {
+    Lahore: 1,
+    Sialkot: 1,
+    Karachi: 2,
+    Islamabad: 2,
+    Rawalpindi: 2,
+    Faisalabad: 2,
+    Multan: 2,
+    Peshawar: 2,
+    Gujranwala: 2,
+    Hyderabad: 3,
+    Quetta: 4,
+  },
 };
 const OTHER_CITY_DAYS = 4; // smaller cities: HHC's median is 3 days, 90% arrive within 5
 const DISPATCH_DAYS = 1; // the supplier packs and hands over to the courier
@@ -29,20 +53,26 @@ function addWorkingDays(d: Date, n: number) {
   return r;
 }
 
-const fmt = (d: Date) => d.toLocaleDateString("en-PK", { weekday: "short", day: "numeric", month: "short" });
+const fmt = (d: Date) =>
+  d.toLocaleDateString("en-PK", { weekday: "short", day: "numeric", month: "short" });
 
 export function DeliveryEstimate({ shipsFrom }: { shipsFrom?: "Karachi" | "Lahore" }) {
   const [city, setCity] = useState("Lahore");
   const [range, setRange] = useState<string | null>(null);
 
   useEffect(() => {
-    try { const c = localStorage.getItem("cartwhim-city"); if (c) setCity(c); } catch {}
+    try {
+      const c = localStorage.getItem("cartwhim-city");
+      if (c) setCity(c);
+    } catch {}
   }, []);
 
   useEffect(() => {
     const now = new Date();
     const [a, b] = deliveryDays(city, shipsFrom);
-    setRange(`${fmt(addWorkingDays(now, a))} to ${fmt(addWorkingDays(now, b))} (${a} to ${b} working days)`);
+    setRange(
+      `${fmt(addWorkingDays(now, a))} to ${fmt(addWorkingDays(now, b))} (${a} to ${b} working days)`,
+    );
   }, [city, shipsFrom]);
 
   return (
@@ -52,12 +82,25 @@ export function DeliveryEstimate({ shipsFrom }: { shipsFrom?: "Karachi" | "Lahor
       <select
         aria-label="Your city"
         value={city}
-        onChange={(e) => { setCity(e.target.value); try { localStorage.setItem("cartwhim-city", e.target.value); } catch {} }}
-        className="rounded-lg bg-white/80 px-2 py-1 font-semibold outline-none ring-1 ring-emerald-200"
+        onChange={(e) => {
+          setCity(e.target.value);
+          try {
+            localStorage.setItem("cartwhim-city", e.target.value);
+          } catch {}
+        }}
+        className="rounded-lg bg-white/80 px-2 py-1 font-semibold ring-1 ring-emerald-200 outline-none"
       >
-        {pakistanCities.filter((c) => c !== "Other").map((c) => <option key={c}>{c}</option>)}
+        {pakistanCities
+          .filter((c) => c !== "Other")
+          .map((c) => (
+            <option key={c}>{c}</option>
+          ))}
       </select>
-      {range && <span>· arrives <b>{range}</b></span>}
+      {range && (
+        <span>
+          · arrives <b>{range}</b>
+        </span>
+      )}
     </div>
   );
 }

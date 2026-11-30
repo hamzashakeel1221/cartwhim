@@ -1,8 +1,23 @@
 import "server-only";
 import passed from "@/data/passed-products.json";
 import { db } from "./db";
-import { getHhcProduct, getHhcProductBySlug, hhcCostAndStock, hhcSku, htmlToText, type HhcProduct } from "./hhc";
-import { addImage, addLinked, hasBucket, MAX_PHOTO_BYTES, MAX_PHOTOS, MAX_VIDEOS, TARGET_4K } from "./media";
+import {
+  getHhcProduct,
+  getHhcProductBySlug,
+  hhcCostAndStock,
+  hhcSku,
+  htmlToText,
+  type HhcProduct,
+} from "./hhc";
+import {
+  addImage,
+  addLinked,
+  hasBucket,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTOS,
+  MAX_VIDEOS,
+  TARGET_4K,
+} from "./media";
 import { priceFor, wasPriceFor } from "./pricing";
 import { createProduct, findSupplierProduct, invalidateCatalog } from "./product-store";
 import { saveHhcVariants } from "./variants";
@@ -10,19 +25,37 @@ import { saveHhcVariants } from "./variants";
 // Bulk import of the products that passed the product hunt (src/data/passed-products.json, best score first).
 // Built by scripts/build-passed-list.py. The admin page calls importOne() for each product, a few at a time.
 
-export type PassedProduct = { slug: string; name: string; category: string; price: number; cost: number; score: number; hold?: string };
+export type PassedProduct = {
+  slug: string;
+  name: string;
+  category: string;
+  price: number;
+  cost: number;
+  score: number;
+  hold?: string;
+};
 export const PASSED = passed as PassedProduct[];
 
-export type BulkStatus = { source_slug: string; status: "done" | "skipped" | "failed"; product_slug: string | null; photos: number; videos: number; message: string | null };
+export type BulkStatus = {
+  source_slug: string;
+  status: "done" | "skipped" | "failed";
+  product_slug: string | null;
+  photos: number;
+  videos: number;
+  message: string | null;
+};
 
 export async function bulkProgress(): Promise<BulkStatus[]> {
   const d = await db();
-  const { results } = await d.prepare(`SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import`).all<BulkStatus>();
+  const { results } = await d
+    .prepare(`SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import`)
+    .all<BulkStatus>();
   return results;
 }
 
 // mediaStats() reads every photo row, so it is kept in memory for a few minutes (the admin page asks for it repeatedly).
-let statsMemo: { at: number; value: { photos: number; photos4k: number; videos: number } } | null = null;
+let statsMemo: { at: number; value: { photos: number; photos4k: number; videos: number } } | null =
+  null;
 const STATS_MS = 5 * 60_000;
 
 /** Live numbers for the dashboard: photos and videos stored, and how many photos are 4K so far. */
@@ -54,7 +87,15 @@ async function record(s: BulkStatus) {
        ON CONFLICT (source_slug) DO UPDATE SET status = excluded.status, product_slug = excluded.product_slug, photos = excluded.photos,
          videos = excluded.videos, message = excluded.message, updated_at = excluded.updated_at`,
     )
-    .bind(s.source_slug, s.status, s.product_slug, s.photos, s.videos, s.message, new Date().toISOString())
+    .bind(
+      s.source_slug,
+      s.status,
+      s.product_slug,
+      s.photos,
+      s.videos,
+      s.message,
+      new Date().toISOString(),
+    )
     .run();
   return s;
 }
@@ -67,7 +108,8 @@ function videoUrls(p: unknown): string[] {
     if (typeof v === "string") {
       if (/^https:\/\/\S+\.(mp4|mov|webm)(\?\S*)?$/i.test(v.trim())) out.add(v.trim());
     } else if (Array.isArray(v)) v.forEach((x) => walk(x, depth + 1));
-    else if (typeof v === "object") Object.values(v as Record<string, unknown>).forEach((x) => walk(x, depth + 1));
+    else if (typeof v === "object")
+      Object.values(v as Record<string, unknown>).forEach((x) => walk(x, depth + 1));
   };
   walk(p, 0);
   return [...out];
@@ -95,22 +137,34 @@ async function copyImages(slug: string, urls: string[]) {
 /** Import one passed product from HHC with all its photos and videos at original quality. Safe to call twice. */
 async function photoCount(slug: string) {
   const d = await db();
-  const r = await d.prepare(`SELECT COUNT(*) AS n FROM product_photos WHERE product_slug = ?`).bind(slug).first<{ n: number }>();
+  const r = await d
+    .prepare(`SELECT COUNT(*) AS n FROM product_photos WHERE product_slug = ?`)
+    .bind(slug)
+    .first<{ n: number }>();
   return r?.n ?? 0;
 }
 
 /** Copies HHC's photos (or links them when there is no R2 storage) and links HHC's videos. */
-async function attachMedia(slug: string, p: HhcProduct, variation: { product_thumbnail?: string | null } | undefined) {
-  const images = [variation?.product_thumbnail, p.product_thumbnail, ...(p.product_galleries ?? [])].filter(
-    (u): u is string => typeof u === "string" && /^https:\/\//.test(u),
-  );
+async function attachMedia(
+  slug: string,
+  p: HhcProduct,
+  variation: { product_thumbnail?: string | null } | undefined,
+) {
+  const images = [
+    variation?.product_thumbnail,
+    p.product_thumbnail,
+    ...(p.product_galleries ?? []),
+  ].filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u));
   let photos = 0;
   let videos = 0;
   if (await hasBucket()) photos = await copyImages(slug, [...new Set(images)]);
   // No R2 storage yet: link HHC's own photos at their original quality (copied into R2 later, for 4K).
-  else for (const url of [...new Set(images)].slice(0, MAX_PHOTOS)) if ("id" in (await addLinked(slug, "image", url))) photos++;
+  else
+    for (const url of [...new Set(images)].slice(0, MAX_PHOTOS))
+      if ("id" in (await addLinked(slug, "image", url))) photos++;
   // HHC's videos always stay on HHC's server, unchanged, so they never use storage.
-  for (const url of videoUrls(p).slice(0, MAX_VIDEOS)) if ("id" in (await addLinked(slug, "video", url))) videos++;
+  for (const url of videoUrls(p).slice(0, MAX_VIDEOS))
+    if ("id" in (await addLinked(slug, "video", url))) videos++;
   invalidateCatalog();
   return { photos, videos };
 }
@@ -121,21 +175,33 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   if (!row) return { ...base, status: "failed", message: "Not in the passed list" };
 
   const d = await db();
-  const prev = await d.prepare(`SELECT status, product_slug FROM bulk_import WHERE source_slug = ?`).bind(sourceSlug).first<{ status: string; product_slug: string | null }>();
+  const prev = await d
+    .prepare(`SELECT status, product_slug FROM bulk_import WHERE source_slug = ?`)
+    .bind(sourceSlug)
+    .first<{ status: string; product_slug: string | null }>();
   // A product that was already in the store but has no photos at all is looked at again, so it gets HHC's photos.
-  const needsPhotos = prev?.status === "done" && !!prev.product_slug && (await photoCount(prev.product_slug)) === 0;
+  const needsPhotos =
+    prev?.status === "done" && !!prev.product_slug && (await photoCount(prev.product_slug)) === 0;
   if ((prev?.status === "done" && !needsPhotos) || prev?.status === "skipped") {
-    return (await d.prepare(`SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import WHERE source_slug = ?`).bind(sourceSlug).first<BulkStatus>())!;
+    return (await d
+      .prepare(
+        `SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import WHERE source_slug = ?`,
+      )
+      .bind(sourceSlug)
+      .first<BulkStatus>())!;
   }
 
   const found = await getHhcProductBySlug(sourceSlug);
-  if (!found) return record({ ...base, status: "skipped", message: "HHC no longer lists this product" });
+  if (!found)
+    return record({ ...base, status: "skipped", message: "HHC no longer lists this product" });
   const p: HhcProduct | null = await getHhcProduct(found.id);
-  if (!p) return record({ ...base, status: "skipped", message: "HHC no longer lists this product" });
+  if (!p)
+    return record({ ...base, status: "skipped", message: "HHC no longer lists this product" });
 
   // Products with options (size, colour...) are imported with all their options; the shopper picks one.
   const options = p.type === "variable" ? (p.variations ?? []).filter((v) => v.status === 1) : [];
-  if (p.type === "variable" && !options.some((v) => v.quantity > 0)) return record({ ...base, status: "skipped", message: "No option in stock at HHC" });
+  if (p.type === "variable" && !options.some((v) => v.quantity > 0))
+    return record({ ...base, status: "skipped", message: "No option in stock at HHC" });
   const firstInStock = options.find((v) => v.quantity > 0);
   const { cost, stock, available } = hhcCostAndStock(p, firstInStock?.id ?? null);
   if (!available) return record({ ...base, status: "skipped", message: "Out of stock at HHC" });
@@ -144,9 +210,22 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   // Products imported before options existed were saved as "<productId>-v<variationId>".
   const existing = await findSupplierProduct("hhc", sku);
   if (existing) {
-    if ((await photoCount(existing.slug)) > 0) return record({ ...base, status: "done", product_slug: existing.slug, message: "Was already in the store" });
+    if ((await photoCount(existing.slug)) > 0)
+      return record({
+        ...base,
+        status: "done",
+        product_slug: existing.slug,
+        message: "Was already in the store",
+      });
     const { photos, videos } = await attachMedia(existing.slug, p, firstInStock);
-    return record({ ...base, status: "done", product_slug: existing.slug, photos, videos, message: "Was already in the store, photos added" });
+    return record({
+      ...base,
+      status: "done",
+      product_slug: existing.slug,
+      photos,
+      videos,
+      message: "Was already in the store, photos added",
+    });
   }
 
   const price = priceFor(cost); // current HHC cost + your profit policy (lib/pricing.ts)
@@ -174,11 +253,28 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
 
   const { photos, videos } = await attachMedia(slug, p, firstInStock);
   return record({
-    ...base, status: "done", product_slug: slug, photos, videos,
-    message: [row.hold ? `Hidden: ${row.hold.toLowerCase()}` : null, photos === 0 ? "No photos copied" : null].filter(Boolean).join(". ") || null,
+    ...base,
+    status: "done",
+    product_slug: slug,
+    photos,
+    videos,
+    message:
+      [
+        row.hold ? `Hidden: ${row.hold.toLowerCase()}` : null,
+        photos === 0 ? "No photos copied" : null,
+      ]
+        .filter(Boolean)
+        .join(". ") || null,
   });
 }
 
 export async function failed(sourceSlug: string, message: string) {
-  return record({ source_slug: sourceSlug, status: "failed", product_slug: null, photos: 0, videos: 0, message: message.slice(0, 300) });
+  return record({
+    source_slug: sourceSlug,
+    status: "failed",
+    product_slug: null,
+    photos: 0,
+    videos: 0,
+    message: message.slice(0, 300),
+  });
 }

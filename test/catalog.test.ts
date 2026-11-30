@@ -1,12 +1,35 @@
 import { describe, expect, it } from "vitest";
 import {
-  categories, emptyOverlay, getCategory, hasScroll3d, liteOverlay, mergeCatalog, productPhotoUrl, products, productSku, productVideoUrl, type Product,
+  categories,
+  emptyOverlay,
+  getCategory,
+  hasScroll3d,
+  liteOverlay,
+  mergeCatalog,
+  productPhotoUrl,
+  products,
+  productSku,
+  productVideoUrl,
+  type Product,
 } from "@/lib/catalog";
 import { isOwnPhoto, photoSrc } from "@/lib/photo-src";
 
 const admin = (slug: string, extra: Partial<Product> = {}): Product => ({
-  slug, name: slug, category: "home-kitchen", supplier: "hhc", price: 1009, rating: 0, reviews: 0, stock: 5, icon: "x",
-  description: "long text", highlights: ["a"], fromAdmin: true, cost: 500, supplierSku: "123", ...extra,
+  slug,
+  name: slug,
+  category: "home-kitchen",
+  supplier: "hhc",
+  price: 1009,
+  rating: 0,
+  reviews: 0,
+  stock: 5,
+  icon: "x",
+  description: "long text",
+  highlights: ["a"],
+  fromAdmin: true,
+  cost: 500,
+  supplierSku: "123",
+  ...extra,
 });
 
 describe("built-in catalog", () => {
@@ -38,7 +61,14 @@ describe("mergeCatalog", () => {
     const builtIn = products[0].slug;
     const out = mergeCatalog({
       added: [admin("a1")],
-      photos: { a1: { images: ["/api/photo/1"], thumbs: ["/api/photo/1?s=thumb"], videos: ["/api/video/9"] }, [builtIn]: { images: ["/api/photo/2"], thumbs: ["/api/photo/2?s=thumb"] } },
+      photos: {
+        a1: {
+          images: ["/api/photo/1"],
+          thumbs: ["/api/photo/1?s=thumb"],
+          videos: ["/api/video/9"],
+        },
+        [builtIn]: { images: ["/api/photo/2"], thumbs: ["/api/photo/2?s=thumb"] },
+      },
     });
     const a1 = out.find((p) => p.slug === "a1")!;
     expect(a1.images).toEqual(["/api/photo/1"]);
@@ -56,7 +86,13 @@ describe("mergeCatalog", () => {
 describe("liteOverlay (what the browser gets)", () => {
   const lite = liteOverlay({
     added: [admin("a1")],
-    photos: { a1: { images: ["/api/photo/1", "/api/photo/2"], thumbs: ["/api/photo/1?s=thumb", "/api/photo/2?s=thumb"], videos: ["/api/video/1"] } },
+    photos: {
+      a1: {
+        images: ["/api/photo/1", "/api/photo/2"],
+        thumbs: ["/api/photo/1?s=thumb", "/api/photo/2?s=thumb"],
+        videos: ["/api/video/1"],
+      },
+    },
   });
   it("never sends cost, supplier code or descriptions", () => {
     const p = lite.added[0];

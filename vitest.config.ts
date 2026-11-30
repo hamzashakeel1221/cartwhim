@@ -10,7 +10,14 @@ export default defineConfig({
     setupFiles: ["test/setup.ts"],
     restoreMocks: true,
     coverage: {
-      include: ["src/lib/**", "src/app/api/**", "src/middleware.ts", "src/components/cart-provider.tsx", "src/components/catalog-provider.tsx", "src/components/wishlist-provider.tsx"],
+      include: [
+        "src/lib/**",
+        "src/app/api/**",
+        "src/middleware.ts",
+        "src/components/cart-provider.tsx",
+        "src/components/catalog-provider.tsx",
+        "src/components/wishlist-provider.tsx",
+      ],
       // Browser canvas and social-image rendering need a real browser.
       exclude: ["src/lib/image-resize.ts", "src/lib/og.tsx"],
     },
