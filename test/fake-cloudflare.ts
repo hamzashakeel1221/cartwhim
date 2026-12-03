@@ -6,7 +6,9 @@ import { createRequire } from "node:module";
 import type { DatabaseSync as Db, SQLInputValue } from "node:sqlite";
 
 // Loaded with require so Vite's browser environment (jsdom test files) doesn't try to bundle node:sqlite.
-const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as { DatabaseSync: typeof Db };
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+  DatabaseSync: typeof Db;
+};
 
 type Row = Record<string, unknown>;
 

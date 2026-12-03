@@ -100,11 +100,20 @@ export const productInputSchema = z.object({
 // ───────────── shared pieces for API routes, server actions and URL parameters ─────────────
 
 /** A product slug (lowercase letters, digits, dashes; a few old HHC list slugs also have "_"). */
-export const slugSchema = z.string().trim().regex(/^[a-z0-9_-]{1,300}$/, "Unknown product");
+export const slugSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9_-]{1,300}$/, "Unknown product");
 /** IDs made with crypto.randomUUID() (photos, videos, reviews, review photos). */
-export const uuidSchema = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+export const uuidSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 /** Order numbers like CW-7KQ2MX (newOrderId), case-insensitive. */
-export const orderIdSchema = z.string().trim().toUpperCase().regex(/^CW-[A-Z0-9]{4,12}$/, "Enter the order number, e.g. CW-7KQ2MX");
+export const orderIdSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^CW-[A-Z0-9]{4,12}$/, "Enter the order number, e.g. CW-7KQ2MX");
 
 /** /track-order?id=&phone= */
 export const trackOrderSchema = z.object({ id: orderIdSchema, phone: pkPhone });
@@ -112,8 +121,16 @@ export const trackOrderSchema = z.object({ id: orderIdSchema, phone: pkPhone });
 /** POST /api/reviews (multipart form fields; the photos are checked separately). */
 export const reviewInputSchema = z.object({
   slug: slugSchema,
-  rating: z.coerce.number({ error: "Choose a star rating." }).int("Choose a star rating.").min(1, "Choose a star rating.").max(5, "Choose a star rating."),
-  comment: z.string().trim().min(3, "Write a comment (up to 2000 characters).").max(2000, "Write a comment (up to 2000 characters)."),
+  rating: z.coerce
+    .number({ error: "Choose a star rating." })
+    .int("Choose a star rating.")
+    .min(1, "Choose a star rating.")
+    .max(5, "Choose a star rating."),
+  comment: z
+    .string()
+    .trim()
+    .min(3, "Write a comment (up to 2000 characters).")
+    .max(2000, "Write a comment (up to 2000 characters)."),
 });
 
 /** POST /admin/api/hhc/bulk */
@@ -133,14 +150,36 @@ export const upscaleQuerySchema = z.object({
 });
 
 /** Admin server actions (forms on /admin pages). */
-export const orderStatusSchema = z.enum(["placed", "confirmed", "dispatched", "delivered", "returned", "cancelled"]);
+export const orderStatusSchema = z.enum([
+  "placed",
+  "confirmed",
+  "dispatched",
+  "delivered",
+  "returned",
+  "cancelled",
+]);
 export const adminOrderStatusForm = z.object({ id: orderIdSchema, status: orderStatusSchema });
-export const adminOrderForm = z.object({ id: orderIdSchema, city: z.string().trim().max(60).optional() });
-export const adminAdvanceForm = z.object({ id: orderIdSchema, decision: z.enum(["paid", "rejected"]) });
-export const adminReviewStatusForm = z.object({ id: uuidSchema, status: z.enum(["pending", "approved", "rejected"]), slug: slugSchema.optional().catch(undefined) });
-export const adminReviewDeleteForm = z.object({ id: uuidSchema, slug: slugSchema.optional().catch(undefined) });
+export const adminOrderForm = z.object({
+  id: orderIdSchema,
+  city: z.string().trim().max(60).optional(),
+});
+export const adminAdvanceForm = z.object({
+  id: orderIdSchema,
+  decision: z.enum(["paid", "rejected"]),
+});
+export const adminReviewStatusForm = z.object({
+  id: uuidSchema,
+  status: z.enum(["pending", "approved", "rejected"]),
+  slug: slugSchema.optional().catch(undefined),
+});
+export const adminReviewDeleteForm = z.object({
+  id: uuidSchema,
+  slug: slugSchema.optional().catch(undefined),
+});
 // The textarea has maxLength 500, but browsers send line breaks as \r\n, so cut rather than reject.
-export const advanceAccountsForm = z.object({ accounts: z.string().transform((s) => s.trim().slice(0, 500)) });
+export const advanceAccountsForm = z.object({
+  accounts: z.string().transform((s) => s.trim().slice(0, 500)),
+});
 
 /** FormData → plain object of its text fields (files are left out), for schema.safeParse. */
 export function formFields(form: FormData): Record<string, string> {

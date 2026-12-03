@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contentSecurityPolicy, securityHeaders } from "@/lib/security-headers";
 
-const directives = (csp: string) => Object.fromEntries(csp.split("; ").map((d) => [d.split(" ")[0], d.split(" ").slice(1)]));
+const directives = (csp: string) =>
+  Object.fromEntries(csp.split("; ").map((d) => [d.split(" ")[0], d.split(" ").slice(1)]));
 
 describe("security headers", () => {
   it("are sent on every path, without the X-Powered-By banner", () => {
@@ -12,7 +13,15 @@ describe("security headers", () => {
     expect(config).toMatch(/source: "\/:path\*", headers: securityHeaders\(/);
     expect(config).toContain("poweredByHeader: false");
     const keys = securityHeaders().map((h) => h.key);
-    for (const k of ["Content-Security-Policy", "Strict-Transport-Security", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Cross-Origin-Opener-Policy"]) {
+    for (const k of [
+      "Content-Security-Policy",
+      "Strict-Transport-Security",
+      "X-Frame-Options",
+      "X-Content-Type-Options",
+      "Referrer-Policy",
+      "Permissions-Policy",
+      "Cross-Origin-Opener-Policy",
+    ]) {
       expect(keys).toContain(k);
     }
   });
@@ -25,7 +34,9 @@ describe("security headers", () => {
     expect(d["base-uri"]).toEqual(["'self'"]);
     expect(d["form-action"]).toEqual(["'self'"]);
     expect(d["script-src"]).not.toContain("'unsafe-eval'");
-    expect(d["script-src"].filter((s) => s.startsWith("http"))).toEqual(["https://static.cloudflareinsights.com"]);
+    expect(d["script-src"].filter((s) => s.startsWith("http"))).toEqual([
+      "https://static.cloudflareinsights.com",
+    ]);
     expect(d["script-src"]).not.toContain("https:");
     expect(d).toHaveProperty("upgrade-insecure-requests");
   });

@@ -1,0 +1,7 @@
+# Headers for files Cloudflare serves straight from static assets (/_next/static, images in public/),
+# which never reach the Next.js app and so don't get the headers from src/lib/security-headers.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

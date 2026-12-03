@@ -4,8 +4,16 @@ import { db } from "@/lib/db";
 import { resetCloudflare } from "./fake-cloudflare";
 
 // A stand-in for @upstash/ratelimit: counts limit() calls per key in memory.
-const upstash = vi.hoisted(() => ({ counts: new Map<string, number>(), fail: false, configs: [] as unknown[] }));
-vi.mock("@upstash/redis/cloudflare", () => ({ Redis: class { constructor(public opts: unknown) {} } }));
+const upstash = vi.hoisted(() => ({
+  counts: new Map<string, number>(),
+  fail: false,
+  configs: [] as unknown[],
+}));
+vi.mock("@upstash/redis/cloudflare", () => ({
+  Redis: class {
+    constructor(public opts: unknown) {}
+  },
+}));
 vi.mock("@upstash/ratelimit", () => {
   class Ratelimit {
     static slidingWindow = (max: number, window: string) => ({ max, window });
@@ -19,13 +27,19 @@ vi.mock("@upstash/ratelimit", () => {
     }
     async getRemaining(key: string) {
       if (upstash.fail) throw new Error("Upstash down");
-      return { remaining: this.cfg.limiter.max - (upstash.counts.get(key) ?? 0), reset: 0, limit: this.cfg.limiter.max };
+      return {
+        remaining: this.cfg.limiter.max - (upstash.counts.get(key) ?? 0),
+        reset: 0,
+        limit: this.cfg.limiter.max,
+      };
     }
   }
   return { Ratelimit };
 });
 
-const d1Rows = async () => (await (await db()).prepare(`SELECT COUNT(*) AS n FROM login_attempts`).first<{ n: number }>())!.n;
+const d1Rows = async () =>
+  (await (await db()).prepare(`SELECT COUNT(*) AS n FROM login_attempts`).first<{ n: number }>())!
+    .n;
 
 beforeEach(() => {
   resetCloudflare();
@@ -61,11 +75,14 @@ describe("rate limits with Upstash", () => {
   });
 
   it("uses Redis, not D1, when the secrets are set", async () => {
-    for (let i = 0; i < LIMITS.orderPhone.max; i++) await hit("order:phone:3001234567", LIMITS.orderPhone);
+    for (let i = 0; i < LIMITS.orderPhone.max; i++)
+      await hit("order:phone:3001234567", LIMITS.orderPhone);
     expect(await overLimit("order:phone:3001234567", LIMITS.orderPhone)).toBe(true);
     expect(await overLimit("order:phone:3009999999", LIMITS.orderPhone)).toBe(false);
     expect(await d1Rows()).toBe(0);
-    expect(upstash.configs).toContainEqual(expect.objectContaining({ limiter: { max: 5, window: "3600000 ms" }, analytics: false }));
+    expect(upstash.configs).toContainEqual(
+      expect.objectContaining({ limiter: { max: 5, window: "3600000 ms" }, analytics: false }),
+    );
   });
   it("falls back to D1 when Upstash can't be reached", async () => {
     upstash.fail = true;

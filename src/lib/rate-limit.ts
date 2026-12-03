@@ -41,7 +41,10 @@ async function upstashConfig() {
   let token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) {
     try {
-      const env = (await getCloudflareContext({ async: true })).env as unknown as Record<string, string | undefined>;
+      const env = (await getCloudflareContext({ async: true })).env as unknown as Record<
+        string,
+        string | undefined
+      >;
       url ||= env.UPSTASH_REDIS_REST_URL;
       token ||= env.UPSTASH_REDIS_REST_TOKEN;
     } catch {
@@ -111,7 +114,11 @@ export async function hit(key: string, limit: Limit) {
   const d = await orm();
   await d.insert(loginAttempts).values({ key, at: new Date().toISOString() }).run();
   // Nothing is limited over more than a day: keep the table small.
-  await d.delete(loginAttempts).where(lt(loginAttempts.at, new Date(Date.now() - 86400_000).toISOString())).run().catch(() => {});
+  await d
+    .delete(loginAttempts)
+    .where(lt(loginAttempts.at, new Date(Date.now() - 86400_000).toISOString()))
+    .run()
+    .catch(() => {});
 }
 
 /** The visitor's IP as Cloudflare reports it. */
