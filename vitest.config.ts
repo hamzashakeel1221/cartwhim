@@ -9,6 +9,8 @@ export default defineConfig({
     include: ["test/**/*.test.{ts,tsx}"],
     setupFiles: ["test/setup.ts"],
     restoreMocks: true,
+    // Coverage instrumentation makes the byte-by-byte image parsing tests slower than the 5s default.
+    testTimeout: 20_000,
     coverage: {
       include: [
         "src/lib/**",

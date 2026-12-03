@@ -165,7 +165,7 @@ npm run typecheck      # TypeScript for the app and the tests
 Tests live in `test/` and use [Vitest](https://vitest.dev). Database code runs against an in-memory SQLite
 database built from the real files in `migrations/` (D1 is SQLite), and R2, the Cloudflare cache, Cloudflare
 Images and HHC's API are replaced by in-memory fakes (`test/fake-cloudflare.ts`), so no test touches the live
-store, its data or HHC. GitHub runs the tests on every pull request (`.github/workflows/test.yml`).
+store, its data or HHC. GitHub runs the tests on every push and pull request (`.github/workflows/ci.yml`, see Tests and CI below).
 
 ## Database
 
@@ -192,6 +192,26 @@ npm run format:check  # check formatting without changing files
   `git commit --no-verify`.
 - In VS Code, accept the recommended extensions (ESLint, Prettier, Tailwind CSS IntelliSense) and files
   are formatted and lint-fixed on save (`.vscode/settings.json`).
+
+## Tests and CI
+
+| What                          | Command                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| TypeScript                    | `npm run typecheck`                                                                   |
+| ESLint                        | `npm run lint`                                                                        |
+| Unit tests (Vitest)           | `npm test`                                                                            |
+| End-to-end tests (Playwright) | `npm run build` once, then `npm run test:e2e` (or `npm run test:e2e:full` to do both) |
+
+The end-to-end tests click through the store like a real shopper: browse, search, pick a size and colour, cart drawer,
+checkout with Cash on Delivery, order tracking, sign up and log in, and the admin pages. They run against the real
+Cloudflare build served on your computer (`http://localhost:8788`) with a **throwaway test database** in `.wrangler/e2e`
+that is rebuilt from `migrations/` and `e2e/seed.sql` on every run. They never touch the live store or its database,
+and no HHC key is set, so no order is ever sent to HHC. The first time, install the browser with
+`npx playwright install chromium`. `npx playwright show-report` opens the last run's report.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every push and pull request. CodeQL
+(`.github/workflows/codeql.yml`) scans the code for security bugs on every pull request, on `main` and weekly.
+SonarQube Cloud runs in the same CI job once the `SONAR_TOKEN` repository secret is set (see `sonar-project.properties`).
 
 ## Security
 
