@@ -28,14 +28,10 @@ test.describe("browsing", () => {
       .or(page.getByRole("textbox", { name: "Search products" }))
       .first();
     await search.fill("tummy trimmer");
-    await expect(
-      page.getByRole("link", { name: new RegExp(SIMPLE.name.replace(/[()]/g, "\\$&")) }).first(),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: SIMPLE.name }).first()).toBeVisible();
     await search.press("Enter");
     await expect(page).toHaveURL(/\/products\?q=tummy/);
-    await expect(
-      page.getByRole("link", { name: new RegExp("Tummy Trimmer") }).first(),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Tummy Trimmer/ }).first()).toBeVisible();
   });
 
   test("product page shows name, price and buy buttons", async ({ page }) => {
