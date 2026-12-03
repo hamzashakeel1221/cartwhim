@@ -1,0 +1,3 @@
+10202	IGNORE	(Absence of Anti-CSRF Tokens: Next.js server actions reject cross-origin POSTs by checking Origin)
+10111	IGNORE	(Authentication Request Identified: informational)
+10109	IGNORE	(Modern Web Application: informational)
