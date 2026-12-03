@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCustomer } from "@/lib/auth";
-import { clientIp, hit, overLimit } from "@/lib/rate-limit";
+import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
 import { addReview, MAX_REVIEW_PHOTO_BYTES, MAX_REVIEW_PHOTOS } from "@/lib/reviews";
 import { log } from "@/lib/log";
+import { formFields, reviewInputSchema } from "@/lib/validation";
 
 // A signed-in customer submits a review (multipart form: slug, rating, comment, photos). It stays hidden until approved.
 export async function POST(req: Request) {
@@ -13,28 +14,23 @@ export async function POST(req: Request) {
   if (!customer)
     return NextResponse.json({ error: "Please log in to write a review." }, { status: 401 });
   const key = "review:ip:" + clientIp(req);
-  if (await overLimit(key, 10, 60 * 60 * 1000))
+  if (await overLimit(key, LIMITS.review))
     return NextResponse.json(
       { error: "Too many attempts. Please try again later." },
       { status: 429 },
     );
-  await hit(key);
+  await hit(key, LIMITS.review);
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "Invalid form" }, { status: 400 });
-  const slug = String(form.get("slug") ?? "");
-  const rating = Number(form.get("rating"));
-  const comment = String(form.get("comment") ?? "").trim();
-  const photos = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
-  if (!/^[a-z0-9-]{1,120}$/.test(slug))
-    return NextResponse.json({ error: "Unknown product" }, { status: 400 });
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5)
-    return NextResponse.json({ error: "Choose a star rating." }, { status: 400 });
-  if (comment.length < 3 || comment.length > 2000)
+  const parsed = reviewInputSchema.safeParse(formFields(form));
+  if (!parsed.success)
     return NextResponse.json(
-      { error: "Write a comment (up to 2000 characters)." },
+      { error: parsed.error.issues[0]?.message ?? "Invalid review" },
       { status: 400 },
     );
+  const { slug, rating, comment } = parsed.data;
+  const photos = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
   if (photos.length > MAX_REVIEW_PHOTOS)
     return NextResponse.json({ error: `Add up to ${MAX_REVIEW_PHOTOS} photos.` }, { status: 400 });
   if (photos.some((p) => p.size > MAX_REVIEW_PHOTO_BYTES))

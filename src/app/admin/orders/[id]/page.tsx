@@ -14,8 +14,13 @@ import {
   ordersByPhone,
   setAdvanceStatus,
   setOrderStatus,
-  type OrderStatus,
 } from "@/lib/orders";
+import {
+  adminAdvanceForm,
+  adminOrderForm,
+  adminOrderStatusForm,
+  formFields,
+} from "@/lib/validation";
 import { getSupplier } from "@/lib/suppliers";
 
 export const metadata = { title: "Order (admin)", robots: { index: false } };
@@ -23,24 +28,28 @@ export const dynamic = "force-dynamic";
 
 async function updateStatus(form: FormData) {
   "use server";
-  const id = String(form.get("id"));
-  const status = String(form.get("status")) as OrderStatus;
-  if (orderStatuses.includes(status)) await setOrderStatus(id, status);
+  const parsed = adminOrderStatusForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  const { id, status } = parsed.data;
+  await setOrderStatus(id, status);
   revalidatePath(`/admin/orders/${id}`);
 }
 
 async function sendToHhc(form: FormData) {
   "use server";
-  const id = String(form.get("id"));
-  await pushOrderToHhc(id, { manual: true, city: String(form.get("city") ?? "") });
+  const parsed = adminOrderForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  const { id, city } = parsed.data;
+  await pushOrderToHhc(id, { manual: true, city: city ?? "" });
   revalidatePath(`/admin/orders/${id}`);
 }
 
 async function decideAdvance(form: FormData) {
   "use server";
-  const id = String(form.get("id"));
-  const decision = String(form.get("decision"));
-  if (decision === "paid" || decision === "rejected") await setAdvanceStatus(id, decision);
+  const parsed = adminAdvanceForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  const { id, decision } = parsed.data;
+  await setAdvanceStatus(id, decision);
   if (decision === "paid") await pushOrderToHhc(id);
   revalidatePath(`/admin/orders/${id}`);
 }

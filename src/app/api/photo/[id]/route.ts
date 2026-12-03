@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { findMedia, serveR2, bucket } from "@/lib/media";
 import { log } from "@/lib/log";
+import { uuidSchema } from "@/lib/validation";
 
 // Serves product photos. ?s=thumb → small card image, ?s=original → the untouched source file,
 // default → the 4K version (or the original until the 4K version exists).
@@ -10,7 +11,7 @@ const WIDTHS = [200, 400, 600, 800, 1200, 1600];
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
+  if (!uuidSchema.safeParse(id).success) return new Response("Not found", { status: 404 });
   const url = new URL(req.url);
   const s = url.searchParams.get("s");
   const size = s === "thumb" ? "thumb" : s === "original" ? "original" : "full";

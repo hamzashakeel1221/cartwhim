@@ -1,0 +1,30 @@
+name: OWASP ZAP baseline scan
+
+# Passive security scan of the live store. Run it by hand (Actions → OWASP ZAP baseline scan → Run workflow).
+# "Baseline" only looks at responses (it never attacks forms) and the spider is capped at 1 minute,
+# so it makes a few hundred requests at most: gentle on the Workers free plan's CPU and D1 limits.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Site to scan
+        default: https://cartwhim.hamza-web.workers.dev
+        required: true
+
+permissions:
+  contents: read
+  issues: write # the action files its report as an issue
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: ${{ inputs.target }}
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-m 1 -T 5"
+          allow_issue_writing: true
+          fail_action: false

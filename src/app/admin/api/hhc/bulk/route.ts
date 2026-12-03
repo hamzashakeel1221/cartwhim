@@ -3,6 +3,7 @@ import { guardAdmin } from "@/lib/admin-guard";
 import { bulkProgress, failed, importOne, mediaStats, PASSED } from "@/lib/bulk-import";
 import { HhcError } from "@/lib/hhc";
 import { log } from "@/lib/log";
+import { bulkImportSchema } from "@/lib/validation";
 
 /** The passed products (best score first) and how far the import has got. */
 export async function GET(req: Request) {
@@ -31,9 +32,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
-  const body = (await req.json().catch(() => null)) as { slug?: unknown } | null;
-  const slug = typeof body?.slug === "string" ? body.slug.slice(0, 200) : "";
-  if (!slug) return NextResponse.json({ error: "No product" }, { status: 400 });
+  const parsed = bulkImportSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "No product" }, { status: 400 });
+  const { slug } = parsed.data;
   try {
     return NextResponse.json(await importOne(slug));
   } catch (e) {

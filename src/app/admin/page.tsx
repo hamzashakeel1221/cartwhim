@@ -30,6 +30,7 @@ import {
 } from "@/lib/hhc-orders";
 import { orderStatuses, ordersSince, setOrderStatus, setSetting } from "@/lib/orders";
 import { log } from "@/lib/log";
+import { adminOrderForm, advanceAccountsForm, formFields } from "@/lib/validation";
 
 export const metadata = { title: "Dashboard (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -47,12 +48,9 @@ async function refreshNow() {
 
 async function saveAdvanceAccounts(form: FormData) {
   "use server";
-  await setSetting(
-    ADVANCE_ACCOUNTS_KEY,
-    String(form.get("accounts") ?? "")
-      .trim()
-      .slice(0, 500),
-  );
+  const parsed = advanceAccountsForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  await setSetting(ADVANCE_ACCOUNTS_KEY, parsed.data.accounts);
   revalidatePath("/admin");
 }
 
@@ -64,7 +62,9 @@ async function toggleAutoSend(form: FormData) {
 
 async function sendOne(form: FormData) {
   "use server";
-  await pushOrderToHhc(String(form.get("id") ?? ""), { manual: true });
+  const parsed = adminOrderForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  await pushOrderToHhc(parsed.data.id, { manual: true });
   revalidatePath("/admin");
 }
 
@@ -80,7 +80,9 @@ async function sendAll() {
 
 async function cancelOrder(form: FormData) {
   "use server";
-  await setOrderStatus(String(form.get("id") ?? ""), "cancelled");
+  const parsed = adminOrderForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  await setOrderStatus(parsed.data.id, "cancelled");
   revalidatePath("/admin");
 }
 

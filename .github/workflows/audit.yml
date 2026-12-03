@@ -1,0 +1,27 @@
+name: Dependency audit
+
+# Fails when an installed npm package has a known high or critical security flaw.
+# Runs on pull requests that change dependencies, and every Monday to catch newly published advisories.
+on:
+  pull_request:
+    paths: [package.json, package-lock.json]
+  push:
+    branches: [main]
+    paths: [package.json, package-lock.json]
+  schedule:
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --audit-level=high

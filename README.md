@@ -192,3 +192,32 @@ npm run format:check  # check formatting without changing files
   `git commit --no-verify`.
 - In VS Code, accept the recommended extensions (ESLint, Prettier, Tailwind CSS IntelliSense) and files
   are formatted and lint-fixed on save (`.vscode/settings.json`).
+
+## Security
+
+| What                                                                                                        | Where                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input validation (Zod) for every form, API request, admin action and URL parameter                          | `src/lib/validation.ts`                                                                                                                      |
+| Security headers: Content-Security-Policy, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP | `src/lib/security-headers.ts` (used by `next.config.ts`)                                                                                     |
+| Rate limits for login, sign-up, orders, reviews and order tracking                                          | `src/lib/rate-limit.ts`                                                                                                                      |
+| Admin password (Basic Auth) and cross-site protection for admin APIs                                        | `src/middleware.ts`, `src/lib/admin-guard.ts`                                                                                                |
+| Dependency alerts                                                                                           | `.github/dependabot.yml` (weekly PRs) and `.github/workflows/audit.yml` (`npm audit`, weekly and on dependency changes)                      |
+| Live-site scan                                                                                              | `.github/workflows/zap.yml`: OWASP ZAP baseline (passive, 1 minute spider). Run it from **Actions → OWASP ZAP baseline scan → Run workflow** |
+
+### Rate limits with Upstash Redis (optional, recommended)
+
+Without any setup, attempts are counted in D1 (`login_attempts` table). To count them in Upstash Redis instead (sliding
+window, and it keeps D1's free daily write allowance for orders):
+
+1. Sign up free at [upstash.com](https://upstash.com) and create a **Redis** database (region: the one closest to
+   Pakistan, e.g. Mumbai `ap-south-1`; free plan).
+2. On the database page, under **REST API**, copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+3. In Cloudflare open **Workers & Pages → cartwhim → Settings → Variables and Secrets** and add both as **secrets**
+   with exactly those names. They take effect on the next deploy (or press **Deploy** once).
+
+If Upstash is ever unreachable, the store falls back to D1 automatically, so logins and checkout keep working.
+
+### After going live
+
+- Check the headers with [Mozilla HTTP Observatory](https://developer.mozilla.org/en-US/observatory) (enter the site address).
+- In GitHub, **Settings → Code security**, turn on **Dependabot alerts** and **Dependabot security updates**.
