@@ -3,14 +3,12 @@ import { guardAdmin } from "@/lib/admin-guard";
 import { HhcError, searchHhcProducts } from "@/lib/hhc";
 import { listSupplierProducts } from "@/lib/product-store";
 import { log } from "@/lib/log";
+import { hhcSearchSchema, queryFields } from "@/lib/validation";
 
 export async function GET(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
-  const url = new URL(req.url);
-  const q = (url.searchParams.get("q") ?? "").slice(0, 80);
-  const page = Math.max(1, Math.min(500, Number(url.searchParams.get("page")) || 1));
-  const sort = url.searchParams.get("sort");
+  const { q, page, sort } = hhcSearchSchema.parse(queryFields(new URL(req.url).searchParams));
   try {
     const [list, linked] = await Promise.all([
       searchHhcProducts({

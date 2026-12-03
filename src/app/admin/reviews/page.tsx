@@ -8,6 +8,7 @@ import {
   setReviewStatus,
   type ReviewStatus,
 } from "@/lib/reviews";
+import { adminReviewDeleteForm, adminReviewStatusForm, formFields } from "@/lib/validation";
 
 export const metadata = { title: "Reviews (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -20,18 +21,22 @@ const tabs: [ReviewStatus, string][] = [
 
 async function setStatus(form: FormData) {
   "use server";
-  const status = String(form.get("status")) as ReviewStatus;
-  if (!tabs.some(([s]) => s === status)) return;
-  await setReviewStatus(String(form.get("id") ?? ""), status);
+  const parsed = adminReviewStatusForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  const { id, status, slug } = parsed.data;
+  await setReviewStatus(id, status);
   revalidatePath("/admin/reviews");
-  revalidatePath(`/products/${String(form.get("slug") ?? "")}`);
+  if (slug) revalidatePath(`/products/${slug}`);
 }
 
 async function remove(form: FormData) {
   "use server";
-  await deleteReview(String(form.get("id") ?? ""));
+  const parsed = adminReviewDeleteForm.safeParse(formFields(form));
+  if (!parsed.success) return;
+  const { id, slug } = parsed.data;
+  await deleteReview(id);
   revalidatePath("/admin/reviews");
-  revalidatePath(`/products/${String(form.get("slug") ?? "")}`);
+  if (slug) revalidatePath(`/products/${slug}`);
 }
 
 export default async function AdminReviews({

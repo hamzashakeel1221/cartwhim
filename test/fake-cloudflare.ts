@@ -2,7 +2,13 @@
 // the real migrations: D1 (on Node's built-in SQLite, which is what D1 is) and R2 (a Map).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { createRequire } from "node:module";
+import type { DatabaseSync as Db, SQLInputValue } from "node:sqlite";
+
+// Loaded with require so Vite's browser environment (jsdom test files) doesn't try to bundle node:sqlite.
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
+  DatabaseSync: typeof Db;
+};
 
 type Row = Record<string, unknown>;
 

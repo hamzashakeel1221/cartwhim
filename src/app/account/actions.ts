@@ -14,7 +14,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { db, last10 } from "@/lib/db";
-import { clientIp, hit, overLimit } from "@/lib/rate-limit";
+import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
 import { loginSchema, profileSchema, registerSchema } from "@/lib/validation";
 import { log } from "@/lib/log";
 
@@ -50,7 +50,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   const { name, email, phone, password } = parsed.data;
   const d = await db();
   const ipKey = "register:ip:" + clientIp(await headers());
-  if (await overLimit(ipKey, 5, 3600_000)) {
+  if (await overLimit(ipKey, LIMITS.register)) {
     log.warn("auth.register_rate_limited");
     return {
       error: "Too many sign-ups from this network. Please try again in an hour.",
@@ -83,7 +83,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
       new Date().toISOString(),
     )
     .run();
-  await hit(ipKey).catch(() => {});
+  await hit(ipKey, LIMITS.register).catch(() => {});
   log.info("auth.registered", { customerId: id });
 
   // Guest orders are NOT linked by phone number: anyone can type any number at sign-up, and that would show them
@@ -105,7 +105,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const key = who.toLowerCase();
   const ipKey = "login:ip:" + clientIp(await headers());
 
-  if ((await tooManyAttempts(key)) || (await overLimit(ipKey, 30, 15 * 60_000))) {
+  if ((await tooManyAttempts(key)) || (await overLimit(ipKey, LIMITS.loginIp))) {
     log.warn("auth.login_rate_limited");
     return {
       error: "Too many attempts. Please wait 15 minutes and try again.",
@@ -115,7 +115,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
 
   const customer = await findCustomerForLogin(who);
   if (!customer || !(await verifyPassword(password, customer.password_hash))) {
-    await Promise.all([recordFailedAttempt(key), hit(ipKey)]);
+    await Promise.all([recordFailedAttempt(key), hit(ipKey, LIMITS.loginIp)]);
     log.info("auth.login_failed", { reason: customer ? "wrong_password" : "unknown_account" });
     return { error: "Wrong email/mobile or password.", values: keep(form) };
   }
