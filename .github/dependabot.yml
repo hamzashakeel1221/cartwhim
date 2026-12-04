@@ -17,6 +17,9 @@ updates:
         update-types: [minor, patch]
       react-three:
         patterns: ["three", "@types/three", "@react-three/*"]
+      # react and react-dom must always move together (React refuses to run with mismatched versions).
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
     ignore:
       # Major upgrades of the framework and React need a person to test the store first.
       - dependency-name: next
@@ -26,6 +29,10 @@ updates:
       - dependency-name: react
         update-types: [version-update:semver-major]
       - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+      # TypeScript 7 is the native (Go) compiler with no JavaScript API yet, so Next.js and
+      # typescript-eslint can't use it. Stay on 6.x until they support it.
+      - dependency-name: typescript
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
