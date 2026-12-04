@@ -17,6 +17,9 @@ updates:
         update-types: [minor, patch]
       react-three:
         patterns: ["three", "@types/three", "@react-three/*"]
+      # react and react-dom must always move together (React refuses to run with mismatched versions).
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
     ignore:
       # Major upgrades of the framework and React need a person to test the store first.
       - dependency-name: next
