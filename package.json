@@ -32,7 +32,7 @@
     "@opennextjs/cloudflare": "^1.20.18",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.84.0",
