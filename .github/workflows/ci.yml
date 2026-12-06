@@ -41,7 +41,7 @@ jobs:
         run: npx vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text-summary
       - name: SonarQube Cloud scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v8
 
   e2e:
     name: End-to-end tests (Playwright)
