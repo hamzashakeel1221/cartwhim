@@ -354,7 +354,7 @@ export function ProductEditor({
         <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
       )}
       <div className="flex items-center gap-3">
-        <button disabled={!!busy} className="btn btn-primary disabled:opacity-60">
+        <button type="submit" disabled={!!busy} className="btn btn-primary disabled:opacity-60">
           {busy ?? (slug ? "Save changes" : "Create product")}
         </button>
         {slug && (

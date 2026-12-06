@@ -37,7 +37,7 @@ export function parseStack(stack: string | undefined): Frame[] {
   const frames: Frame[] = [];
   for (const line of stack.split("\n").slice(0, 60)) {
     const v8 = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/.exec(line);
-    const gecko = v8 ? null : /^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/.exec(line);
+    const gecko = v8 ? null : /^([^@]*)@(.*):(\d+):(\d+)$/.exec(line.trim());
     const m = v8 ?? gecko;
     if (!m) continue;
     const filename = m[2];

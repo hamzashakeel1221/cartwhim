@@ -81,7 +81,7 @@ export async function bucket(): Promise<R2Bucket> {
 /** Identify a video by its first bytes (MP4/MOV "ftyp" box, WebM EBML header). */
 export function sniffVideo(b: Uint8Array): VideoMime | null {
   if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
-    const brand = String.fromCharCode(b[8], b[9], b[10], b[11]);
+    const brand = String.fromCodePoint(b[8], b[9], b[10], b[11]);
     return brand === "qt  " ? "video/quicktime" : "video/mp4";
   }
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "video/webm";
@@ -117,7 +117,7 @@ export function imageSize(b: Uint8Array): { width: number; height: number } | nu
     return null;
   }
   if (mime === "image/webp") {
-    const chunk = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    const chunk = String.fromCodePoint(b[12], b[13], b[14], b[15]);
     if (chunk === "VP8X") return { width: le24(24) + 1, height: le24(27) + 1 };
     if (chunk === "VP8 ") return { width: le16(26) & 0x3fff, height: le16(28) & 0x3fff };
     if (chunk === "VP8L") {

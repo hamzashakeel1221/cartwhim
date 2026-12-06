@@ -51,6 +51,7 @@ export function ReviewForm({ slug }: { slug: string }) {
         className="flex gap-1"
         onMouseLeave={() => setHover(0)}
         role="radiogroup"
+        tabIndex={-1}
         aria-label="Your rating"
       >
         {[1, 2, 3, 4, 5].map((i) => (
@@ -90,6 +91,7 @@ export function ReviewForm({ slug }: { slug: string }) {
       </label>
       {error && <p className="text-sm font-medium text-red-600">{error}</p>}
       <button
+        type="submit"
         disabled={busy}
         className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
       >

@@ -141,7 +141,7 @@ export function PhotoManager({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={p.thumb}
-                alt={`Photo ${i + 1}`}
+                alt={`Product view ${i + 1}`}
                 className="aspect-square w-full object-contain"
               />
             </a>
@@ -228,7 +228,9 @@ export function PhotoManager({
               preload="metadata"
               className="aspect-video w-full bg-black object-contain"
               aria-label={`Video ${i + 1}`}
-            />
+            >
+              <track kind="captions" />
+            </video>
             <div className="flex items-center justify-between px-2 py-1.5 text-xs text-stone-500">
               <span>
                 Video {i + 1} {mb(v.bytes) && `· ${mb(v.bytes)}`}

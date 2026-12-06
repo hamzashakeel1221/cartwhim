@@ -25,7 +25,7 @@ const SECRET_KEY =
   /pass(word|wd)?|secret|token|auth|cookie|session|api[-_]?key|app[-_]?key|dsn|card|cvv|cvc|iban|account[-_]?(no|number)|phone|mobile|email|address|cnic/i;
 // Our own reference numbers (Next.js error digests, order and event ids) are kept as they are.
 const ID_KEY = /^(digest|.*Id)$/;
-const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const LONG_DIGITS = /\b\d[\d -]{8,}\d\b/g; // phone, card and CNIC numbers that slip into free text
 
 /** Masks emails and long digit runs (phones, cards) inside free text such as error messages. */

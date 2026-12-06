@@ -367,7 +367,7 @@ export function htmlToText(html: string | null | undefined) {
   return (html ?? "")
     .replace(/<\s*(br|\/p|\/li|\/h\d)\s*\/?>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^<>]+>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")

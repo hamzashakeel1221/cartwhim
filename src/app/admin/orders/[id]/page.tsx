@@ -114,7 +114,9 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
               </option>
             ))}
           </select>
-          <button className="btn btn-dark px-4 py-2 text-sm">Save status</button>
+          <button type="submit" className="btn btn-dark px-4 py-2 text-sm">
+            Save status
+          </button>
         </form>
       </div>
 
@@ -213,14 +215,14 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
                   <form action={decideAdvance}>
                     <input type="hidden" name="id" value={order.id} />
                     <input type="hidden" name="decision" value="paid" />
-                    <button className="btn btn-primary px-5 py-2.5 text-sm">
+                    <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
                       I received it, send to HHC
                     </button>
                   </form>
                   <form action={decideAdvance}>
                     <input type="hidden" name="id" value={order.id} />
                     <input type="hidden" name="decision" value="rejected" />
-                    <button className="btn btn-ghost px-5 py-2.5 text-sm">
+                    <button type="submit" className="btn btn-ghost px-5 py-2.5 text-sm">
                       Not received, cancel order
                     </button>
                   </form>
@@ -284,7 +286,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
                         className="input mt-1 block w-56"
                       />
                     </label>
-                    <button className="btn btn-primary px-5 py-2.5 text-sm">
+                    <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
                       <Send className="h-4 w-4" /> Send to HHC
                     </button>
                   </form>

@@ -119,7 +119,7 @@ export function HhcImporter() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            search();
+            void search();
           }}
           className="flex gap-2"
         >
@@ -129,7 +129,7 @@ export function HhcImporter() {
             placeholder="Search HHC products, e.g. posture corrector"
             className={field}
           />
-          <button className="btn btn-primary shrink-0" disabled={!!busy}>
+          <button type="submit" className="btn btn-primary shrink-0" disabled={!!busy}>
             <Search className="h-4 w-4" /> Search
           </button>
         </form>

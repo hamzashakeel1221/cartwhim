@@ -43,9 +43,12 @@ export function CartDrawer() {
       className={`fixed inset-0 z-[60] ${open ? "" : "pointer-events-none"}`}
       aria-hidden={!open}
     >
-      <div
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close cart"
         onClick={() => setDrawerOpen(false)}
-        className={`absolute inset-0 bg-ink/40 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 cursor-default bg-ink/40 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
       />
       <aside
         role="dialog"
