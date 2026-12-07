@@ -116,6 +116,32 @@ describe("cart", () => {
     await waitFor(() => expect(api.cart.ready).toBe(true));
     expect(api.cart.lines.map((l) => l.slug)).toEqual(["admin-thing"]);
   });
+  it("keeps an Add to cart tap on an admin product made before the catalog has loaded", async () => {
+    let release!: () => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>(
+            (r) => (release = () => r(new Response(JSON.stringify(catalogResponse)))),
+          ),
+      ),
+    );
+    const api = mount();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    act(() => api.cart.add("admin-thing", 1, { openDrawer: true }));
+    expect(api.cart.count).toBe(0);
+    await act(async () => release());
+    await waitFor(() => expect(api.cart.count).toBe(1));
+    expect(api.cart.lines.map((l) => l.slug)).toEqual(["admin-thing"]);
+    expect(api.cart.drawerOpen).toBe(true);
+  });
+  it("ignores a product that is still unknown after the catalog has loaded", async () => {
+    const api = mount();
+    await waitFor(() => expect(api.cart.ready).toBe(true));
+    act(() => api.cart.add("no-such-product"));
+    expect(api.cart.count).toBe(0);
+  });
   it("adds products, caps at stock, and works out delivery", async () => {
     const api = mount();
     await waitFor(() => expect(api.cart.ready).toBe(true));

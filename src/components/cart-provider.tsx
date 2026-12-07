@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/catalog";
 import { useCatalog } from "./catalog-provider";
@@ -43,6 +51,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Taps on a product added in the admin that arrive before /api/catalog has loaded: replayed once it has.
+  const pending = useRef<Parameters<CartState["add"]>[]>([]);
 
   useEffect(() => {
     try {
@@ -68,7 +78,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback(
     (slug: string, qty = 1, opts?: { openDrawer?: boolean; variant?: CartVariant }) => {
       const p = getProduct(slug);
-      if (!p) return;
+      if (!p) {
+        if (!loaded) pending.current.push([slug, qty, opts]);
+        return;
+      }
       const variant = opts?.variant;
       // Size / colour has to be chosen on the product page: go there (or scroll to the choices if already there).
       if (p.hasOptions && !variant) {
@@ -94,8 +107,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (opts?.openDrawer) setDrawerOpen(true);
       else setToast(`${p.name}${variant ? ` (${variant.name})` : ""} added to cart`);
     },
-    [getProduct, router],
+    [getProduct, loaded, router],
   );
+
+  useEffect(() => {
+    if (!loaded || !pending.current.length) return;
+    const queued = pending.current;
+    pending.current = [];
+    for (const args of queued) add(...args);
+  }, [loaded, add]);
 
   const setQty = useCallback(
     (key: string, qty: number) => {
