@@ -169,27 +169,34 @@ async function attachMedia(
   return { photos, videos };
 }
 
-export async function importOne(sourceSlug: string): Promise<BulkStatus> {
-  const row = PASSED.find((p) => p.slug === sourceSlug);
-  const base = { source_slug: sourceSlug, product_slug: null, photos: 0, videos: 0 };
-  if (!row) return { ...base, status: "failed", message: "Not in the passed list" };
-
+/**
+ * The saved result of a product that needs no more work: skipped, or done with photos.
+ * A product that was already in the store but has no photos at all is looked at again, so it gets HHC's photos.
+ */
+async function finishedResult(sourceSlug: string): Promise<BulkStatus | null> {
   const d = await db();
   const prev = await d
     .prepare(`SELECT status, product_slug FROM bulk_import WHERE source_slug = ?`)
     .bind(sourceSlug)
     .first<{ status: string; product_slug: string | null }>();
-  // A product that was already in the store but has no photos at all is looked at again, so it gets HHC's photos.
-  const needsPhotos =
-    prev?.status === "done" && !!prev.product_slug && (await photoCount(prev.product_slug)) === 0;
-  if ((prev?.status === "done" && !needsPhotos) || prev?.status === "skipped") {
-    return (await d
-      .prepare(
-        `SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import WHERE source_slug = ?`,
-      )
-      .bind(sourceSlug)
-      .first<BulkStatus>())!;
-  }
+  if (prev?.status !== "done" && prev?.status !== "skipped") return null;
+  if (prev.status === "done" && prev.product_slug && (await photoCount(prev.product_slug)) === 0)
+    return null;
+  return (await d
+    .prepare(
+      `SELECT source_slug, status, product_slug, photos, videos, message FROM bulk_import WHERE source_slug = ?`,
+    )
+    .bind(sourceSlug)
+    .first<BulkStatus>())!;
+}
+
+export async function importOne(sourceSlug: string): Promise<BulkStatus> {
+  const row = PASSED.find((p) => p.slug === sourceSlug);
+  const base = { source_slug: sourceSlug, product_slug: null, photos: 0, videos: 0 };
+  if (!row) return { ...base, status: "failed", message: "Not in the passed list" };
+
+  const finished = await finishedResult(sourceSlug);
+  if (finished) return finished;
 
   const found = await getHhcProductBySlug(sourceSlug);
   if (!found)
@@ -229,8 +236,8 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
   }
 
   const price = priceFor(cost); // current HHC cost + your profit policy (lib/pricing.ts)
-  let description = htmlToText(p.description).slice(0, 3000);
-  if (description.length < 10) description = `${row.name}. Cash on delivery all over Pakistan.`;
+  const text = htmlToText(p.description).slice(0, 3000);
+  const description = text.length < 10 ? `${row.name}. Cash on delivery all over Pakistan.` : text;
   const slug = await createProduct({
     name: row.name.slice(0, 120),
     category: row.category,
@@ -258,14 +265,15 @@ export async function importOne(sourceSlug: string): Promise<BulkStatus> {
     product_slug: slug,
     photos,
     videos,
-    message:
-      [
-        row.hold ? `Hidden: ${row.hold.toLowerCase()}` : null,
-        photos === 0 ? "No photos copied" : null,
-      ]
-        .filter(Boolean)
-        .join(". ") || null,
+    message: importNote(row.hold, photos),
   });
+}
+
+function importNote(hold: string | undefined | null, photos: number) {
+  const notes: string[] = [];
+  if (hold) notes.push(`Hidden: ${hold.toLowerCase()}`);
+  if (photos === 0) notes.push("No photos copied");
+  return notes.join(". ") || null;
 }
 
 export async function failed(sourceSlug: string, message: string) {

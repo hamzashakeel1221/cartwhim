@@ -154,6 +154,56 @@ async function findDuplicate(order: Order): Promise<string | null> {
 
 export type PushResult = { ok: true; hhcOrderId: number } | { ok: false; error: string };
 
+/** Throws an HhcError when the order has nothing for HHC, or looks like a repeat (unless sent by hand). */
+async function assertSendable(order: Order, manual?: boolean) {
+  if (!order.items.some((i) => i.supplier === "hhc"))
+    throw new HhcError("This order has no HHC products.", 422);
+  if (manual) return;
+  const dup = await findDuplicate(order);
+  if (dup)
+    throw new HhcError(
+      `Held: looks like a repeat of order ${dup} (same phone and products). Press Send if it is a real second order.`,
+      422,
+    );
+}
+
+/** The courier city to send to: the cheapest courier that lists the customer's city. */
+async function destinationFor(lines: HhcOrderLine[], city: string) {
+  const candidates = matchCourierCities(await listCourierCities(), city);
+  if (!candidates.length)
+    throw new HhcError(
+      `HHC couriers don't list the city "${city}". Type the nearest city HHC delivers to and press Send.`,
+      422,
+    );
+  return chooseDestination(lines, candidates);
+}
+
+const rounded = (n: number | null | undefined) => (n == null ? null : Math.round(n));
+
+async function markSent(
+  id: string,
+  placed: NonNullable<Awaited<ReturnType<typeof placeHhcOrder>>>,
+  destination: HhcCourierCity,
+) {
+  await (
+    await db()
+  )
+    .prepare(
+      `UPDATE orders SET hhc_push = 'sent', hhc_order_id = ?, hhc_error = NULL, hhc_status = ?, hhc_courier = ?, hhc_cost = ?, hhc_profit = ?,
+         status = CASE WHEN status = 'placed' THEN 'confirmed' ELSE status END, updated_at = ? WHERE id = ?`,
+    )
+    .bind(
+      placed.id,
+      placed.order_status_name ?? "Pending",
+      placed.courier_name ?? destination.cityName.replace(/^.*-/, ""),
+      rounded(placed.total),
+      rounded(placed.profit),
+      new Date().toISOString(),
+      id,
+    )
+    .run();
+}
+
 /**
  * Places the order on HHC. Safe to call more than once: only one call can claim an order, and an order that
  * already has an HHC order id is never sent again.
@@ -180,29 +230,13 @@ export async function pushOrderToHhc(
   const order = await getOrder(id);
   if (!order) return { ok: false, error: "Order not found." };
   try {
-    if (!order.items.some((i) => i.supplier === "hhc"))
-      throw new HhcError("This order has no HHC products.", 422);
-    if (!opts.manual) {
-      const dup = await findDuplicate(order);
-      if (dup)
-        throw new HhcError(
-          `Held: looks like a repeat of order ${dup} (same phone and products). Press Send if it is a real second order.`,
-          422,
-        );
-    }
+    await assertSendable(order, opts.manual);
     const phone = hhcPhone(order.customer.phone);
     if (!phone)
       throw new HhcError("The phone number is not a Pakistani mobile number (03XXXXXXXXX).", 422);
 
     const lines = await hhcLines(order);
-    const city = opts.city?.trim() || order.customer.city;
-    const candidates = matchCourierCities(await listCourierCities(), city);
-    if (!candidates.length)
-      throw new HhcError(
-        `HHC couriers don't list the city "${city}". Type the nearest city HHC delivers to and press Send.`,
-        422,
-      );
-    const destination = await chooseDestination(lines, candidates);
+    const destination = await destinationFor(lines, opts.city?.trim() || order.customer.city);
 
     const hhcItemsTotal = order.items
       .filter((i) => i.supplier === "hhc")
@@ -227,21 +261,7 @@ export async function pushOrderToHhc(
     });
     if (!placed?.id) throw new HhcError("HHC did not return an order number.", 502);
 
-    await d
-      .prepare(
-        `UPDATE orders SET hhc_push = 'sent', hhc_order_id = ?, hhc_error = NULL, hhc_status = ?, hhc_courier = ?, hhc_cost = ?, hhc_profit = ?,
-           status = CASE WHEN status = 'placed' THEN 'confirmed' ELSE status END, updated_at = ? WHERE id = ?`,
-      )
-      .bind(
-        placed.id,
-        placed.order_status_name ?? "Pending",
-        placed.courier_name ?? destination.cityName.replace(/^.*-/, ""),
-        placed.total != null ? Math.round(placed.total) : null,
-        placed.profit != null ? Math.round(placed.profit) : null,
-        new Date().toISOString(),
-        id,
-      )
-      .run();
+    await markSent(id, placed, destination);
     return { ok: true, hhcOrderId: placed.id };
   } catch (e) {
     const message = e instanceof HhcError ? e.message : "Could not reach HHC. It will be retried.";

@@ -131,39 +131,42 @@ export function shortOptionNames(names: string[]): string[] {
   return new Set(out.map((x) => x.toLowerCase())).size === out.length ? out : clean1;
 }
 
+/** Short sizes in capitals ("XL", "36"), longer ones tidied ("Free size"). */
+const sizeText = (s: string) => (s.length <= 4 ? s.toUpperCase() : tidy(s));
+
+// "Black-XL": split on a bare hyphen only when one side is a size (so "7-8Y" and "Off-White" stay whole).
+function splitSizeHyphen(x: string): string[] {
+  if (SIZE_RE.test(x)) return [x];
+  const bits = x.split("-").map(clean);
+  const sizeAndOther =
+    bits.length === 2 && bits.every(Boolean) && bits.some((b) => SIZE_RE.test(b));
+  return sizeAndOther ? bits : [x];
+}
+
+/** "Size: M" → ["size", "M"], "Colour = Red" → ["color", "Red"]; null when the part has no label. */
+function labelledPart(raw: string): ["size" | "color", string] | null {
+  const labelled = /^(colou?rs?|shade|size|sizes)\s*[:=-](.+)$/i.exec(raw);
+  if (!labelled) return null;
+  const isSize = /^sizes?$/i.test(labelled[1]);
+  return [isSize ? "size" : "color", tidy(labelled[2].trim())];
+}
+
 /** Reads the size and colour out of an option name like "Black / XL", "Color: Red, Size: M" or "Large". */
 export function parseOptionName(name: string): { size?: string; color?: string } {
   const out: { size?: string; color?: string } = {};
   const whole = clean(name);
   if (!whole) return out;
-  if (SIZE_RE.test(whole))
-    return { size: whole.toUpperCase().length <= 4 ? whole.toUpperCase() : tidy(whole) };
+  if (SIZE_RE.test(whole)) return { size: sizeText(whole) };
   const parts = whole
     .split(/[/,|;+]|\s-\s/)
     .map(clean)
     .filter(Boolean)
-    // "Black-XL": split on a bare hyphen only when one side is a size (so "7-8Y" and "Off-White" stay whole).
-    .flatMap((x) => {
-      const bits = x.split("-").map(clean);
-      return !SIZE_RE.test(x) &&
-        bits.length === 2 &&
-        bits.every(Boolean) &&
-        bits.some((b) => SIZE_RE.test(b))
-        ? bits
-        : [x];
-    });
+    .flatMap(splitSizeHyphen);
   const leftovers: string[] = [];
   for (const raw of parts) {
-    const labelled = /^(colou?rs?|shade|size|sizes)\s*[:=-](.+)$/i.exec(raw);
-    if (labelled) {
-      const key =
-        labelled[1].toLowerCase().startsWith("s") && !/^shade/i.test(labelled[1])
-          ? "size"
-          : "color";
-      out[key] ??= tidy(labelled[2].trim());
-      continue;
-    }
-    if (!out.size && SIZE_RE.test(raw)) out.size = raw.length <= 4 ? raw.toUpperCase() : tidy(raw);
+    const labelled = labelledPart(raw);
+    if (labelled) out[labelled[0]] ??= labelled[1];
+    else if (!out.size && SIZE_RE.test(raw)) out.size = sizeText(raw);
     else if (!out.color && COLOUR_RE.test(raw)) out.color = tidy(raw);
     else leftovers.push(raw);
   }

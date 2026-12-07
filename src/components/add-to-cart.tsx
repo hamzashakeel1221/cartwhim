@@ -167,27 +167,47 @@ export function BuyBox({
       </div>
 
       {/* Sticky buy bar on phones */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden">
-        <div className="flex items-center gap-2">
-          <div className="mr-1 min-w-0">
-            <p className="truncate text-[11px] font-medium text-stone-500">
-              {chosen && options ? variantLabel(chosen) : "Total"}
-            </p>
-            <p className="price text-base leading-tight font-extrabold">
-              {formatPKR(unitPrice * qty)}
-            </p>
-          </div>
-          <button
-            className="btn btn-ghost ml-auto h-12 w-12 shrink-0 p-0"
-            onClick={addToCart}
-            aria-label="Add to cart"
-          >
-            <ShoppingCart className="h-5 w-5" />
-          </button>
-          <button className="btn btn-primary h-12 flex-1 px-4 text-[15px]" onClick={buyNow}>
-            {ready ? "Buy now" : pickPrompt(options ?? [])}
-          </button>
+      <StickyBuyBar
+        label={chosen && options ? variantLabel(chosen) : "Total"}
+        total={unitPrice * qty}
+        buyText={ready ? "Buy now" : pickPrompt(options ?? [])}
+        onAdd={addToCart}
+        onBuy={buyNow}
+      />
+    </div>
+  );
+}
+
+function StickyBuyBar({
+  label,
+  total,
+  buyText,
+  onAdd,
+  onBuy,
+}: Readonly<{
+  label: string;
+  total: number;
+  buyText: string;
+  onAdd: () => void;
+  onBuy: () => void;
+}>) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden">
+      <div className="flex items-center gap-2">
+        <div className="mr-1 min-w-0">
+          <p className="truncate text-[11px] font-medium text-stone-500">{label}</p>
+          <p className="price text-base leading-tight font-extrabold">{formatPKR(total)}</p>
         </div>
+        <button
+          className="btn btn-ghost ml-auto h-12 w-12 shrink-0 p-0"
+          onClick={onAdd}
+          aria-label="Add to cart"
+        >
+          <ShoppingCart className="h-5 w-5" />
+        </button>
+        <button className="btn btn-primary h-12 flex-1 px-4 text-[15px]" onClick={onBuy}>
+          {buyText}
+        </button>
       </div>
     </div>
   );

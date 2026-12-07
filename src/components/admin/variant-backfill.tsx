@@ -14,6 +14,28 @@ const H = { "x-cartwhim-admin": "1", "content-type": "application/json" };
 
 // One-time step after the sizes and colours update: loads every option of the products imported earlier
 // (8 products per step). Keep this tab open while it runs; it can be paused, and finished products are skipped.
+type StepBody = Counts & { error?: string; processed?: number; stop?: boolean };
+
+/** Runs one backfill step. `b` is null when the answer was not JSON (an error page from Cloudflare). */
+async function step(query: string): Promise<{ r: Response; b: StepBody | null }> {
+  const r = await fetch(`/admin/api/hhc/variants${query}`, { method: "POST", headers: H });
+  const text = await r.text();
+  try {
+    return { r, b: JSON.parse(text) as StepBody };
+  } catch {
+    return { r, b: null };
+  }
+}
+
+/** Waits a little longer after each cut-off step; gives up after the fifth in a row. */
+async function retryAfterCutOff(r: Response, b: StepBody | null, misses: number) {
+  if (misses > 4)
+    throw new Error(
+      b?.error ?? `Cloudflare stopped the step (${r.status}). Press the button again in a minute.`,
+    );
+  await new Promise((res) => setTimeout(res, 3000 * misses));
+}
+
 export function VariantBackfill() {
   const [c, setC] = useState<Counts | null>(null);
   const [running, setRunning] = useState(false);
@@ -34,31 +56,17 @@ export function VariantBackfill() {
     setRunning(true);
     setError(null);
     stop.current = false;
-    let first = true;
+    // Only the first step carries ?retry=1 or ?redo=1.
+    let query = mode ? `?${mode}=1` : "";
     try {
       let misses = 0;
       while (!stop.current) {
-        const query = mode && first ? `?${mode}=1` : "";
-        const r = await fetch(`/admin/api/hhc/variants${query}`, {
-          method: "POST",
-          headers: H,
-        });
-        first = false;
-        const text = await r.text();
-        let b: (Counts & { error?: string; processed?: number; stop?: boolean }) | null = null;
-        try {
-          b = JSON.parse(text);
-        } catch {
-          b = null;
-        }
+        const { r, b } = await step(query);
+        query = "";
         // Cloudflare sometimes cuts a step off and answers with an HTML error page: wait a moment and try again.
         if (!b || (!r.ok && !b.stop)) {
-          if (++misses > 4)
-            throw new Error(
-              b?.error ??
-                `Cloudflare stopped the step (${r.status}). Press the button again in a minute.`,
-            );
-          await new Promise((res) => setTimeout(res, 3000 * misses));
+          misses++;
+          await retryAfterCutOff(r, b, misses);
           continue;
         }
         if (!r.ok) throw new Error(b.error ?? `Stopped (${r.status})`);
