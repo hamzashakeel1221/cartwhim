@@ -4,6 +4,7 @@ export const ogSize = { width: 1200, height: 630 };
 export function CartIcon({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"

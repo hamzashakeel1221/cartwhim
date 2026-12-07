@@ -159,7 +159,7 @@ export default async function Dashboard({
             ))}
           </div>
           <form action={refreshNow}>
-            <button className="btn btn-ghost px-4 py-2 text-sm">
+            <button type="submit" className="btn btn-ghost px-4 py-2 text-sm">
               <RefreshCw className="h-4 w-4" /> Update from HHC
             </button>
           </form>
@@ -182,6 +182,7 @@ export default async function Dashboard({
           <form action={toggleAutoSend}>
             <input type="hidden" name="on" value={autoSend ? "0" : "1"} />
             <button
+              type="submit"
               role="switch"
               aria-checked={autoSend}
               aria-label="Send orders to HHC automatically"
@@ -207,7 +208,7 @@ export default async function Dashboard({
               </h3>
               {readyCount > 1 && (
                 <form action={sendAll}>
-                  <button className="btn btn-primary px-4 py-2 text-sm">
+                  <button type="submit" className="btn btn-primary px-4 py-2 text-sm">
                     <Send className="h-4 w-4" /> Send all {readyCount} to HHC
                   </button>
                 </form>
@@ -247,11 +248,13 @@ export default async function Dashboard({
                   <div className="flex gap-2">
                     <form action={cancelOrder}>
                       <input type="hidden" name="id" value={o.id} />
-                      <button className="btn btn-ghost px-3 py-2 text-sm">Cancel</button>
+                      <button type="submit" className="btn btn-ghost px-3 py-2 text-sm">
+                        Cancel
+                      </button>
                     </form>
                     <form action={sendOne}>
                       <input type="hidden" name="id" value={o.id} />
-                      <button className="btn btn-primary px-4 py-2 text-sm">
+                      <button type="submit" className="btn btn-primary px-4 py-2 text-sm">
                         <Send className="h-4 w-4" /> Send to HHC
                       </button>
                     </form>
@@ -491,7 +494,9 @@ export default async function Dashboard({
             className="input flex-1 text-sm"
             placeholder={"JazzCash: 0300 1234567 (Your Name)\nEasypaisa: 0300 1234567 (Your Name)"}
           />
-          <button className="btn btn-dark px-5 py-2 text-sm">Save</button>
+          <button type="submit" className="btn btn-dark px-5 py-2 text-sm">
+            Save
+          </button>
         </form>
         {!accounts && (
           <p className="mt-2 text-xs font-semibold text-amber-700">
@@ -508,13 +513,13 @@ function Tile({
   value,
   hint,
   delta,
-  good,
   bad,
 }: {
   label: string;
   value: string;
   hint?: string;
   delta?: number | null;
+  /** Kept for callers; good tiles use the default colour. */
   good?: boolean;
   bad?: boolean;
 }) {
@@ -522,7 +527,7 @@ function Tile({
     <div className="rounded-3xl bg-white p-4 ring-1 ring-stone-200/70 sm:p-5">
       <p className="text-xs font-semibold tracking-wider text-stone-500 uppercase">{label}</p>
       <p
-        className={`mt-1 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${bad ? "text-rose-700" : good ? "text-ink" : "text-ink"}`}
+        className={`mt-1 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${bad ? "text-rose-700" : "text-ink"}`}
       >
         {value}
       </p>

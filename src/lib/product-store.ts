@@ -401,9 +401,11 @@ function slugify(name: string) {
       .toLowerCase()
       .replace(/&/g, " and ")
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
+      .split("-")
+      .filter(Boolean)
+      .join("-")
       .slice(0, 60)
-      .replace(/-+$/g, "") || "product"
+      .replace(/-$/, "") || "product"
   );
 }
 

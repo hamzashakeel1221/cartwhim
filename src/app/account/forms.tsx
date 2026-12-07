@@ -212,7 +212,7 @@ export function ProfileForm({
         />
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">
-        <button disabled={pending} className="btn btn-dark disabled:opacity-70">
+        <button type="submit" disabled={pending} className="btn btn-dark disabled:opacity-70">
           {pending && <Loader2 className="h-4 w-4 animate-spin" />} Save details
         </button>
         {state?.ok && <span className="text-sm font-medium text-emerald-600">{state.ok}</span>}

@@ -29,7 +29,8 @@ const toHex = (b: ArrayBuffer | Uint8Array) =>
   Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) =>
     x.toString(16).padStart(2, "0"),
   ).join("");
-const fromHex = (h: string) => new Uint8Array((h.match(/.{2}/g) ?? []).map((x) => parseInt(x, 16)));
+const fromHex = (h: string) =>
+  new Uint8Array((h.match(/.{2}/g) ?? []).map((x) => Number.parseInt(x, 16)));
 
 async function pbkdf2(password: string, salt: Uint8Array, iterations: number) {
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, [

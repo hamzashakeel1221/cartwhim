@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Use an MP4, MOV or WebM video" }, { status: 415 });
   }
   const { readable, writable } = new FixedLengthStream(length);
-  (async () => {
+  void (async () => {
     const w = writable.getWriter();
     try {
       for (const c of chunks) await w.write(c);

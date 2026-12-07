@@ -57,7 +57,9 @@ export default async function TrackOrder({
           className="input"
           required
         />
-        <button className="btn btn-dark">Track</button>
+        <button type="submit" className="btn btn-dark">
+          Track
+        </button>
       </form>
 
       {limited && (

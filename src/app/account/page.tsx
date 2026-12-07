@@ -39,7 +39,10 @@ export default async function AccountPage() {
           </p>
         </div>
         <form action={logout}>
-          <button className="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
+          <button
+            type="submit"
+            className="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
+          >
             <LogOut className="h-4 w-4" />
             <span className="hidden sm:inline">Log out</span>
           </button>

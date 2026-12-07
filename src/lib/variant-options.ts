@@ -139,7 +139,7 @@ export function parseOptionName(name: string): { size?: string; color?: string }
   if (SIZE_RE.test(whole))
     return { size: whole.toUpperCase().length <= 4 ? whole.toUpperCase() : tidy(whole) };
   const parts = whole
-    .split(/\s*[\/,|;+]\s*|\s+-\s+/)
+    .split(/[/,|;+]|\s-\s/)
     .map(clean)
     .filter(Boolean)
     // "Black-XL": split on a bare hyphen only when one side is a size (so "7-8Y" and "Off-White" stay whole).
@@ -154,13 +154,13 @@ export function parseOptionName(name: string): { size?: string; color?: string }
     });
   const leftovers: string[] = [];
   for (const raw of parts) {
-    const labelled = /^(colou?rs?|shade|size|sizes)\s*[:=-]\s*(.+)$/i.exec(raw);
+    const labelled = /^(colou?rs?|shade|size|sizes)\s*[:=-](.+)$/i.exec(raw);
     if (labelled) {
       const key =
         labelled[1].toLowerCase().startsWith("s") && !/^shade/i.test(labelled[1])
           ? "size"
           : "color";
-      out[key] ??= tidy(labelled[2]);
+      out[key] ??= tidy(labelled[2].trim());
       continue;
     }
     if (!out.size && SIZE_RE.test(raw)) out.size = raw.length <= 4 ? raw.toUpperCase() : tidy(raw);

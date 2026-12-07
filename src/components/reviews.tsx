@@ -101,7 +101,7 @@ function ReviewItem({ r }: { r: Review }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/api/review-photo/${id}`}
-                alt={`Photo from ${r.name}`}
+                alt={`Uploaded by ${r.name}`}
                 loading="lazy"
                 className="h-20 w-20 rounded-xl object-cover ring-1 ring-line"
               />

@@ -44,7 +44,7 @@ const norm = (s: string) =>
 
 /** Courier-city entries ("CityName-CourierName") that match a city name, best match first. */
 export function matchCourierCities(cities: HhcCourierCity[], city: string): HhcCourierCity[] {
-  const want = norm(city.replace(/\(.*?\)/g, ""));
+  const want = norm(city.replace(/\([^)]*\)/g, ""));
   if (!want) return [];
   const name = (c: HhcCourierCity) => norm(c.cityName.replace(/-[^-]*$/, ""));
   const exact = cities.filter((c) => name(c) === want);
@@ -137,7 +137,7 @@ async function findDuplicate(order: Order): Promise<string | null> {
   const key = (o: Order) =>
     o.items
       .map((i) => `${i.slug}:${i.variantId ?? ""}x${i.qty}`)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .join(",");
   for (const r of results) {
     const other = await getOrder(r.id);

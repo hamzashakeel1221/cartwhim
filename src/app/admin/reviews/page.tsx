@@ -120,7 +120,10 @@ export default async function AdminReviews({
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="slug" value={r.productSlug} />
                   <input type="hidden" name="status" value="approved" />
-                  <button className={`${btn} bg-emerald-600 text-white ring-emerald-600`}>
+                  <button
+                    type="submit"
+                    className={`${btn} bg-emerald-600 text-white ring-emerald-600`}
+                  >
                     Approve
                   </button>
                 </form>
@@ -130,13 +133,17 @@ export default async function AdminReviews({
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="slug" value={r.productSlug} />
                   <input type="hidden" name="status" value="rejected" />
-                  <button className={`${btn} bg-white text-stone-700 ring-stone-200`}>Hide</button>
+                  <button type="submit" className={`${btn} bg-white text-stone-700 ring-stone-200`}>
+                    Hide
+                  </button>
                 </form>
               )}
               <form action={remove}>
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="slug" value={r.productSlug} />
-                <button className={`${btn} bg-white text-red-600 ring-red-200`}>Delete</button>
+                <button type="submit" className={`${btn} bg-white text-red-600 ring-red-200`}>
+                  Delete
+                </button>
               </form>
             </div>
           </li>
