@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!uuidSchema.safeParse(id).success) return new Response("Not found", { status: 404 });
   const url = new URL(req.url);
   const s = url.searchParams.get("s");
-  const size = s === "thumb" ? "thumb" : s === "original" ? "original" : "full";
+  const size = s === "thumb" || s === "original" ? s : "full";
   const w = Number(url.searchParams.get("w"));
   const resized = WIDTHS.has(w) && size !== "original";
   const cache = (caches as unknown as { default: Cache }).default;

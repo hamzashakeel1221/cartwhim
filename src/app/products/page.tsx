@@ -24,15 +24,21 @@ const priceBands: Record<string, { label: string; min: number; max: number }> = 
   "over-3500": { label: "Over Rs. 3,500", min: 3501, max: Infinity },
 };
 
+/** The search heading when there is a search, "Today's deals" for the deals tag, otherwise the fallback. */
+function listTitle(search: string | undefined, tag: string | undefined, fallback: string) {
+  if (search) return search;
+  return tag === "deal" ? "Today's deals" : fallback;
+}
+
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const sp = await searchParams;
   const filtered = Object.values(sp).some(Boolean);
   return {
-    title: sp.q
-      ? `Search results for "${sp.q}"`
-      : sp.tag === "deal"
-        ? "Today's deals"
-        : "Shop all products online in Pakistan",
+    title: listTitle(
+      sp.q && `Search results for "${sp.q}"`,
+      sp.tag,
+      "Shop all products online in Pakistan",
+    ),
     description:
       "Browse every product at CartWhim. Best prices in Pakistan with Cash on Delivery and fast delivery.",
     alternates: { canonical: "/products" },
@@ -63,11 +69,11 @@ export default async function ProductsPage({ searchParams }: Readonly<{ searchPa
   );
 
   const paged = pageOf(list, page);
-  const title = words.length
-    ? `Results for “${q}”`
-    : tag === "deal"
-      ? "Today's deals"
-      : (cat?.name ?? "All products");
+  const title = listTitle(
+    words.length ? `Results for “${q}”` : "",
+    tag,
+    cat?.name ?? "All products",
+  );
   const link = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
     const merged: Record<string, string | undefined> = {

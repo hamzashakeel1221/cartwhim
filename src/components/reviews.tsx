@@ -33,6 +33,7 @@ export async function Reviews({
 }>) {
   const eligibility = await reviewEligibility(await getCustomer(), slug);
   const { reviews, average } = data;
+  const backToReviews = encodeURIComponent(`/products/${slug}#reviews`);
   return (
     <section id="reviews" className="mt-14 max-w-3xl scroll-mt-32">
       <h2 className="mb-4 text-2xl font-bold sm:text-3xl">Customer reviews</h2>
@@ -72,7 +73,7 @@ export async function Reviews({
           <p className="text-stone-600">
             Bought this?{" "}
             <Link
-              href={`/account/login?next=${encodeURIComponent(`/products/${slug}#reviews`)}`}
+              href={`/account/login?next=${backToReviews}`}
               className="font-semibold text-brand-600"
             >
               Log in

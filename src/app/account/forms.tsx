@@ -45,6 +45,8 @@ function PasswordInput({ name, autoComplete }: Readonly<{ name: string; autoComp
   );
 }
 
+const nextQuery = (next?: string) => (next ? `?next=${encodeURIComponent(next)}` : "");
+
 export function LoginForm({ next }: Readonly<{ next?: string }>) {
   const [state, action, pending] = useActionState(login, undefined);
   return (
@@ -75,10 +77,7 @@ export function LoginForm({ next }: Readonly<{ next?: string }>) {
       <Submit pending={pending}>Log in</Submit>
       <p className="text-center text-sm text-stone-500">
         New to CartWhim?{" "}
-        <Link
-          href={`/account/register${next ? `?next=${encodeURIComponent(next)}` : ""}`}
-          className="font-semibold text-brand-600"
-        >
+        <Link href={`/account/register${nextQuery(next)}`} className="font-semibold text-brand-600">
           Create an account
         </Link>
       </p>
@@ -145,10 +144,7 @@ export function RegisterForm({ next }: Readonly<{ next?: string }>) {
       <Submit pending={pending}>Create account</Submit>
       <p className="text-center text-sm text-stone-500">
         Already have an account?{" "}
-        <Link
-          href={`/account/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}
-          className="font-semibold text-brand-600"
-        >
+        <Link href={`/account/login${nextQuery(next)}`} className="font-semibold text-brand-600">
           Log in
         </Link>
       </p>

@@ -5,6 +5,11 @@ import { listSupplierProducts } from "@/lib/product-store";
 import { log } from "@/lib/log";
 import { hhcSearchSchema, queryFields } from "@/lib/validation";
 
+const SORTS = {
+  price: { sort: "price", order: "asc" },
+  new: { sort: "created_at", order: "desc" },
+} as const;
+
 export async function GET(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
@@ -15,11 +20,7 @@ export async function GET(req: Request) {
         search: q,
         page,
         perPage: 24,
-        ...(sort === "price"
-          ? { sort: "price", order: "asc" }
-          : sort === "new"
-            ? { sort: "created_at", order: "desc" }
-            : {}),
+        ...(sort ? SORTS[sort] : {}),
       }),
       listSupplierProducts("hhc").catch(() => []),
     ]);

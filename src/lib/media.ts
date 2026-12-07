@@ -41,6 +41,13 @@ export async function hasBucket(): Promise<boolean> {
   return Boolean(env.MEDIA);
 }
 
+/** The type of a linked file, from its kind and the extension in its address. */
+function linkedMime(kind: "image" | "video", url: string) {
+  if (kind === "video") return "video/mp4";
+  if (/\.png(\?|$)/i.test(url)) return "image/png";
+  return /\.webp(\?|$)/i.test(url) ? "image/webp" : "image/jpeg";
+}
+
 /** Record a photo or video that stays on the supplier's server (no copy). Used until R2 storage is turned on. */
 export async function addLinked(
   slug: string,
@@ -53,14 +60,7 @@ export async function addLinked(
   if (kind === "video" && (c.videos ?? 0) >= MAX_VIDEOS)
     return { error: `A product can have up to ${MAX_VIDEOS} videos.` };
   const id = crypto.randomUUID();
-  const mime =
-    kind === "video"
-      ? "video/mp4"
-      : /\.png(\?|$)/i.test(url)
-        ? "image/png"
-        : /\.webp(\?|$)/i.test(url)
-          ? "image/webp"
-          : "image/jpeg";
+  const mime = linkedMime(kind, url);
   const d = await db();
   await d
     .prepare(
@@ -246,8 +246,11 @@ export async function deleteAllMedia(slug: string) {
   const keys = results
     .flatMap((r) => [r.r2_key, r.r2_key_4k])
     .filter((k): k is string => Boolean(k) && k !== KEPT_ORIGINAL);
-  const b = keys.length ? await bucket() : null;
-  for (let i = 0; i < keys.length; i += 1000) await b!.delete(keys.slice(i, i + 1000));
+  if (!keys.length) return;
+  const b = await bucket();
+  const batches: string[][] = [];
+  for (let i = 0; i < keys.length; i += 1000) batches.push(keys.slice(i, i + 1000));
+  await Promise.all(batches.map((batch) => b.delete(batch)));
 }
 
 export type MediaFile = {

@@ -37,7 +37,7 @@ export default async function AdminOrders({
     const qs = new URLSearchParams(
       Object.entries(next).filter(([, v]) => v) as [string, string][],
     ).toString();
-    return `/admin/orders${qs ? `?${qs}` : ""}`;
+    return qs ? `/admin/orders?${qs}` : "/admin/orders";
   };
   const chip = (on: boolean) =>
     `shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${on ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-ink"}`;

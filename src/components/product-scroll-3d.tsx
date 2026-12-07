@@ -118,6 +118,8 @@ export function ProductScroll3D({ product }: Readonly<{ product: Product }>) {
             if (d < -n / 2) d += n;
             const a = Math.abs(d);
             const hidden = a > 2;
+            let opacity = a === 0 ? 1 : 0.75;
+            if (hidden) opacity = 0;
             return (
               <button
                 key={src}
@@ -129,7 +131,7 @@ export function ProductScroll3D({ product }: Readonly<{ product: Product }>) {
                 className="absolute top-0 left-1/2 aspect-square h-full overflow-hidden rounded-3xl bg-white shadow-[0_30px_70px_rgba(0,0,0,0.5)] transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] [backface-visibility:hidden] motion-reduce:transition-none"
                 style={{
                   transform: `translateX(calc(-50% + ${d * step}%)) translateZ(${-a * 180}px) rotateY(${Math.max(-1, Math.min(1, d)) * -32}deg) scale(${1 - Math.min(a, 2) * 0.08})`,
-                  opacity: hidden ? 0 : a === 0 ? 1 : 0.75,
+                  opacity,
                   filter: a === 0 ? "none" : "brightness(0.7)",
                   zIndex: 10 - a,
                   pointerEvents: hidden ? "none" : "auto",

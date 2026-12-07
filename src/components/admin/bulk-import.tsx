@@ -15,6 +15,7 @@ type Status = {
 };
 const H = { "x-cartwhim-admin": "1", "content-type": "application/json" };
 const PARALLEL = 3;
+const STATUS_COLOUR: Record<string, string> = { failed: "text-red-600", skipped: "text-stone-500" };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any; // NOSONAR: untyped JSON from our own admin APIs, read loosely on purpose
 
@@ -81,6 +82,7 @@ export function BulkImport() {
       while (!stop.current && i < queue.length) {
         const it = queue[i++];
         try {
+          // Each of the PARALLEL workers takes one product at a time on purpose, to keep the load on HHC and D1 small.
           const res = await fetch("/admin/api/hhc/bulk", {
             method: "POST",
             headers: H,
@@ -107,6 +109,7 @@ export function BulkImport() {
     .filter((x) => x.s && (x.s.status !== "done" || x.s.message))
     .slice(-40)
     .reverse();
+  const share4k = media?.photos ? ` (${Math.round((media.photos4k / media.photos) * 100)}%)` : "";
 
   return (
     <section className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
@@ -180,10 +183,7 @@ export function BulkImport() {
         <div className="mt-4 grid grid-cols-3 gap-3 text-center">
           {[
             ["Photos stored", media.photos.toLocaleString()],
-            [
-              "Photos in 4K",
-              `${media.photos4k.toLocaleString()}${media.photos ? ` (${Math.round((media.photos4k / media.photos) * 100)}%)` : ""}`,
-            ],
+            ["Photos in 4K", media.photos4k.toLocaleString() + share4k],
             ["Videos stored", media.videos.toLocaleString()],
           ].map(([k, v]) => (
             <div key={k} className="rounded-2xl bg-stone-50 px-3 py-3">
@@ -204,17 +204,7 @@ export function BulkImport() {
           <ul className="mt-2 space-y-1">
             {recent.map(({ it, s }) => (
               <li key={it.slug} className="flex flex-wrap gap-x-2">
-                <span
-                  className={
-                    s!.status === "failed"
-                      ? "text-red-600"
-                      : s!.status === "skipped"
-                        ? "text-stone-500"
-                        : "text-amber-700"
-                  }
-                >
-                  {s!.status}
-                </span>
+                <span className={STATUS_COLOUR[s!.status] ?? "text-amber-700"}>{s!.status}</span>
                 {s!.product_slug ? (
                   <Link
                     href={`/admin/products/${s!.product_slug}`}

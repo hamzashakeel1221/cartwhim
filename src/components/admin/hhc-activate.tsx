@@ -15,12 +15,12 @@ export function HhcActivate() {
       headers: { "x-cartwhim-admin": "1" },
     });
     const body = (await res.json().catch(() => ({}))) as Loose;
-    setState({
-      ok: res.ok,
-      text: res.ok
-        ? `Key linked to ${body.site}${body.appName ? ` (${body.appName})` : ""}.`
-        : (body.message ?? body.error ?? "HHC did not accept the key"),
-    });
+    if (!res.ok) {
+      setState({ ok: false, text: body.message ?? body.error ?? "HHC did not accept the key" });
+      return;
+    }
+    const app = body.appName ? ` (${body.appName})` : "";
+    setState({ ok: true, text: `Key linked to ${body.site}${app}.` });
   }
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-stone-200/70">

@@ -104,9 +104,8 @@ export default function CheckoutPage() {
         return;
       }
       clear();
-      router.push(
-        `/order-success?id=${data.id}&total=${data.total}${data.advance ? `&advance=${data.advance}` : ""}`,
-      );
+      const advance = data.advance ? `&advance=${data.advance}` : "";
+      router.push(`/order-success?id=${data.id}&total=${data.total}${advance}`);
     } catch {
       setFormError("Network error. Please check your connection and try again.");
       setSubmitting(false);

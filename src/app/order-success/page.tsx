@@ -13,6 +13,7 @@ export default async function OrderSuccess({
   const { id, total, advance } = await searchParams;
   const adv = Number(advance) || 0;
   const cod = Number(total) - adv;
+  const waText = encodeURIComponent(`Hi CartWhim, I just placed order ${id}.`);
   return (
     <div className="container-x flex flex-col items-center py-20 text-center">
       <span className="grid h-20 w-20 place-items-center rounded-full bg-mint/10">
@@ -54,7 +55,7 @@ export default async function OrderSuccess({
         </Link>
         {id && (
           <a
-            href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent(`Hi CartWhim, I just placed order ${id}.`)}`}
+            href={`https://wa.me/${store.whatsappNumber}?text=${waText}`}
             className="btn btn-ghost"
           >
             <MessageCircle className="h-4 w-4" /> WhatsApp us

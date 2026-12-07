@@ -38,7 +38,8 @@ export function VariantBackfill() {
     try {
       let misses = 0;
       while (!stop.current) {
-        const r = await fetch(`/admin/api/hhc/variants${mode && first ? `?${mode}=1` : ""}`, {
+        const query = mode && first ? `?${mode}=1` : "";
+        const r = await fetch(`/admin/api/hhc/variants${query}`, {
           method: "POST",
           headers: H,
         });

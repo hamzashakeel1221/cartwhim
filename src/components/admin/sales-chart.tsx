@@ -5,12 +5,11 @@ import type { DayPoint } from "@/lib/analytics";
 
 const pkr = (n: number) =>
   "Rs. " + new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n);
-const short = (n: number) =>
-  n >= 100000
-    ? `${Math.round(n / 1000)}k`
-    : n >= 1000
-      ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`
-      : String(n);
+const short = (n: number) => {
+  if (n >= 100_000) return `${Math.round(n / 1000)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(n);
+};
 const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(d + "T12:00:00Z").toLocaleDateString("en-PK", { ...opts, timeZone: "UTC" });
 
@@ -98,7 +97,8 @@ export function SalesChart({ points }: Readonly<{ points: DayPoint[] }>) {
 function niceStep(raw: number) {
   const pow = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
   const n = raw / pow;
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow;
+  const step = [1, 2, 5].find((s) => n <= s) ?? 10;
+  return step * pow;
 }
 
 function roundedTop(x: number, y: number, w: number, h: number, r: number) {

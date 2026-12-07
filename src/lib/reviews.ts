@@ -3,6 +3,8 @@ import { db, last10 } from "./db";
 import { bucket, sniffImage } from "./media";
 import type { Customer } from "./auth";
 
+const EXT: Record<string, string> = { "image/png": "png", "image/webp": "webp" };
+
 // Customer reviews (migrations/0007_reviews.sql). Only buyers with a delivered order can review, and nothing is
 // shown on the storefront until the owner approves it in /admin/reviews.
 
@@ -139,7 +141,7 @@ export async function addReview(
     const b = await bucket();
     for (const [i, f] of files.entries()) {
       const pid = crypto.randomUUID();
-      const key = `reviews/${id}/${pid}.${f.mime === "image/png" ? "png" : f.mime === "image/webp" ? "webp" : "jpg"}`;
+      const key = `reviews/${id}/${pid}.${EXT[f.mime ?? ""] ?? "jpg"}`;
       await b.put(key, f.data, {
         httpMetadata: { contentType: f.mime!, cacheControl: "public, max-age=31536000, immutable" },
       });
@@ -204,9 +206,10 @@ export async function findReviewPhoto(
   id: string,
   approvedOnly: boolean,
 ): Promise<{ key: string; mime: string } | null> {
+  const approved = approvedOnly ? " AND r.status = 'approved'" : "";
   return (await db())
     .prepare(
-      `SELECT p.r2_key AS key, p.mime FROM review_photos p JOIN reviews r ON r.id = p.review_id WHERE p.id = ?${approvedOnly ? ` AND r.status = 'approved'` : ""}`,
+      `SELECT p.r2_key AS key, p.mime FROM review_photos p JOIN reviews r ON r.id = p.review_id WHERE p.id = ?${approved}`,
     )
     .bind(id)
     .first<{ key: string; mime: string }>();

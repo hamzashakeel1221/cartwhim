@@ -52,6 +52,9 @@ export function SearchBox({
     return n ? categories.filter((c) => c.name.toLowerCase().includes(n)).slice(0, 2) : [];
   }, [q]);
 
+  const typed = q.trim() !== "";
+  const hasMatches = results.length > 0 || cats.length > 0;
+
   function go(term: string) {
     setOpen(false);
     router.push(term.trim() ? `/products?q=${encodeURIComponent(term.trim())}` : "/products");
@@ -94,7 +97,7 @@ export function SearchBox({
 
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-line">
-          {!q.trim() ? (
+          {!typed && (
             <div className="p-4">
               <p className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
                 Popular searches
@@ -111,7 +114,8 @@ export function SearchBox({
                 ))}
               </div>
             </div>
-          ) : results.length || cats.length ? (
+          )}
+          {typed && hasMatches && (
             <ul className="py-2">
               {cats.map((c) => (
                 <li key={c.slug}>
@@ -166,7 +170,8 @@ export function SearchBox({
                 </button>
               </li>
             </ul>
-          ) : (
+          )}
+          {typed && !hasMatches && (
             <p className="p-4 text-sm text-stone-500">
               No matches for &ldquo;{q}&rdquo;. Try another word.
             </p>

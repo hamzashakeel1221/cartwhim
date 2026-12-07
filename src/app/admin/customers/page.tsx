@@ -40,9 +40,10 @@ export default async function AdminCustomers({
   const spent = all.reduce((s, c) => s + c.spent, 0);
   const dt = (iso: string) =>
     new Date(iso).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium" });
+  const searchQuery = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
   const sortLink = (s: Sort, label: string) => (
     <Link
-      href={`/admin/customers?sort=${s}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
+      href={`/admin/customers?sort=${s}${searchQuery}`}
       className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${sort === s ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"}`}
     >
       {label}

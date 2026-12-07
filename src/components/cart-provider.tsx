@@ -104,7 +104,10 @@ export function CartProvider({ children }: Readonly<{ children: React.ReactNode 
         return [...prev, { slug, qty: Math.min(qty, max), ...(variant ? { variant } : {}) }];
       });
       if (opts?.openDrawer) setDrawerOpen(true);
-      else setToast(`${p.name}${variant ? ` (${variant.name})` : ""} added to cart`);
+      else {
+        const option = variant ? ` (${variant.name})` : "";
+        setToast(`${p.name}${option} added to cart`);
+      }
     },
     [getProduct, loaded, router],
   );
