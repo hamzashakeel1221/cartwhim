@@ -121,8 +121,8 @@ export default async function ProductPage({ params }: Readonly<{ params: Params 
           <span className="text-ink">{product.name}</span>
         </nav>
 
-        <div className="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-2 lg:gap-14">
-          <div className="lg:sticky lg:top-32 lg:self-start">
+        <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-8 lg:mt-6 lg:gap-14">
+          <div className="md:sticky md:top-32 md:self-start">
             <div className="relative -mx-4 bg-white p-3 sm:mx-0 sm:rounded-[1.75rem] sm:p-4 sm:ring-1 sm:ring-line">
               <Gallery product={product} />
               <div className="absolute top-6 right-6 z-20 flex flex-col gap-2 sm:top-7 sm:right-7">
@@ -157,7 +157,7 @@ export default async function ProductPage({ params }: Readonly<{ params: Params 
               )}
               <span className="text-xs text-stone-400">SKU {productSku(product)}</span>
             </div>
-            <h1 className="mt-3 text-[1.75rem] leading-[1.1] font-bold sm:text-5xl">
+            <h1 className="mt-3 text-[1.75rem] leading-[1.1] font-bold sm:text-5xl md:text-4xl lg:text-5xl">
               {product.name}
             </h1>
             <a href="#reviews" className="mt-2 inline-block">

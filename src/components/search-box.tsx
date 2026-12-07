@@ -81,13 +81,13 @@ export function SearchBox({
           placeholder="Search for products..."
           aria-label="Search products"
           enterKeyHint="search"
-          className="w-full rounded-full border border-line bg-white py-3 pr-10 pl-11 text-[15px] transition outline-none placeholder:text-stone-500 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10"
+          className="w-full rounded-full border border-line bg-white py-3 pr-10 pl-11 text-base transition outline-none placeholder:text-stone-500 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 lg:text-[15px]"
         />
         {q && (
           <button
             type="button"
             onClick={() => setQ("")}
-            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-stone-400 hover:bg-stone-200"
+            className="tap-44 absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-stone-400 hover:bg-stone-200"
             aria-label="Clear search"
           >
             <X className="h-4 w-4" />

@@ -136,7 +136,7 @@ export default async function ProductsPage({ searchParams }: Readonly<{ searchPa
           <Link
             key={k}
             href={link({ price: price === k ? undefined : k })}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${price === k ? "bg-brand-500 text-white" : "bg-brand-50 text-brand-700 hover:bg-brand-100"}`}
+            className={`rounded-full px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition lg:py-1.5 ${price === k ? "bg-brand-500 text-white" : "bg-brand-50 text-brand-700 hover:bg-brand-100"}`}
           >
             {b.label}
           </Link>

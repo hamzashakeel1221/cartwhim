@@ -182,7 +182,7 @@ export function ProductScroll3D({ product }: Readonly<{ product: Product }>) {
               type="button"
               onClick={() => go(i)}
               aria-label={`Photo ${i + 1}`}
-              className={`h-1.5 rounded-full bg-white transition-all ${i === active ? "w-8 opacity-100" : "w-3 opacity-40"}`}
+              className={`relative h-1.5 rounded-full bg-white transition-all after:absolute after:inset-x-0 after:-inset-y-4 ${i === active ? "w-8 opacity-100" : "w-3 opacity-40"}`}
             />
           ))}
         </div>

@@ -71,7 +71,7 @@ export default function CartPage() {
                   </Link>
                   <button
                     onClick={() => remove(key)}
-                    className="h-fit p-1 text-stone-400 hover:text-red-500"
+                    className="tap-44 relative h-fit p-1 text-stone-400 hover:text-red-500"
                     aria-label={`Remove ${product.name}`}
                   >
                     <Trash2 className="h-4 w-4" />

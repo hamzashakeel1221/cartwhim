@@ -30,7 +30,7 @@ export function ProductCard({
         ) : null}
         <WishlistButton
           slug={product.slug}
-          className="absolute top-1.5 right-1.5 h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur hover:bg-white sm:top-2 sm:right-2 sm:h-9 sm:w-9"
+          className="tap-44 absolute top-1.5 right-1.5 h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur hover:bg-white sm:top-2 sm:right-2 sm:h-9 sm:w-9"
         />
         {!soldOut && (
           <QuickAdd

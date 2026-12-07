@@ -88,7 +88,7 @@ export function DeliveryEstimate({ shipsFrom }: Readonly<{ shipsFrom?: "Karachi"
             localStorage.setItem("cartwhim-city", e.target.value);
           } catch {}
         }}
-        className="rounded-lg bg-white/80 px-2 py-1 font-semibold ring-1 ring-emerald-200 outline-none"
+        className="rounded-lg bg-white/80 px-2 py-2 text-base font-semibold ring-1 ring-emerald-200 outline-none lg:py-1 lg:text-sm"
       >
         {pakistanCities
           .filter((c) => c !== "Other")

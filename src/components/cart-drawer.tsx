@@ -52,8 +52,9 @@ export function CartDrawer() {
       />
       <dialog
         open
+        inert={!open}
         aria-label="Shopping cart"
-        className={`absolute inset-y-0 right-0 left-auto m-0 flex h-full max-h-none w-full max-w-md flex-col bg-stone-50 p-0 text-inherit shadow-2xl transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${open ? "translate-x-0" : "translate-x-full"}`}
+        className={`absolute inset-y-0 right-0 left-auto m-0 flex h-full max-h-none w-full max-w-md flex-col bg-stone-50 p-0 text-inherit transition-[translate,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${open ? "translate-x-0 shadow-2xl" : "translate-x-full shadow-none"}`}
       >
         <div className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4">
           <h2 className="text-lg font-extrabold">
@@ -64,7 +65,7 @@ export function CartDrawer() {
           </h2>
           <button
             onClick={() => setDrawerOpen(false)}
-            className="rounded-full p-2 hover:bg-stone-100"
+            className="tap-44 relative rounded-full p-2 hover:bg-stone-100"
             aria-label="Close cart"
           >
             <X className="h-5 w-5" />
@@ -123,7 +124,7 @@ export function CartDrawer() {
                       </div>
                       <button
                         onClick={() => remove(key)}
-                        className="h-fit p-1 text-stone-400 hover:text-red-500"
+                        className="tap-44 relative h-fit p-1 text-stone-400 hover:text-red-500"
                         aria-label={`Remove ${product.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -159,7 +160,7 @@ export function CartDrawer() {
                         <span className="text-sm font-semibold">{formatPKR(p.price)}</span>
                         <button
                           onClick={() => add(p.slug, 1, { openDrawer: true })}
-                          className="grid h-8 w-8 place-items-center rounded-full bg-ink text-white hover:bg-brand-500"
+                          className="tap-44 relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-white hover:bg-brand-500"
                           aria-label={`Add ${p.name}`}
                         >
                           <Plus className="h-4 w-4" />

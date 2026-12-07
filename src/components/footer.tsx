@@ -16,10 +16,13 @@ export function Footer() {
         </div>
         <div>
           <h3 className="text-sm font-semibold text-white">Shop</h3>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-2 text-sm lg:mt-4 lg:space-y-2">
             {categories.map((c) => (
               <li key={c.slug}>
-                <Link href={`/category/${c.slug}`} className="hover:text-white">
+                <Link
+                  href={`/category/${c.slug}`}
+                  className="inline-block py-2.5 hover:text-white lg:py-0"
+                >
                   {c.name}
                 </Link>
               </li>
@@ -28,24 +31,30 @@ export function Footer() {
         </div>
         <div>
           <h3 className="text-sm font-semibold text-white">Help</h3>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-2 text-sm lg:mt-4 lg:space-y-2">
             <li>
-              <Link href="/track-order" className="hover:text-white">
+              <Link href="/track-order" className="inline-block py-2.5 hover:text-white lg:py-0">
                 Track your order
               </Link>
             </li>
             <li>
-              <Link href="/policies#shipping" className="hover:text-white">
+              <Link
+                href="/policies#shipping"
+                className="inline-block py-2.5 hover:text-white lg:py-0"
+              >
                 Shipping & delivery
               </Link>
             </li>
             <li>
-              <Link href="/policies#returns" className="hover:text-white">
+              <Link
+                href="/policies#returns"
+                className="inline-block py-2.5 hover:text-white lg:py-0"
+              >
                 Returns & refunds
               </Link>
             </li>
             <li>
-              <Link href="/policies#cod" className="hover:text-white">
+              <Link href="/policies#cod" className="inline-block py-2.5 hover:text-white lg:py-0">
                 Cash on Delivery
               </Link>
             </li>
@@ -53,26 +62,32 @@ export function Footer() {
         </div>
         <div>
           <h3 className="text-sm font-semibold text-white">Contact</h3>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-2 text-sm lg:mt-4 lg:space-y-2">
             <li>
-              <a href={`https://wa.me/${store.whatsappNumber}`} className="hover:text-white">
+              <a
+                href={`https://wa.me/${store.whatsappNumber}`}
+                className="inline-block py-2.5 hover:text-white lg:py-0"
+              >
                 WhatsApp: {store.whatsappDisplay}
               </a>
             </li>
             <li>
               <a
                 href={`tel:+92${store.supportPhone.replace(/\D/g, "").slice(1)}`}
-                className="hover:text-white"
+                className="inline-block py-2.5 hover:text-white lg:py-0"
               >
                 Call: {store.supportPhone}
               </a>
             </li>
             <li>
-              <a href={`mailto:${store.supportEmail}`} className="hover:text-white">
+              <a
+                href={`mailto:${store.supportEmail}`}
+                className="inline-block py-2.5 hover:text-white lg:py-0"
+              >
                 {store.supportEmail}
               </a>
             </li>
-            <li className="text-white/60">Mon to Sat, 10am to 7pm</li>
+            <li className="py-2.5 text-white/60 lg:py-0">Mon to Sat, 10am to 7pm</li>
           </ul>
           <div className="mt-5 flex flex-wrap gap-2 text-xs">
             {["Cash on Delivery", "JazzCash", "Easypaisa", "Bank Transfer"].map((m) => (
