@@ -17,7 +17,7 @@ import {
   type RangeKey,
   type Row,
 } from "@/lib/analytics";
-import { formatPKR } from "@/lib/format";
+import { formatPKR, plural } from "@/lib/format";
 import { ADVANCE_ACCOUNTS_KEY, advanceAccounts } from "@/lib/advance";
 import {
   AUTO_SEND_KEY,
@@ -28,7 +28,7 @@ import {
   pushOrderToHhc,
   pushPendingOrders,
 } from "@/lib/hhc-orders";
-import { orderStatuses, ordersSince, setOrderStatus, setSetting } from "@/lib/orders";
+import { orderStatuses, ordersSince, setOrderStatus, setSetting, type Order } from "@/lib/orders";
 import { log } from "@/lib/log";
 import { adminOrderForm, advanceAccountsForm, formFields } from "@/lib/validation";
 
@@ -118,21 +118,13 @@ export default async function Dashboard({
   const s = summarize(inRange, all);
   const p = summarize(prev, all);
   const showChange = range !== "all";
+  const delta = (now: number, before: number) => (showChange ? change(now, before) : null);
   const points = daily(inRange, range);
   const products = topProducts(inRange).slice(0, 8);
   const cities = topCities(inRange).slice(0, 8);
   const recent = all.slice(0, 8);
   // Orders that still need to go to HHC (auto-send off, or an earlier send failed). Advance orders wait on their own page.
-  const waiting = all
-    .filter(
-      (o) =>
-        o.hhc &&
-        !o.hhc.orderId &&
-        (o.hhc.push === "pending" || o.hhc.push === "failed") &&
-        o.status !== "cancelled" &&
-        (!autoSend || o.hhc.push === "failed"),
-    )
-    .slice(0, 30);
+  const waiting = all.filter((o) => waitsForAdmin(o, autoSend)).slice(0, 30);
   const readyCount = waiting.filter((o) => o.hhc?.push === "pending").length;
 
   return (
@@ -167,154 +159,32 @@ export default async function Dashboard({
       </div>
 
       {/* Auto-send switch + orders waiting for confirmation */}
-      <section
-        className={`mt-6 rounded-3xl p-5 ring-1 ${autoSend ? "bg-white ring-stone-200/70" : "bg-amber-50/60 ring-amber-200"}`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-bold">Send orders to HHC automatically</h2>
-            <p className="mt-1 text-sm text-stone-600">
-              {autoSend
-                ? "On: every new order goes to HHC the moment the customer checks out."
-                : "Off: new orders wait below. Call the customer, then press Send to HHC."}
-            </p>
-          </div>
-          <form action={toggleAutoSend}>
-            <input type="hidden" name="on" value={autoSend ? "0" : "1"} />
-            <button
-              type="submit"
-              role="switch"
-              aria-checked={autoSend}
-              aria-label="Send orders to HHC automatically"
-              className={`relative inline-flex h-9 w-[4.5rem] shrink-0 items-center rounded-full transition-colors ${autoSend ? "bg-mint" : "bg-stone-300"}`}
-            >
-              <span
-                className={`absolute text-[11px] font-bold text-white ${autoSend ? "left-2.5" : "right-2.5"}`}
-              >
-                {autoSend ? "ON" : "OFF"}
-              </span>
-              <span
-                className={`inline-block h-7 w-7 rounded-full bg-white shadow transition-transform ${autoSend ? "translate-x-[2.5rem]" : "translate-x-1"}`}
-              />
-            </button>
-          </form>
-        </div>
+      <AutoSendCard autoSend={autoSend} waiting={waiting} readyCount={readyCount} />
 
-        {waiting.length > 0 && (
-          <div className="mt-4 border-t border-stone-200/70 pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">
-                {waiting.length} order{waiting.length === 1 ? "" : "s"} waiting for you
-              </h3>
-              {readyCount > 1 && (
-                <form action={sendAll}>
-                  <button type="submit" className="btn btn-primary px-4 py-2 text-sm">
-                    <Send className="h-4 w-4" /> Send all {readyCount} to HHC
-                  </button>
-                </form>
-              )}
-            </div>
-            <ul className="mt-3 divide-y divide-stone-200/70">
-              {waiting.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0 text-sm">
-                    <Link href={`/admin/orders/${o.id}`} className="font-semibold text-brand-600">
-                      {o.id}
-                    </Link>
-                    <span className="text-stone-500">
-                      {" "}
-                      ·{" "}
-                      {new Date(o.createdAt).toLocaleString("en-PK", {
-                        timeZone: "Asia/Karachi",
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </span>
-                    <p className="truncate">
-                      {o.customer.name} ·{" "}
-                      <a href={`tel:${o.customer.phone}`} className="font-medium underline">
-                        {o.customer.phone}
-                      </a>{" "}
-                      · {o.customer.city}
-                    </p>
-                    <p className="truncate text-stone-500">
-                      {o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")} ·{" "}
-                      <b className="text-ink">{formatPKR(o.total)}</b>
-                    </p>
-                    {o.hhc?.push === "failed" && o.hhc.error && (
-                      <p className="text-xs font-semibold text-red-700">{o.hhc.error}</p>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <form action={cancelOrder}>
-                      <input type="hidden" name="id" value={o.id} />
-                      <button type="submit" className="btn btn-ghost px-3 py-2 text-sm">
-                        Cancel
-                      </button>
-                    </form>
-                    <form action={sendOne}>
-                      <input type="hidden" name="id" value={o.id} />
-                      <button type="submit" className="btn btn-primary px-4 py-2 text-sm">
-                        <Send className="h-4 w-4" /> Send to HHC
-                      </button>
-                    </form>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-
-      {refresh.error && (
-        <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {refresh.error}
-        </p>
-      )}
-      {(s.needsAttention > 0 || s.awaitingDecision > 0) && (
-        <div className="mt-4 space-y-2">
-          {s.needsAttention > 0 && (
-            <Link
-              href="/admin/orders?hhc=failed"
-              className="flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 ring-1 ring-red-200"
-            >
-              <AlertTriangle className="h-4 w-4" /> {s.needsAttention} order
-              {s.needsAttention === 1 ? "" : "s"} could not be sent to HHC. Open to fix and send.
-            </Link>
-          )}
-          {s.awaitingDecision > 0 && (
-            <a
-              href="https://member.hhcdropshipping.com/en/orders"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200"
-            >
-              <AlertTriangle className="h-4 w-4" /> {s.awaitingDecision} order
-              {s.awaitingDecision === 1 ? " is" : "s are"} waiting for your re-attempt or return
-              decision on HHC.
-            </a>
-          )}
-        </div>
-      )}
+      <Alerts
+        refreshError={refresh.error}
+        needsAttention={s.needsAttention}
+        awaitingDecision={s.awaitingDecision}
+      />
 
       {/* KPI tiles */}
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile
           label="Sales"
           value={formatPKR(s.sales)}
-          delta={showChange ? change(s.sales, p.sales) : null}
+          delta={delta(s.sales, p.sales)}
           hint={`${s.units} items sold`}
         />
         <Tile
           label="Orders"
           value={String(s.orders)}
-          delta={showChange ? change(s.orders, p.orders) : null}
+          delta={delta(s.orders, p.orders)}
           hint={`${s.open} on the way or new`}
         />
         <Tile
           label="Profit earned"
           value={formatPKR(s.profitEarned)}
-          delta={showChange ? change(s.profitEarned, p.profitEarned) : null}
+          delta={delta(s.profitEarned, p.profitEarned)}
           hint="From delivered orders"
         />
         <Tile
@@ -325,7 +195,7 @@ export default async function Dashboard({
         <Tile
           label="Average order"
           value={formatPKR(s.aov)}
-          delta={showChange ? change(s.aov, p.aov) : null}
+          delta={delta(s.aov, p.aov)}
           hint="Per order, excluding cancelled"
         />
         <Tile
@@ -504,6 +374,167 @@ export default async function Dashboard({
         )}
       </section>
     </div>
+  );
+}
+
+/** Orders that still need to go to HHC (auto-send off, or an earlier send failed). Advance orders wait on their own page. */
+function waitsForAdmin(o: Order, autoSend: boolean) {
+  const push = o.hhc?.push;
+  if (!o.hhc || o.hhc.orderId || o.status === "cancelled") return false;
+  if (push === "failed") return true;
+  return push === "pending" && !autoSend;
+}
+
+function AutoSendCard({
+  autoSend,
+  waiting,
+  readyCount,
+}: Readonly<{ autoSend: boolean; waiting: Order[]; readyCount: number }>) {
+  return (
+    <section
+      className={`mt-6 rounded-3xl p-5 ring-1 ${autoSend ? "bg-white ring-stone-200/70" : "bg-amber-50/60 ring-amber-200"}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Send orders to HHC automatically</h2>
+          <p className="mt-1 text-sm text-stone-600">
+            {autoSend
+              ? "On: every new order goes to HHC the moment the customer checks out."
+              : "Off: new orders wait below. Call the customer, then press Send to HHC."}
+          </p>
+        </div>
+        <form action={toggleAutoSend}>
+          <input type="hidden" name="on" value={autoSend ? "0" : "1"} />
+          <button
+            type="submit"
+            role="switch"
+            aria-checked={autoSend}
+            aria-label="Send orders to HHC automatically"
+            className={`relative inline-flex h-9 w-[4.5rem] shrink-0 items-center rounded-full transition-colors ${autoSend ? "bg-mint" : "bg-stone-300"}`}
+          >
+            <span
+              className={`absolute text-[11px] font-bold text-white ${autoSend ? "left-2.5" : "right-2.5"}`}
+            >
+              {autoSend ? "ON" : "OFF"}
+            </span>
+            <span
+              className={`inline-block h-7 w-7 rounded-full bg-white shadow transition-transform ${autoSend ? "translate-x-[2.5rem]" : "translate-x-1"}`}
+            />
+          </button>
+        </form>
+      </div>
+
+      {waiting.length > 0 && <WaitingOrders waiting={waiting} readyCount={readyCount} />}
+    </section>
+  );
+}
+
+function WaitingOrders({
+  waiting,
+  readyCount,
+}: Readonly<{ waiting: Order[]; readyCount: number }>) {
+  return (
+    <div className="mt-4 border-t border-stone-200/70 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold">{plural(waiting.length, "order")} waiting for you</h3>
+        {readyCount > 1 && (
+          <form action={sendAll}>
+            <button type="submit" className="btn btn-primary px-4 py-2 text-sm">
+              <Send className="h-4 w-4" /> Send all {readyCount} to HHC
+            </button>
+          </form>
+        )}
+      </div>
+      <ul className="mt-3 divide-y divide-stone-200/70">
+        {waiting.map((o) => (
+          <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 text-sm">
+              <Link href={`/admin/orders/${o.id}`} className="font-semibold text-brand-600">
+                {o.id}
+              </Link>
+              <span className="text-stone-500">
+                {" "}
+                ·{" "}
+                {new Date(o.createdAt).toLocaleString("en-PK", {
+                  timeZone: "Asia/Karachi",
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </span>
+              <p className="truncate">
+                {o.customer.name} ·{" "}
+                <a href={`tel:${o.customer.phone}`} className="font-medium underline">
+                  {o.customer.phone}
+                </a>{" "}
+                · {o.customer.city}
+              </p>
+              <p className="truncate text-stone-500">
+                {o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")} ·{" "}
+                <b className="text-ink">{formatPKR(o.total)}</b>
+              </p>
+              {o.hhc?.push === "failed" && o.hhc.error && (
+                <p className="text-xs font-semibold text-red-700">{o.hhc.error}</p>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <form action={cancelOrder}>
+                <input type="hidden" name="id" value={o.id} />
+                <button type="submit" className="btn btn-ghost px-3 py-2 text-sm">
+                  Cancel
+                </button>
+              </form>
+              <form action={sendOne}>
+                <input type="hidden" name="id" value={o.id} />
+                <button type="submit" className="btn btn-primary px-4 py-2 text-sm">
+                  <Send className="h-4 w-4" /> Send to HHC
+                </button>
+              </form>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Alerts({
+  refreshError,
+  needsAttention,
+  awaitingDecision,
+}: Readonly<{ refreshError?: string | null; needsAttention: number; awaitingDecision: number }>) {
+  return (
+    <>
+      {refreshError && (
+        <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {refreshError}
+        </p>
+      )}
+      {(needsAttention > 0 || awaitingDecision > 0) && (
+        <div className="mt-4 space-y-2">
+          {needsAttention > 0 && (
+            <Link
+              href="/admin/orders?hhc=failed"
+              className="flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 ring-1 ring-red-200"
+            >
+              <AlertTriangle className="h-4 w-4" /> {needsAttention} order
+              {needsAttention === 1 ? "" : "s"} could not be sent to HHC. Open to fix and send.
+            </Link>
+          )}
+          {awaitingDecision > 0 && (
+            <a
+              href="https://member.hhcdropshipping.com/en/orders"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200"
+            >
+              <AlertTriangle className="h-4 w-4" /> {awaitingDecision} order
+              {awaitingDecision === 1 ? " is" : "s are"} waiting for your re-attempt or return
+              decision on HHC.
+            </a>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 

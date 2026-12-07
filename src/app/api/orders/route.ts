@@ -14,6 +14,120 @@ import { checkoutSchema } from "@/lib/validation";
 import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
 import { log } from "@/lib/log";
 
+type OrderItem = Order["items"][number];
+type CartLine = { slug: string; qty: number; variant?: string };
+
+/** A problem with the cart that the customer can fix, shown to them as it is. */
+class CheckoutError extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+  }
+}
+
+/** The order lines, rebuilt from the catalog. Throws a CheckoutError when a line can't be ordered. */
+async function buildItems(lines: CartLine[]): Promise<OrderItem[]> {
+  const items: OrderItem[] = [];
+  for (const line of lines) {
+    const item = await orderItem(line);
+    if (!items.some((i) => i.slug === item.slug && i.variantId && i.variantId === item.variantId))
+      items.push(item);
+  }
+  return items;
+}
+
+async function orderItem(line: CartLine): Promise<OrderItem> {
+  const p = await findProduct(line.slug);
+  if (!p) throw new CheckoutError("A product in your cart is no longer available.");
+  // Products with sizes or colours: the price, stock and HHC code come from the option the customer chose.
+  const options = p.fromAdmin ? await listVariants(p.slug) : [];
+  if (!options.length) {
+    // A sold-out product used to go through with quantity 0 (an empty order sent to HHC).
+    if (p.stock <= 0)
+      throw new CheckoutError(`${p.name} just sold out. Please remove it from your cart.`);
+    return {
+      slug: p.slug,
+      name: p.name,
+      price: p.price,
+      qty: Math.min(line.qty, p.stock),
+      supplier: p.supplier,
+      supplierSku: p.supplierSku,
+      cost: p.cost,
+    };
+  }
+  const only = options.length === 1 ? options[0] : undefined;
+  const v = options.find((o) => o.id === line.variant) ?? only;
+  if (!v) throw new CheckoutError(`Please choose a size or colour for ${p.name}.`);
+  const label = variantLabel(v);
+  if (v.stock <= 0)
+    throw new CheckoutError(`${p.name} (${label}) just sold out. Please choose another option.`);
+  return {
+    slug: p.slug,
+    name: `${p.name} (${label})`.slice(0, 200),
+    price: v.price,
+    qty: Math.min(line.qty, v.stock),
+    supplier: p.supplier,
+    supplierSku: v.supplierSku ?? p.supplierSku,
+    cost: v.cost ?? p.cost,
+    variantId: v.id,
+    variantName: label,
+  };
+}
+
+/**
+ * Customers who returned an order before pay this one in full, in advance.
+ * Returns the advance to record, or a reply asking for the payment when no transaction ID was given.
+ */
+async function checkAdvance(
+  phone: string,
+  advanceRef: string | undefined,
+  total: number,
+): Promise<{ advance?: Order["advance"]; reply?: Response }> {
+  if (!(await hasReturnedBefore(phone).catch(() => false))) return {};
+  const amount = advanceFor(total);
+  if (amount <= 0) return {};
+  if (advanceRef) return { advance: { amount, ref: advanceRef, status: "awaiting" } };
+  const reply = NextResponse.json(
+    {
+      advanceRequired: true,
+      amount,
+      total,
+      accounts: await advanceAccounts(),
+      error: `Please pay ${amount} in advance to confirm this order.`,
+    },
+    { status: 402 },
+  );
+  return { reply };
+}
+
+/**
+ * Places the order on HHC in the background, so the customer doesn't wait for it. If this doesn't finish,
+ * the admin dashboard sends it on its next visit.
+ */
+async function sendToHhcInBackground(order: Order) {
+  if (!order.items.some((i) => i.supplier === "hhc") || order.advance) return;
+  const send = autoSendEnabled()
+    .then((on) => (on ? pushOrderToHhc(order.id) : null))
+    .catch((e) => log.error("hhc.order_auto_send_failed", e, { orderId: order.id }));
+  try {
+    (await getCloudflareContext({ async: true })).ctx.waitUntil(send);
+  } catch {
+    await send;
+  }
+}
+
+async function saveAddress(customerId: string, city: string, address: string) {
+  await (
+    await db()
+  )
+    .prepare(`UPDATE customers SET city = ?, address = ? WHERE id = ?`)
+    .bind(city, address, customerId)
+    .run()
+    .catch(() => {});
+}
+
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = checkoutSchema.safeParse(body);
@@ -44,59 +158,13 @@ export async function POST(req: Request) {
   }
 
   // Never trust prices from the browser: rebuild the order from the catalog.
-  const items: Order["items"] = [];
-  for (const line of data.items) {
-    const p = await findProduct(line.slug);
-    if (!p)
-      return NextResponse.json(
-        { error: "A product in your cart is no longer available." },
-        { status: 400 },
-      );
-    // Products with sizes or colours: the price, stock and HHC code come from the option the customer chose.
-    const options = p.fromAdmin ? await listVariants(p.slug) : [];
-    if (!options.length) {
-      // A sold-out product used to go through with quantity 0 (an empty order sent to HHC).
-      if (p.stock <= 0)
-        return NextResponse.json(
-          { error: `${p.name} just sold out. Please remove it from your cart.` },
-          { status: 400 },
-        );
-      items.push({
-        slug: p.slug,
-        name: p.name,
-        price: p.price,
-        qty: Math.min(line.qty, p.stock),
-        supplier: p.supplier,
-        supplierSku: p.supplierSku,
-        cost: p.cost,
-      });
-      continue;
-    }
-    const v =
-      options.find((o) => o.id === line.variant) ?? (options.length === 1 ? options[0] : undefined);
-    if (!v)
-      return NextResponse.json(
-        { error: `Please choose a size or colour for ${p.name}.` },
-        { status: 400 },
-      );
-    const label = variantLabel(v);
-    if (v.stock <= 0)
-      return NextResponse.json(
-        { error: `${p.name} (${label}) just sold out. Please choose another option.` },
-        { status: 400 },
-      );
-    if (items.some((i) => i.slug === p.slug && i.variantId === v.id)) continue;
-    items.push({
-      slug: p.slug,
-      name: `${p.name} (${label})`.slice(0, 200),
-      price: v.price,
-      qty: Math.min(line.qty, v.stock),
-      supplier: p.supplier,
-      supplierSku: v.supplierSku ?? p.supplierSku,
-      cost: v.cost ?? p.cost,
-      variantId: v.id,
-      variantName: label,
-    });
+  let items: Order["items"];
+  try {
+    items = await buildItems(data.items);
+  } catch (e) {
+    if (e instanceof CheckoutError)
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    throw e;
   }
   const customer = await getCustomer();
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
@@ -104,26 +172,8 @@ export async function POST(req: Request) {
 
   const total = subtotal + shipping;
 
-  // Customers who returned an order before pay this one in full, in advance.
-  let advance: Order["advance"];
-  if (await hasReturnedBefore(data.phone).catch(() => false)) {
-    const amount = advanceFor(total);
-    if (amount > 0) {
-      if (!data.advanceRef) {
-        return NextResponse.json(
-          {
-            advanceRequired: true,
-            amount,
-            total,
-            accounts: await advanceAccounts(),
-            error: `Please pay ${amount} in advance to confirm this order.`,
-          },
-          { status: 402 },
-        );
-      }
-      advance = { amount, ref: data.advanceRef, status: "awaiting" };
-    }
-  }
+  const { advance, reply } = await checkAdvance(data.phone, data.advanceRef, total);
+  if (reply) return reply;
 
   const order: Order = {
     id: newOrderId(),
@@ -163,29 +213,9 @@ export async function POST(req: Request) {
     );
   }
 
-  // Place the order on HHC in the background, so the customer doesn't wait for it. If this doesn't finish,
-  // the admin dashboard sends it on its next visit.
-  if (order.items.some((i) => i.supplier === "hhc") && !order.advance) {
-    const send = autoSendEnabled()
-      .then((on) => (on ? pushOrderToHhc(order.id) : null))
-      .catch((e) => log.error("hhc.order_auto_send_failed", e, { orderId: order.id }));
-    try {
-      (await getCloudflareContext({ async: true })).ctx.waitUntil(send);
-    } catch {
-      await send;
-    }
-  }
-
+  await sendToHhcInBackground(order);
   // Remember the address for next time if the customer hasn't saved one yet.
-  if (customer && !customer.address) {
-    await (
-      await db()
-    )
-      .prepare(`UPDATE customers SET city = ?, address = ? WHERE id = ?`)
-      .bind(data.city, data.address, customer.id)
-      .run()
-      .catch(() => {});
-  }
+  if (customer && !customer.address) await saveAddress(customer.id, data.city, data.address);
 
   log.info("order.placed", {
     orderId: order.id,

@@ -52,70 +52,81 @@ export async function GET(req: Request) {
   }
 }
 
+type Ref = Legacy & { ref: ReturnType<typeof parseHhcSku> };
+type HhcProduct = Awaited<ReturnType<typeof getHhcProducts>>[number];
+type Note = (slug: string, status: string, options: number, message: string | null) => void;
+
+/** The option the old import used: from the code, or (if the code was already updated) from the name's ending. */
+function oldOptionName(r: Ref, p: HhcProduct) {
+  const byCode = p.variations?.find((v) => v.id === r.ref?.variationId)?.name;
+  return (
+    byCode ?? p.variations?.map((v) => v.name).find((n) => stripOptionName(r.name, n) !== r.name)
+  );
+}
+
+/** Loads one product's options from HHC and tidies its name. Saved right away, so a step cut off half way loses nothing. */
+async function backfillProduct(
+  d: D1Database,
+  r: Ref,
+  p: HhcProduct,
+  log: D1PreparedStatement[],
+  note: Note,
+) {
+  try {
+    const oldOption = oldOptionName(r, p);
+    const { options } = await saveHhcVariants(r.slug, p);
+    const name = stripOptionName(r.name, oldOption);
+    if (name !== r.name)
+      log.push(d.prepare(`UPDATE products SET name = ? WHERE slug = ?`).bind(name, r.slug));
+    note(r.slug, options > 1 ? "done" : "single", options, null);
+    await d.batch(log.splice(0));
+  } catch (e) {
+    logger.error("hhc.variant_backfill_failed", e, { slug: r.slug });
+    const message = e instanceof Error ? e.message : "Unexpected error";
+    note(r.slug, "failed", 0, message.slice(0, 300));
+  }
+}
+
+/** One step of the backfill: up to 8 products. */
+async function runStep(q: URLSearchParams) {
+  const d = await db();
+  // ?retry=1 tries the products that failed last time again.
+  if (q.get("retry") === "1")
+    await d.prepare(`DELETE FROM variant_backfill WHERE status = 'failed'`).run();
+  // ?redo=1 reads every product's options from HHC again (after a fix to how option names are read).
+  if (q.get("redo") === "1") await d.prepare(`DELETE FROM variant_backfill`).run();
+  const { results } = await d
+    .prepare(`SELECT p.slug, p.name, p.supplier_sku ${PENDING} ORDER BY p.created_at LIMIT 8`)
+    .all<Legacy>();
+  if (!results.length) return NextResponse.json({ processed: 0, ...(await counts()) });
+  const refs: Ref[] = results.map((r) => ({ ...r, ref: parseHhcSku(r.supplier_sku) }));
+  const ids = refs.flatMap((r) => (r.ref ? [r.ref.productId] : []));
+  const hhc = new Map((await getHhcProducts(ids)).map((p) => [p.id, p]));
+  const now = new Date().toISOString();
+  const log: D1PreparedStatement[] = [];
+  const note: Note = (slug, status, options, message) =>
+    log.push(
+      d
+        .prepare(
+          `INSERT OR REPLACE INTO variant_backfill (product_slug, status, options, message, updated_at) VALUES (?, ?, ?, ?, ?)`,
+        )
+        .bind(slug, status, options, message, now),
+    );
+  for (const r of refs) {
+    const p = r.ref ? hhc.get(r.ref.productId) : undefined;
+    if (p) await backfillProduct(d, r, p, log, note);
+    else note(r.slug, "failed", 0, "HHC no longer lists this product");
+  }
+  if (log.length) await d.batch(log);
+  invalidateCatalog();
+  return NextResponse.json({ processed: results.length, ...(await counts()) });
+}
+
 export async function POST(req: Request) {
   const denied = guardAdmin(req);
   if (denied) return denied;
   try {
-    const d = await db();
-    // ?retry=1 tries the products that failed last time again.
-    const q = new URL(req.url).searchParams;
-    if (q.get("retry") === "1")
-      await d.prepare(`DELETE FROM variant_backfill WHERE status = 'failed'`).run();
-    // ?redo=1 reads every product's options from HHC again (after a fix to how option names are read).
-    if (q.get("redo") === "1") await d.prepare(`DELETE FROM variant_backfill`).run();
-    const { results } = await d
-      .prepare(`SELECT p.slug, p.name, p.supplier_sku ${PENDING} ORDER BY p.created_at LIMIT 8`)
-      .all<Legacy>();
-    if (!results.length) return NextResponse.json({ processed: 0, ...(await counts()) });
-    const refs = results.map((r) => ({ ...r, ref: parseHhcSku(r.supplier_sku) }));
-    const hhc = new Map(
-      (await getHhcProducts(refs.flatMap((r) => (r.ref ? [r.ref.productId] : [])))).map((p) => [
-        p.id,
-        p,
-      ]),
-    );
-    const now = new Date().toISOString();
-    const log: D1PreparedStatement[] = [];
-    const note = (slug: string, status: string, options: number, message: string | null) =>
-      log.push(
-        d
-          .prepare(
-            `INSERT OR REPLACE INTO variant_backfill (product_slug, status, options, message, updated_at) VALUES (?, ?, ?, ?, ?)`,
-          )
-          .bind(slug, status, options, message, now),
-      );
-    for (const r of refs) {
-      const p = r.ref ? hhc.get(r.ref.productId) : undefined;
-      if (!p) {
-        note(r.slug, "failed", 0, "HHC no longer lists this product");
-        continue;
-      }
-      try {
-        // The option the old import used: from the code, or (if the code was already updated) from the name's ending.
-        const byCode = p.variations?.find((v) => v.id === r.ref!.variationId)?.name;
-        const oldOption =
-          byCode ??
-          p.variations?.map((v) => v.name).find((n) => stripOptionName(r.name, n) !== r.name);
-        const { options } = await saveHhcVariants(r.slug, p);
-        const name = stripOptionName(r.name, oldOption);
-        if (name !== r.name)
-          log.push(d.prepare(`UPDATE products SET name = ? WHERE slug = ?`).bind(name, r.slug));
-        note(r.slug, options > 1 ? "done" : "single", options, null);
-        // Saved after each product, so a step cut off half way loses nothing.
-        await d.batch(log.splice(0));
-      } catch (e) {
-        logger.error("hhc.variant_backfill_failed", e, { slug: r.slug });
-        note(
-          r.slug,
-          "failed",
-          0,
-          (e instanceof Error ? e.message : "Unexpected error").slice(0, 300),
-        );
-      }
-    }
-    if (log.length) await d.batch(log);
-    invalidateCatalog();
-    return NextResponse.json({ processed: results.length, ...(await counts()) });
+    return await runStep(new URL(req.url).searchParams);
   } catch (e) {
     logger.error("hhc.variant_backfill_failed", e);
     if (e instanceof HhcError)
