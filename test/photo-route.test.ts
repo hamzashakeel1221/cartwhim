@@ -73,7 +73,7 @@ describe("/api/photo/[id]", () => {
     // Second request: from the cache, with no database read and no new resize.
     const before = env.DB.queries.length;
     expect(await (await call(`/api/photo/${id}?s=thumb&w=400`)).text()).toBe("webp-400");
-    expect(env.DB.queries.length).toBe(before);
+    expect(env.DB.queries).toHaveLength(before);
     expect(resizeCalls).toEqual([400]);
   });
   it("ignores widths it does not offer", async () => {

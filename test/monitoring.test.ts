@@ -167,7 +167,7 @@ describe("redact", () => {
   });
   it("caps depth and length", () => {
     expect(redact({ a: { b: { c: { d: { e: 1 } } } } })).toEqual({ a: { b: { c: { d: "[…]" } } } });
-    expect((redact("x".repeat(1000)) as string).length).toBe(501);
+    expect(redact("x".repeat(1000)) as string).toHaveLength(501);
   });
 });
 

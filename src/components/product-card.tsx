@@ -8,7 +8,10 @@ import { Rating } from "./rating";
 import { WishlistButton } from "./wishlist-button";
 
 // Photo first: the picture sits in its own white frame, the name and price sit on the page below it.
-export function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
+export function ProductCard({
+  product,
+  className = "",
+}: Readonly<{ product: Product; className?: string }>) {
   const off = discountPercent(product.price, product.compareAt);
   const soldOut = product.stock <= 0;
   return (

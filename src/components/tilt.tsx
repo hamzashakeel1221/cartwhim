@@ -9,12 +9,12 @@ export function Tilt({
   className = "",
   max = 10,
   glare = true,
-}: {
+}: Readonly<{
   children: React.ReactNode;
   className?: string;
   max?: number;
   glare?: boolean;
-}) {
+}>) {
   const el = useRef<HTMLDivElement>(null);
   const shine = useRef<HTMLDivElement>(null);
   const frame = useRef(0);

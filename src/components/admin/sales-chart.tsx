@@ -15,7 +15,7 @@ const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(d + "T12:00:00Z").toLocaleDateString("en-PK", { ...opts, timeZone: "UTC" });
 
 /** Sales per day, one bar per day, with a hover tooltip showing orders and sales. */
-export function SalesChart({ points }: { points: DayPoint[] }) {
+export function SalesChart({ points }: Readonly<{ points: DayPoint[] }>) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 720;
   const H = 220;

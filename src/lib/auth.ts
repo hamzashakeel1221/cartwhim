@@ -66,7 +66,7 @@ async function sha256(s: string) {
 
 export async function createSession(customerId: string) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
-  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   await (
     await orm()
   )

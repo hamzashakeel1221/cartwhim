@@ -25,8 +25,13 @@ export function configureBrowserErrors(cfg: Config | null) {
 const IGNORE =
   /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection captured|AbortError|The operation was aborted|Load failed$|Failed to fetch$|NetworkError when attempting/i;
 
+function messageOf(error: unknown) {
+  if (error instanceof Error) return error.message;
+  return typeof error === "string" ? error : "";
+}
+
 export function shouldIgnore(error: unknown, filename?: string) {
-  const message = error instanceof Error ? error.message : String(error ?? "");
+  const message = messageOf(error);
   if (IGNORE.test(message)) return true;
   const stack = error instanceof Error ? (error.stack ?? "") : "";
   if (/(chrome|moz|safari(-web)?)-extension:\/\//.test(stack + " " + (filename ?? ""))) return true;

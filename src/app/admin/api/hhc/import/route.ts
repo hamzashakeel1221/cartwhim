@@ -121,9 +121,9 @@ export async function POST(req: Request) {
       variation?.product_thumbnail,
       p.product_thumbnail,
       ...(p.product_galleries ?? []),
-    ].filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u));
+    ].filter((u): u is string => typeof u === "string" && u.startsWith("https://"));
     let photos = 0;
-    for (const url of [...new Set(urls)]) {
+    for (const url of new Set(urls)) {
       if (photos >= MAX_PHOTOS) break;
       try {
         const res = await fetch(url);

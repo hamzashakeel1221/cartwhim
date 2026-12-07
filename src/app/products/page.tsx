@@ -41,7 +41,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   };
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
+export default async function ProductsPage({ searchParams }: Readonly<{ searchParams: SP }>) {
   const { q = "", category, sort, tag, price, page } = await searchParams;
   const products = await getCatalog();
   const cat = category ? getCategory(category) : undefined;

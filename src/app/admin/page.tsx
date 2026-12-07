@@ -97,9 +97,9 @@ function ago(iso: string | null) {
 
 export default async function Dashboard({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ range?: string }>;
-}) {
+}>) {
   const sp = await searchParams;
   const range: RangeKey = sp.range && sp.range in ranges ? (sp.range as RangeKey) : "30d";
   const refresh = await autoRefresh();
@@ -332,7 +332,6 @@ export default async function Dashboard({
           label="Delivery rate"
           value={pct(s.deliveryRate)}
           hint={`${s.delivered} delivered of ${s.delivered + s.returned} completed`}
-          good
         />
         <Tile
           label="Return rate"
@@ -514,15 +513,13 @@ function Tile({
   hint,
   delta,
   bad,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   hint?: string;
   delta?: number | null;
-  /** Kept for callers; good tiles use the default colour. */
-  good?: boolean;
   bad?: boolean;
-}) {
+}>) {
   return (
     <div className="rounded-3xl bg-white p-4 ring-1 ring-stone-200/70 sm:p-5">
       <p className="text-xs font-semibold tracking-wider text-stone-500 uppercase">{label}</p>
@@ -555,12 +552,12 @@ function RowTable({
   rows,
   first,
   link,
-}: {
+}: Readonly<{
   title: string;
   rows: Row[];
   first: string;
   link: (r: Row) => string;
-}) {
+}>) {
   return (
     <section className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
       <h2 className="font-bold">{title}</h2>
@@ -602,7 +599,7 @@ function RowTable({
   );
 }
 
-function Empty({ text }: { text: string }) {
+function Empty({ text }: Readonly<{ text: string }>) {
   return (
     <p className="mt-4 rounded-2xl bg-stone-50 px-4 py-8 text-center text-sm text-stone-500">
       {text}

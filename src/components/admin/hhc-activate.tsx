@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Loose = any;
+type Loose = any; // NOSONAR: untyped JSON from our own admin APIs, read loosely on purpose
 
 // HHC links an app key to the website that uses it. This only needs to be done once per key.
 export function HhcActivate() {

@@ -56,7 +56,7 @@ function addWorkingDays(d: Date, n: number) {
 const fmt = (d: Date) =>
   d.toLocaleDateString("en-PK", { weekday: "short", day: "numeric", month: "short" });
 
-export function DeliveryEstimate({ shipsFrom }: { shipsFrom?: "Karachi" | "Lahore" }) {
+export function DeliveryEstimate({ shipsFrom }: Readonly<{ shipsFrom?: "Karachi" | "Lahore" }>) {
   const [city, setCity] = useState("Lahore");
   const [range, setRange] = useState<string | null>(null);
 

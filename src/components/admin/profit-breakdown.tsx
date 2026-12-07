@@ -6,11 +6,11 @@ export function ProfitBreakdown({
   price,
   cost,
   className = "",
-}: {
+}: Readonly<{
   price: number;
   cost: number;
   className?: string;
-}) {
+}>) {
   const b = estimateProfit(price, cost);
   const row = (label: string, value: string, muted = true) => (
     <div className="flex justify-between gap-3">

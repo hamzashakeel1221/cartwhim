@@ -4,11 +4,11 @@ export function Rating({
   value,
   reviews,
   size = "sm",
-}: {
+}: Readonly<{
   value: number;
   reviews?: number;
   size?: "sm" | "md";
-}) {
+}>) {
   // Products added in the admin start with no reviews: show a "New" label instead of empty stars.
   if (reviews === 0)
     return (

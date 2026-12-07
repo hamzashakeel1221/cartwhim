@@ -3,15 +3,15 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { advanceAccounts, advanceFor, hasReturnedBefore } from "@/lib/advance";
 import { autoSendEnabled, pushOrderToHhc } from "@/lib/hhc-orders";
 import { getCustomer } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, last10 } from "@/lib/db";
 import { findProduct } from "@/lib/product-store";
 import { variantLabel } from "@/lib/variant-options";
 import { listVariants } from "@/lib/variants";
 import { newOrderId, saveOrder, type Order } from "@/lib/orders";
 import { shippingFor } from "@/lib/store-config";
+import { z } from "zod";
 import { checkoutSchema } from "@/lib/validation";
 import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
-import { last10 } from "@/lib/db";
 import { log } from "@/lib/log";
 
 export async function POST(req: Request) {
@@ -19,7 +19,10 @@ export async function POST(req: Request) {
   const parsed = checkoutSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Please check the highlighted fields.", fields: parsed.error.flatten().fieldErrors },
+      {
+        error: "Please check the highlighted fields.",
+        fields: z.flattenError(parsed.error).fieldErrors,
+      },
       { status: 400 },
     );
   }

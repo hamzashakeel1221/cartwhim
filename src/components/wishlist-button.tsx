@@ -7,11 +7,11 @@ export function WishlistButton({
   slug,
   className = "",
   withLabel,
-}: {
+}: Readonly<{
   slug: string;
   className?: string;
   withLabel?: boolean;
-}) {
+}>) {
   const { has, toggle } = useWishlist();
   const on = has(slug);
   return (

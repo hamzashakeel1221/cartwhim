@@ -46,7 +46,10 @@ const norm = (s: string) =>
 export function matchCourierCities(cities: HhcCourierCity[], city: string): HhcCourierCity[] {
   const want = norm(city.replace(/\([^)]*\)/g, ""));
   if (!want) return [];
-  const name = (c: HhcCourierCity) => norm(c.cityName.replace(/-[^-]*$/, ""));
+  const name = (c: HhcCourierCity) => {
+    const dash = c.cityName.lastIndexOf("-");
+    return norm(dash === -1 ? c.cityName : c.cityName.slice(0, dash));
+  };
   const exact = cities.filter((c) => name(c) === want);
   if (exact.length) return exact;
   return cities.filter((c) => name(c).startsWith(want) || want.startsWith(name(c)));
@@ -63,8 +66,9 @@ async function chooseDestination(
     const lowest = (preview.estimatedShipping ?? []).find(
       (e) => e.is_lowest === true || e.is_lowest === 1,
     );
-    const cid = lowest && (lowest.courier_id ?? lowest.courierID ?? lowest.courierId ?? lowest.id);
-    const hit = cid !== undefined ? candidates.find((c) => c.id.startsWith(`${cid}-`)) : undefined;
+    const raw = lowest && (lowest.courier_id ?? lowest.courierID ?? lowest.courierId ?? lowest.id);
+    const cid = typeof raw === "number" || typeof raw === "string" ? String(raw) : undefined;
+    const hit = cid === undefined ? undefined : candidates.find((c) => c.id.startsWith(`${cid}-`));
     if (hit) return hit;
   } catch {
     // The preview is only used to pick a courier; the order itself reports real errors.
@@ -125,7 +129,7 @@ async function markFailed(id: string, message: string) {
 
 /** An order from the same phone with the same items in the last 6 hours that already went to HHC. */
 async function findDuplicate(order: Order): Promise<string | null> {
-  const since = new Date(Date.parse(order.createdAt) - 6 * 3600_000).toISOString();
+  const since = new Date(Date.parse(order.createdAt) - 6 * 3_600_000).toISOString();
   const { results } = await (
     await db()
   )
@@ -334,7 +338,7 @@ export async function syncHhcStatuses(): Promise<{ updated: number; checked: num
     return { updated: 0, checked: 0 };
   }
   const oldest = new Date(
-    Math.max(Date.parse(mine[0].created_at) - 86400_000, Date.now() - 90 * 86400_000),
+    Math.max(Date.parse(mine[0].created_at) - 86_400_000, Date.now() - 90 * 86_400_000),
   )
     .toISOString()
     .slice(0, 10);

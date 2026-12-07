@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ customization?: string }> };
 
-export default async function AdminProducts({ searchParams }: Props) {
+export default async function AdminProducts({ searchParams }: Readonly<Props>) {
   const onlyCustomization = (await searchParams).customization === "1";
   const { ready, products } = await listAdminProducts({ onlyCustomization });
   const tab = (on: boolean) =>

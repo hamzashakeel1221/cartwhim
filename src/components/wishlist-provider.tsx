@@ -31,7 +31,7 @@ function save(key: string, v: string[]) {
 }
 
 // Wishlist and "recently viewed" are kept in the browser, no login needed.
-export function WishlistProvider({ children }: { children: React.ReactNode }) {
+export function WishlistProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const [slugs, setSlugs] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [ready, setReady] = useState(false);

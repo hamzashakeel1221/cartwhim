@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth";
 import { db, last10 } from "@/lib/db";
 import { clientIp, hit, LIMITS, overLimit } from "@/lib/rate-limit";
+import { z } from "zod";
 import { loginSchema, profileSchema, registerSchema } from "@/lib/validation";
 import { log } from "@/lib/log";
 
@@ -44,7 +45,7 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
   if (!parsed.success)
     return {
       error: "Please check the highlighted fields.",
-      fields: parsed.error.flatten().fieldErrors,
+      fields: z.flattenError(parsed.error).fieldErrors,
       values: keep(form),
     };
   const { name, email, phone, password } = parsed.data;
@@ -98,7 +99,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   if (!parsed.success)
     return {
       error: "Please check the highlighted fields.",
-      fields: parsed.error.flatten().fieldErrors,
+      fields: z.flattenError(parsed.error).fieldErrors,
       values: keep(form),
     };
   const { login: who, password } = parsed.data;
@@ -136,7 +137,7 @@ export async function updateProfile(_: FormState, form: FormData): Promise<FormS
   if (!parsed.success)
     return {
       error: "Please check the highlighted fields.",
-      fields: parsed.error.flatten().fieldErrors,
+      fields: z.flattenError(parsed.error).fieldErrors,
       values: keep(form),
     };
   const { name, phone, city, address } = parsed.data;

@@ -18,9 +18,9 @@ const steps: OrderStatus[] = ["placed", "confirmed", "dispatched", "delivered"];
 
 export default async function TrackOrder({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ id?: string; phone?: string }>;
-}) {
+}>) {
   const sp = await searchParams;
   const id = typeof sp.id === "string" ? sp.id.slice(0, 40) : undefined;
   const phone = typeof sp.phone === "string" ? sp.phone.slice(0, 30) : undefined;

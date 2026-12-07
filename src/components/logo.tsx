@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function Logo({ light }: { light?: boolean }) {
+export function Logo({ light }: Readonly<{ light?: boolean }>) {
   return (
     <Link href="/" className="flex items-center gap-2" aria-label="CartWhim home">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-white shadow-sm">

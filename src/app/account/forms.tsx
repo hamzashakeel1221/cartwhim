@@ -11,7 +11,7 @@ function FieldError({ state, name }: { state: FormState; name: string }) {
   return msg ? <p className="mt-1 text-xs font-medium text-red-600">{msg}</p> : null;
 }
 
-function Submit({ pending, children }: { pending: boolean; children: React.ReactNode }) {
+function Submit({ pending, children }: Readonly<{ pending: boolean; children: React.ReactNode }>) {
   return (
     <button
       disabled={pending}
@@ -22,7 +22,7 @@ function Submit({ pending, children }: { pending: boolean; children: React.React
   );
 }
 
-function PasswordInput({ name, autoComplete }: { name: string; autoComplete: string }) {
+function PasswordInput({ name, autoComplete }: Readonly<{ name: string; autoComplete: string }>) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative mt-1.5">
@@ -45,7 +45,7 @@ function PasswordInput({ name, autoComplete }: { name: string; autoComplete: str
   );
 }
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next }: Readonly<{ next?: string }>) {
   const [state, action, pending] = useActionState(login, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -86,7 +86,7 @@ export function LoginForm({ next }: { next?: string }) {
   );
 }
 
-export function RegisterForm({ next }: { next?: string }) {
+export function RegisterForm({ next }: Readonly<{ next?: string }>) {
   const [state, action, pending] = useActionState(register, undefined);
   return (
     <form action={action} className="space-y-4" noValidate>
@@ -161,12 +161,12 @@ export function ProfileForm({
   phone,
   city,
   address,
-}: {
+}: Readonly<{
   name: string;
   phone: string;
   city: string | null;
   address: string | null;
-}) {
+}>) {
   const [state, action, pending] = useActionState(updateProfile, undefined);
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2" noValidate>

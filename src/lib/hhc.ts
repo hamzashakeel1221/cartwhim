@@ -365,7 +365,7 @@ export function hhcCostAndStock(
 
 export function htmlToText(html: string | null | undefined) {
   return (html ?? "")
-    .replace(/<\s*(br|\/p|\/li|\/h\d)\s*\/?>/gi, "\n")
+    .replace(/<\s{0,10}(br|\/p|\/li|\/h\d)\s{0,10}\/?>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")

@@ -7,10 +7,10 @@ import { reportClientError } from "@/lib/browser-errors";
 export default function GlobalError({
   error,
   reset,
-}: {
+}: Readonly<{
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}>) {
   useEffect(() => {
     reportClientError(error, { boundary: "global", digest: error.digest });
   }, [error]);

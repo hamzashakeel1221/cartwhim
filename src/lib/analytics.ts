@@ -3,7 +3,7 @@ import type { Order, OrderStatus } from "./orders";
 // Store analytics for the admin dashboard. Everything is computed from the orders table, with HHC's
 // reported profit used where HHC has sent it, and (price − cost) as the estimate before that.
 
-const PK_OFFSET = 5 * 3600_000; // Pakistan time, UTC+5, no daylight saving
+const PK_OFFSET = 5 * 3_600_000; // Pakistan time, UTC+5, no daylight saving
 
 export const ranges = {
   today: { label: "Today", days: 1 },
@@ -22,12 +22,12 @@ export function rangeStart(key: RangeKey, now = Date.now()): string | null {
   const days = ranges[key].days;
   if (!days) return null;
   const pkMidnight = Date.parse(pkDay(now) + "T00:00:00Z") - PK_OFFSET;
-  return new Date(pkMidnight - (days - 1) * 86400_000).toISOString();
+  return new Date(pkMidnight - (days - 1) * 86_400_000).toISOString();
 }
 
 export function previousRangeStart(key: RangeKey, now = Date.now()): string | null {
   const start = rangeStart(key, now);
-  return start ? new Date(Date.parse(start) - ranges[key].days * 86400_000).toISOString() : null;
+  return start ? new Date(Date.parse(start) - ranges[key].days * 86_400_000).toISOString() : null;
 }
 
 export const isOpen = (s: OrderStatus) => s === "placed" || s === "confirmed" || s === "dispatched";
@@ -139,13 +139,13 @@ export function daily(orders: Order[], key: RangeKey, now = Date.now()): DayPoin
       Math.max(
         7,
         Math.ceil(
-          (now - Date.parse(orders.at(-1)?.createdAt ?? new Date(now).toISOString())) / 86400_000,
+          (now - Date.parse(orders.at(-1)?.createdAt ?? new Date(now).toISOString())) / 86_400_000,
         ) + 1,
       ),
     );
   const map = new Map<string, DayPoint>();
   for (let i = days - 1; i >= 0; i--) {
-    const day = pkDay(now - i * 86400_000);
+    const day = pkDay(now - i * 86_400_000);
     map.set(day, { day, orders: 0, sales: 0 });
   }
   for (const o of orders) {

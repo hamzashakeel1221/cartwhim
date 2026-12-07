@@ -12,9 +12,9 @@ type Sort = "recent" | "orders" | "spent" | "returns";
 
 export default async function AdminCustomers({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ q?: string; sort?: string }>;
-}) {
+}>) {
   const sp = await searchParams;
   const sort: Sort = (["recent", "orders", "spent", "returns"] as const).includes(sp.sort as Sort)
     ? (sp.sort as Sort)
@@ -160,7 +160,7 @@ export default async function AdminCustomers({
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint }: Readonly<{ label: string; value: string; hint?: string }>) {
   return (
     <div className="rounded-3xl bg-white p-4 ring-1 ring-stone-200/70">
       <p className="text-xs font-semibold tracking-wider text-stone-500 uppercase">{label}</p>

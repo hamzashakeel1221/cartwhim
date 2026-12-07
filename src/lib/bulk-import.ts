@@ -154,7 +154,7 @@ async function attachMedia(
     variation?.product_thumbnail,
     p.product_thumbnail,
     ...(p.product_galleries ?? []),
-  ].filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u));
+  ].filter((u): u is string => typeof u === "string" && u.startsWith("https://"));
   let photos = 0;
   let videos = 0;
   if (await hasBucket()) photos = await copyImages(slug, [...new Set(images)]);

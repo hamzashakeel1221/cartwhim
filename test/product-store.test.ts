@@ -120,7 +120,7 @@ describe("the storefront catalog", () => {
     expect(cf.env.MEDIA!.files.has("cache/catalog-overlay-v1.json")).toBe(true);
     const reads = cf.env.DB.queries.length;
     await getOverlay();
-    expect(cf.env.DB.queries.length).toBe(reads); // served from memory
+    expect(cf.env.DB.queries).toHaveLength(reads); // served from memory
     await createProduct(input({ name: "Second" }));
     await Promise.all(cf.waitUntil);
     expect(cf.env.MEDIA!.files.has("cache/catalog-overlay-v1.json")).toBe(false);
@@ -134,7 +134,7 @@ describe("the storefront catalog", () => {
     const reads = cf.env.DB.queries.length;
     const overlay = await fresh.getOverlay();
     expect(overlay.added).toHaveLength(1);
-    expect(cf.env.DB.queries.length).toBe(reads);
+    expect(cf.env.DB.queries).toHaveLength(reads);
   });
   it("findProduct loads the full description and options", async () => {
     const slug = await createProduct(input({ description: "The long story." }));

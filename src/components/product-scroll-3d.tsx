@@ -14,7 +14,7 @@ import { useCart } from "./cart-provider";
 // the sticky "Buy now" bar on phones, or the product's own text. Photos turn like a carousel: swipe on
 // phones, arrows or keys on desktop, and it advances by itself while it is on screen (pausing on touch/hover).
 
-export function ProductScroll3D({ product }: { product: Product }) {
+export function ProductScroll3D({ product }: Readonly<{ product: Product }>) {
   const photos = (product.images ?? []).slice(0, 8);
   const n = photos.length;
   const [active, setActive] = useState(0);
@@ -59,6 +59,18 @@ export function ProductScroll3D({ product }: { product: Product }) {
     return () => clearTimeout(t);
   }, [active, visible, paused, reduced, n, go]);
 
+  // Arrow keys move between photos while focus is inside the carousel.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(active + 1);
+      if (e.key === "ArrowLeft") go(active - 1);
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, [active, go, n]);
+
   if (n < 2) return null;
 
   const step = narrow ? 52 : 34; // % of the card width between neighbours
@@ -70,10 +82,6 @@ export function ProductScroll3D({ product }: { product: Product }) {
       aria-roledescription="carousel"
       aria-label={`${product.name} photos`}
       className="relative mt-12 overflow-hidden bg-ink py-10 text-white sm:mt-16 sm:py-14"
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") go(active + 1);
-        if (e.key === "ArrowLeft") go(active - 1);
-      }}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_55%,rgba(226,83,31,0.22),transparent_70%)]" />
       <div className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1.5px)] [background-size:46px_46px] opacity-50" />
@@ -166,9 +174,9 @@ export function ProductScroll3D({ product }: { product: Product }) {
           {caption}
         </p>
         <div className="flex gap-1.5">
-          {photos.map((_, i) => (
+          {photos.map((src, i) => (
             <button
-              key={i}
+              key={src}
               type="button"
               onClick={() => go(i)}
               aria-label={`Photo ${i + 1}`}

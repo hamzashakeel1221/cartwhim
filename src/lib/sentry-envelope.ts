@@ -10,7 +10,7 @@ export function parseDsn(dsn: string | undefined | null): Dsn | null {
   if (!dsn) return null;
   try {
     const u = new URL(dsn.trim());
-    const projectId = u.pathname.split("/").filter(Boolean).pop();
+    const projectId = u.pathname.split("/").findLast(Boolean);
     if (u.protocol !== "https:" || !u.username || !projectId || !/^\d+$/.test(projectId))
       return null;
     return {

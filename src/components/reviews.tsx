@@ -7,7 +7,10 @@ import { ReviewForm } from "./review-form";
 const dt = (iso: string) =>
   new Date(iso).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium" });
 
-export function Stars({ value, className = "h-4 w-4" }: { value: number; className?: string }) {
+export function Stars({
+  value,
+  className = "h-4 w-4",
+}: Readonly<{ value: number; className?: string }>) {
   return (
     <div className="flex" aria-label={`${value} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
@@ -24,10 +27,10 @@ export function Stars({ value, className = "h-4 w-4" }: { value: number; classNa
 export async function Reviews({
   slug,
   data,
-}: {
+}: Readonly<{
   slug: string;
   data: Awaited<ReturnType<typeof productReviews>>;
-}) {
+}>) {
   const eligibility = await reviewEligibility(await getCustomer(), slug);
   const { reviews, average } = data;
   return (
@@ -82,7 +85,7 @@ export async function Reviews({
   );
 }
 
-function ReviewItem({ r }: { r: Review }) {
+function ReviewItem({ r }: Readonly<{ r: Review }>) {
   return (
     <li className="rounded-2xl bg-white p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

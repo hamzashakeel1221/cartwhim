@@ -98,19 +98,22 @@ type PhotoRow = {
 
 // Supplier hosts that next/image may load from (next.config.ts → images.remotePatterns). Other links go through
 // /api/photo, which redirects to them.
-const DIRECT_HOSTS = /^https:\/\/hhcnewapp\.blr1\.cdn\.digitaloceanspaces\.com\/uploads\//;
+const DIRECT_PREFIX = "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/";
 
 function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
   const map: CatalogOverlay["photos"] = {};
   for (const row of rows) {
     const p = {
       ...row,
-      link: row.link && (row.kind === "video" || DIRECT_HOSTS.test(row.link)) ? row.link : null,
+      link:
+        row.link && (row.kind === "video" || row.link.startsWith(DIRECT_PREFIX)) ? row.link : null,
     };
     const entry = (map[p.product_slug] ??= { images: [], thumbs: [] });
     // Files still on the supplier's server are used straight from there (resized by next/image like other HHC photos).
-    if (p.kind === "video") (entry.videos ??= []).push(p.link ?? productVideoUrl(p.id));
-    else {
+    if (p.kind === "video") {
+      entry.videos ??= [];
+      entry.videos.push(p.link ?? productVideoUrl(p.id));
+    } else {
       entry.images.push(p.link ?? productPhotoUrl(p.id));
       entry.thumbs.push(p.link ?? productPhotoUrl(p.id, true));
     }

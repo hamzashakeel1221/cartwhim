@@ -7,9 +7,9 @@ export const metadata = { title: "Order placed", robots: { index: false, follow:
 
 export default async function OrderSuccess({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ id?: string; total?: string; advance?: string }>;
-}) {
+}>) {
   const { id, total, advance } = await searchParams;
   const adv = Number(advance) || 0;
   const cod = Number(total) - adv;

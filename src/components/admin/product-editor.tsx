@@ -52,10 +52,10 @@ const field =
 export function ProductEditor({
   slug,
   initial = blankProduct,
-}: {
+}: Readonly<{
   slug?: string;
   initial?: Initial;
-}) {
+}>) {
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [files, setFiles] = useState<File[]>([]);
@@ -64,7 +64,7 @@ export function ProductEditor({
   const picker = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Initial>(k: K, val: Initial[K]) => setV((p) => ({ ...p, [k]: val }));
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy("Saving…");
@@ -141,7 +141,7 @@ export function ProductEditor({
           </p>
           <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
             {files.map((f, i) => (
-              <div key={i} className="relative">
+              <div key={`${f.name}-${f.size}-${f.lastModified}`} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={URL.createObjectURL(f)}
@@ -340,9 +340,9 @@ export function ProductEditor({
             checked={v.needsCustomization}
             onChange={(e) => set("needsCustomization", e.target.checked)}
           />
-          <span>
-            <span className="font-semibold">Customization needed</span>
-            <span className="block text-xs text-violet-700">
+          <span className="font-semibold">
+            Customization needed
+            <span className="block text-xs font-normal text-violet-700">
               Only for you. Customers never see this, and it does not change the store, cart or
               checkout.
             </span>

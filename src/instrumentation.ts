@@ -2,7 +2,9 @@
 // They are logged as JSON (Workers Logs) and sent to Sentry when SENTRY_DSN is set.
 import type { Instrumentation } from "next";
 
-export function register() {}
+export function register() {
+  // Nothing to set up at start-up; this file only exists for onRequestError below.
+}
 
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
   const { log } = await import("./lib/log");

@@ -14,11 +14,11 @@ export function QuickAdd({
   slug,
   options,
   className = "",
-}: {
+}: Readonly<{
   slug: string;
   options?: boolean;
   className?: string;
-}) {
+}>) {
   const { add } = useCart();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -55,12 +55,12 @@ export function QtyStepper({
   onChange,
   max,
   small,
-}: {
+}: Readonly<{
   value: number;
   onChange: (n: number) => void;
   max: number;
   small?: boolean;
-}) {
+}>) {
   const pad = small ? "p-1.5" : "p-2.5";
   return (
     <div className="inline-flex items-center rounded-full border border-line bg-white">
@@ -90,12 +90,12 @@ export function BuyBox({
   stock,
   price,
   variants,
-}: {
+}: Readonly<{
   slug: string;
   stock: number;
   price: number;
   variants?: Variant[];
-}) {
+}>) {
   const { add } = useCart();
   const router = useRouter();
   const [qty, setQty] = useState(1);
@@ -209,12 +209,12 @@ export function VariantPicker({
   chosen,
   onChange,
   nudge,
-}: {
+}: Readonly<{
   variants: Variant[];
   chosen: Variant | null;
   onChange: (v: Variant | null) => void;
   nudge?: boolean;
-}) {
+}>) {
   const axes = optionAxes(variants);
   const [color, setColor] = useState<string | undefined>(
     chosen?.color ??
@@ -335,13 +335,13 @@ function Chip({
   onClick,
   image,
   children,
-}: {
+}: Readonly<{
   active: boolean;
   disabled: boolean;
   onClick: () => void;
   image?: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <button
       type="button"

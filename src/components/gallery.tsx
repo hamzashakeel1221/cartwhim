@@ -11,7 +11,7 @@ type Media =
   { kind: "image"; src: string; thumb?: string } | { kind: "video"; src: string; poster?: string };
 
 // Swipeable on phones (scroll-snap), thumbnails on desktop. Photos first, then the product video. Falls back to placeholder art.
-export function Gallery({ product }: { product: Product }) {
+export function Gallery({ product }: Readonly<{ product: Product }>) {
   const images = product.images ?? [];
   const media: Media[] = [
     ...images.map((src, i): Media => ({ kind: "image", src, thumb: product.thumbs?.[i] })),
@@ -69,9 +69,9 @@ export function Gallery({ product }: { product: Product }) {
         ))}
       </div>
       <div className="mt-3 flex justify-center gap-1.5 sm:hidden">
-        {media.map((_, i) => (
+        {media.map((m, i) => (
           <span
-            key={i}
+            key={m.src}
             className={`h-1.5 rounded-full transition-all ${i === active ? "w-5 bg-ink" : "w-1.5 bg-stone-300"}`}
           />
         ))}

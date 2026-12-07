@@ -80,11 +80,11 @@ export function PhotoManager({
   slug,
   photos: media,
   builtInCount = 0,
-}: {
+}: Readonly<{
   slug: string;
   photos: PhotoItem[];
   builtInCount?: number;
-}) {
+}>) {
   const router = useRouter();
   const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);

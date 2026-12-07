@@ -1,7 +1,10 @@
 import { Plus } from "lucide-react";
 
 // Accordion in the style of Watermelon UI's FAQ block: dashed dividers, a plus that turns into a cross.
-export function Faq({ items, boxed }: { items: { q: string; a: string }[]; boxed?: boolean }) {
+export function Faq({
+  items,
+  boxed,
+}: Readonly<{ items: { q: string; a: string }[]; boxed?: boolean }>) {
   return (
     <div
       className={`divide-y divide-dashed divide-line ${boxed ? "rounded-2xl bg-white ring-1 ring-line" : ""}`}

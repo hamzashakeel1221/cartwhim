@@ -6,10 +6,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 export function SortSelect({
   basePath,
   preset,
-}: {
+}: Readonly<{
   basePath?: string;
   preset?: Record<string, string>;
-}) {
+}>) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();

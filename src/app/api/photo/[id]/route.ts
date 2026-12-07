@@ -7,7 +7,7 @@ import { uuidSchema } from "@/lib/validation";
 // default → the 4K version (or the original until the 4K version exists).
 // ?w=400|600|800|1200|1600 → a resized WebP copy of that, so phones never download a 4K file. Resized copies are
 // kept in Cloudflare's cache. The default size switches to 4K once the upscale step has run, so it is cached for a day.
-const WIDTHS = [200, 400, 600, 800, 1200, 1600];
+const WIDTHS = new Set([200, 400, 600, 800, 1200, 1600]);
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const s = url.searchParams.get("s");
   const size = s === "thumb" ? "thumb" : s === "original" ? "original" : "full";
   const w = Number(url.searchParams.get("w"));
-  const resized = WIDTHS.includes(w) && size !== "original";
+  const resized = WIDTHS.has(w) && size !== "original";
   const cache = (caches as unknown as { default: Cache }).default;
   // A resized copy already in Cloudflare's cache needs no database read at all.
   if (resized) {
@@ -42,7 +42,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
     }
   }
-  if (!media || media.kind !== "image") return new Response("Not found", { status: 404 });
+  if (media?.kind !== "image") return new Response("Not found", { status: 404 });
   if (media.link) return Response.redirect(media.link, 302);
   if (media.legacy) {
     return new Response(media.legacy, {

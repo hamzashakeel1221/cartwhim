@@ -61,7 +61,9 @@ const dt = (iso: string) =>
     timeStyle: "short",
   });
 
-export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminOrder({
+  params,
+}: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
@@ -368,7 +370,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
   );
 }
 
-function Info({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Info({ label, value, mono }: Readonly<{ label: string; value: string; mono?: boolean }>) {
   return (
     <div>
       <dt className="text-xs font-semibold tracking-wider text-stone-500 uppercase">{label}</dt>

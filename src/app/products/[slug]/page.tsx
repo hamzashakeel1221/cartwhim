@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function ProductPage({ params }: { params: Params }) {
+export default async function ProductPage({ params }: Readonly<{ params: Params }>) {
   const found = await findProduct((await params).slug);
   if (!found) notFound();
   // Stars and the review count come from approved customer reviews only.
@@ -288,11 +288,11 @@ function Section({
   title,
   children,
   open,
-}: {
+}: Readonly<{
   title: string;
   children: React.ReactNode;
   open?: boolean;
-}) {
+}>) {
   return (
     <details open={open} className="group">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden">

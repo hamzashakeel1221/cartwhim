@@ -15,16 +15,22 @@ const popular = ["tummy trimmer", "lcd tablet", "luggage scale", "trimmer", "bus
 export function SearchBox({
   className = "",
   autoFocus,
-}: {
+}: Readonly<{
   className?: string;
   autoFocus?: boolean;
-}) {
+}>) {
   const router = useRouter();
   const { products } = useCatalog();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // Focus from an effect rather than the autoFocus attribute, so it only happens where a page asks for it.
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -62,8 +68,8 @@ export function SearchBox({
       >
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-stone-400" />
         <input
+          ref={input}
           value={q}
-          autoFocus={autoFocus}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
             setQ(e.target.value);

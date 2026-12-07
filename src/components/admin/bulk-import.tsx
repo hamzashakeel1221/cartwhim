@@ -16,7 +16,7 @@ type Status = {
 const H = { "x-cartwhim-admin": "1", "content-type": "application/json" };
 const PARALLEL = 3;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Loose = any;
+type Loose = any; // NOSONAR: untyped JSON from our own admin APIs, read loosely on purpose
 
 // Imports the passed products (best score first) from HHC with all photos and videos at original quality.
 // Keep this tab open while it runs. It can be paused and resumed at any time; finished products are never imported twice.

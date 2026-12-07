@@ -58,7 +58,7 @@ export const IN_DEMAND = [
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Loose = any;
+type Loose = any; // NOSONAR: untyped JSON from our own admin APIs, read loosely on purpose
 const H = { "x-cartwhim-admin": "1" };
 const field =
   "w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500";
@@ -211,11 +211,11 @@ function HhcCard({
   p,
   imported,
   onImported,
-}: {
+}: Readonly<{
   p: HhcProduct;
   imported: Record<string, string>;
   onImported: (sku: string, slug: string) => void;
-}) {
+}>) {
   const variations = (p.variations ?? []).filter((v) => v.status === 1);
   const [variationId, setVariationId] = useState<number | null>(
     p.type === "variable" ? (variations[0]?.id ?? null) : null,

@@ -83,18 +83,18 @@ const COLOURS = [
   "pearl",
   "random",
 ];
-const COLOUR_RE = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
+const COLOUR_RE = new RegExp(String.raw`\b(${COLOURS.join("|")})\b`, "i");
 
 const SIZE_RE = new RegExp(
   "^(" +
     [
-      "xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]\\s?xl|s\\s?/\\s?m|m\\s?/\\s?l|l\\s?/\\s?xl",
-      "free\\s?size|one\\s?size|standard|small|medium|large|extra\\s?large|x-?large|mini|big|jumbo|king|queen|single|double",
-      '(eu|uk|us)?\\s?\\d{1,3}(\\.\\d+)?\\s?(cm|mm|inch|inches|in|"|ft|feet|ml|ltr|litre|liter|l|kg|g|gm|gb|tb|mah|w|pcs|pieces|pc)?',
-      "\\d{1,3}\\s?(x|\\*)\\s?\\d{1,3}\\s?(cm|mm|inch|in|ft)?",
-      "\\d{1,2}\\s?-\\s?\\d{1,2}\\s?(y|yr|yrs|years?|m|months?)",
-      "(size|waist|chest|shoe)\\s?\\d{1,3}",
-      "pack\\s?of\\s?\\d+|\\d+\\s?pack|set\\s?of\\s?\\d+",
+      String.raw`xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]\s?xl|s\s?/\s?m|m\s?/\s?l|l\s?/\s?xl`,
+      String.raw`free\s?size|one\s?size|standard|small|medium|large|extra\s?large|x-?large|mini|big|jumbo|king|queen|single|double`,
+      String.raw`(eu|uk|us)?\s?\d{1,3}(\.\d+)?\s?(cm|mm|inch|inches|in|"|ft|feet|ml|ltr|litre|liter|l|kg|g|gm|gb|tb|mah|w|pcs|pieces|pc)?`,
+      String.raw`\d{1,3}\s?(x|\*)\s?\d{1,3}\s?(cm|mm|inch|in|ft)?`,
+      String.raw`\d{1,2}\s?-\s?\d{1,2}\s?(y|yr|yrs|years?|m|months?)`,
+      String.raw`(size|waist|chest|shoe)\s?\d{1,3}`,
+      String.raw`pack\s?of\s?\d+|\d+\s?pack|set\s?of\s?\d+`,
     ].join("|") +
     ")$",
   "i",
