@@ -11,7 +11,7 @@ const links: [Section, string, string][] = [
   ["hhc", "/admin/hhc", "HHC import"],
 ];
 
-export function AdminNav({ active }: { active: Section }) {
+export function AdminNav({ active }: Readonly<{ active: Section }>) {
   return (
     <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
       {links.map(([key, href, label]) => (

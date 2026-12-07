@@ -8,11 +8,11 @@ export function ProductArt({
   product,
   size = "md",
   priority,
-}: {
+}: Readonly<{
   product: Product;
   size?: "md" | "lg";
   priority?: boolean;
-}) {
+}>) {
   // Cards use the small uploaded thumbnail; the big product view uses the full photo.
   const img = size === "lg" ? product.images?.[0] : (product.thumbs?.[0] ?? product.images?.[0]);
   if (img) {

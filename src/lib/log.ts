@@ -21,11 +21,36 @@ type Fields = Record<string, unknown>;
 
 const ORDER: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-const SECRET_KEY =
-  /pass(word|wd)?|secret|token|auth|cookie|session|api[-_]?key|app[-_]?key|dsn|card|cvv|cvc|iban|account[-_]?(no|number)|phone|mobile|email|address|cnic/i;
+// Any key containing one of these (case, "-" and "_" ignored) is redacted.
+const SECRET_WORDS = [
+  "pass",
+  "secret",
+  "token",
+  "auth",
+  "cookie",
+  "session",
+  "apikey",
+  "appkey",
+  "dsn",
+  "card",
+  "cvv",
+  "cvc",
+  "iban",
+  "accountno",
+  "accountnumber",
+  "phone",
+  "mobile",
+  "email",
+  "address",
+  "cnic",
+];
+const isSecretKey = (k: string) => {
+  const key = k.toLowerCase().replaceAll(/[-_]/g, "");
+  return SECRET_WORDS.some((w) => key.includes(w));
+};
 // Our own reference numbers (Next.js error digests, order and event ids) are kept as they are.
 const ID_KEY = /^(digest|.*Id)$/;
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g;
 const LONG_DIGITS = /\b\d[\d -]{8,}\d\b/g; // phone, card and CNIC numbers that slip into free text
 
 /** Masks emails and long digit runs (phones, cards) inside free text such as error messages. */
@@ -48,18 +73,21 @@ export function redact(value: unknown, depth = 0): unknown {
   if (depth >= 4) return "[…]";
   if (Array.isArray(value)) return value.slice(0, 20).map((v) => redact(v, depth + 1));
   if (value instanceof Date) return value.toISOString();
-  if (typeof value === "object") {
-    const out: Fields = {};
-    for (const [k, v] of Object.entries(value as Fields).slice(0, 40)) {
-      out[k] = SECRET_KEY.test(k)
-        ? "[redacted]"
-        : ID_KEY.test(k) && typeof v === "string"
-          ? v.slice(0, 100)
-          : redact(v, depth + 1);
-    }
-    return out;
-  }
-  return String(value);
+  if (typeof value === "object") return redactObject(value as Fields, depth);
+  if (typeof value === "symbol") return value.toString();
+  return "[function]";
+}
+
+function redactField(k: string, v: unknown, depth: number): unknown {
+  if (isSecretKey(k)) return "[redacted]";
+  if (ID_KEY.test(k) && typeof v === "string") return v.slice(0, 100);
+  return redact(v, depth + 1);
+}
+
+function redactObject(value: Fields, depth: number): Fields {
+  const out: Fields = {};
+  for (const [k, v] of Object.entries(value).slice(0, 40)) out[k] = redactField(k, v, depth);
+  return out;
 }
 
 function env(): Record<string, unknown> {

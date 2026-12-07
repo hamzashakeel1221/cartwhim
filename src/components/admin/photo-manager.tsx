@@ -74,17 +74,34 @@ export async function uploadVideos(
   return null;
 }
 
-const mb = (n: number | null) => (n ? `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)} MB` : "");
+const mb = (n: number | null) => {
+  if (!n) return "";
+  const digits = n < 10_000_000 ? 1 : 0;
+  return `${(n / 1_000_000).toFixed(digits)} MB`;
+};
+
+/** "4K" once a photo is 4K (stored or upscaled), "4K pending" for a measured photo still waiting. */
+function FourKBadge({
+  photo,
+}: Readonly<{ photo: { has4k?: boolean; width?: number | null; height?: number | null } }>) {
+  const is4k = photo.has4k || (photo.width && Math.max(photo.width, photo.height ?? 0) >= 3840);
+  if (is4k)
+    return <span className="rounded bg-emerald-100 px-1.5 font-semibold text-emerald-800">4K</span>;
+  if (!photo.width) return null;
+  return (
+    <span className="rounded bg-amber-100 px-1.5 font-semibold text-amber-800">4K pending</span>
+  );
+}
 
 export function PhotoManager({
   slug,
   photos: media,
   builtInCount = 0,
-}: {
+}: Readonly<{
   slug: string;
   photos: PhotoItem[];
   builtInCount?: number;
-}) {
+}>) {
   const router = useRouter();
   const photoInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
@@ -147,19 +164,7 @@ export function PhotoManager({
             </a>
             <p className="flex items-center gap-1.5 px-2 pt-1.5 text-[11px] text-stone-500">
               {p.width && p.height ? `${p.width}×${p.height}` : "Older photo"}
-              {p.has4k ? (
-                <span className="rounded bg-emerald-100 px-1.5 font-semibold text-emerald-800">
-                  4K
-                </span>
-              ) : p.width && Math.max(p.width, p.height ?? 0) >= 3840 ? (
-                <span className="rounded bg-emerald-100 px-1.5 font-semibold text-emerald-800">
-                  4K
-                </span>
-              ) : p.width ? (
-                <span className="rounded bg-amber-100 px-1.5 font-semibold text-amber-800">
-                  4K pending
-                </span>
-              ) : null}
+              <FourKBadge photo={p} />
             </p>
             <div className="flex items-center justify-between gap-1 px-2 py-1.5 text-xs">
               {i === 0 ? (

@@ -13,11 +13,11 @@ export function Pager({
   current,
   pages,
   href,
-}: {
+}: Readonly<{
   current: number;
   pages: number;
   href: (n: number) => string;
-}) {
+}>) {
   if (pages <= 1) return null;
   const nums = [...new Set([1, current - 1, current, current + 1, pages])]
     .filter((n) => n >= 1 && n <= pages)

@@ -8,10 +8,10 @@ import { reportClientError } from "@/lib/browser-errors";
 export default function AdminError({
   error,
   reset,
-}: {
+}: Readonly<{
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+}>) {
   useEffect(() => {
     console.error(error);
     reportClientError(error, { boundary: "admin", digest: error.digest });

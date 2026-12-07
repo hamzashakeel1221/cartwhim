@@ -41,6 +41,13 @@ export async function hasBucket(): Promise<boolean> {
   return Boolean(env.MEDIA);
 }
 
+/** The type of a linked file, from its kind and the extension in its address. */
+function linkedMime(kind: "image" | "video", url: string) {
+  if (kind === "video") return "video/mp4";
+  if (/\.png(\?|$)/i.test(url)) return "image/png";
+  return /\.webp(\?|$)/i.test(url) ? "image/webp" : "image/jpeg";
+}
+
 /** Record a photo or video that stays on the supplier's server (no copy). Used until R2 storage is turned on. */
 export async function addLinked(
   slug: string,
@@ -53,14 +60,7 @@ export async function addLinked(
   if (kind === "video" && (c.videos ?? 0) >= MAX_VIDEOS)
     return { error: `A product can have up to ${MAX_VIDEOS} videos.` };
   const id = crypto.randomUUID();
-  const mime =
-    kind === "video"
-      ? "video/mp4"
-      : /\.png(\?|$)/i.test(url)
-        ? "image/png"
-        : /\.webp(\?|$)/i.test(url)
-          ? "image/webp"
-          : "image/jpeg";
+  const mime = linkedMime(kind, url);
   const d = await db();
   await d
     .prepare(
@@ -88,43 +88,48 @@ export function sniffVideo(b: Uint8Array): VideoMime | null {
   return null;
 }
 
+type Size = { width: number; height: number };
+
+const u16 = (b: Uint8Array, i: number) => (b[i] << 8) | b[i + 1];
+const u32 = (b: Uint8Array, i: number) =>
+  ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+const le16 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8);
+const le24 = (b: Uint8Array, i: number) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+
+// Markers with no length after them: SOI, TEM and the restart markers RST0..RST7.
+const standalone = (marker: number) =>
+  marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7);
+// SOF0..SOF15 except DHT (C4), JPG (C8) and DAC (CC) carry the frame size
+const frameStart = (marker: number) =>
+  marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+
+function jpegSize(b: Uint8Array): Size | null {
+  let i = 2;
+  while (i + 9 < b.length) {
+    const marker = b[i + 1];
+    if (b[i] !== 0xff) i++;
+    else if (standalone(marker)) i += 2;
+    else if (frameStart(marker)) return { height: u16(b, i + 5), width: u16(b, i + 7) };
+    else i += 2 + u16(b, i + 2);
+  }
+  return null;
+}
+
+function webpSize(b: Uint8Array): Size | null {
+  const chunk = String.fromCodePoint(b[12], b[13], b[14], b[15]);
+  if (chunk === "VP8X") return { width: le24(b, 24) + 1, height: le24(b, 27) + 1 };
+  if (chunk === "VP8 ") return { width: le16(b, 26) & 0x3fff, height: le16(b, 28) & 0x3fff };
+  if (chunk !== "VP8L") return null;
+  const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+  return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+}
+
 /** Pixel size of a JPEG, PNG or WebP, read from its header (no decoding). */
-export function imageSize(b: Uint8Array): { width: number; height: number } | null {
-  const u16 = (i: number) => (b[i] << 8) | b[i + 1];
-  const u32 = (i: number) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
-  const le16 = (i: number) => b[i] | (b[i + 1] << 8);
-  const le24 = (i: number) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+export function imageSize(b: Uint8Array): Size | null {
   const mime = sniffImage(b);
-  if (mime === "image/png") return { width: u32(16), height: u32(20) };
-  if (mime === "image/jpeg") {
-    let i = 2;
-    while (i + 9 < b.length) {
-      if (b[i] !== 0xff) {
-        i++;
-        continue;
-      }
-      const marker = b[i + 1];
-      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-        i += 2;
-        continue;
-      }
-      const len = u16(i + 2);
-      // SOF0..SOF15 except DHT (C4), JPG (C8) and DAC (CC) carry the frame size
-      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
-        return { height: u16(i + 5), width: u16(i + 7) };
-      i += 2 + len;
-    }
-    return null;
-  }
-  if (mime === "image/webp") {
-    const chunk = String.fromCodePoint(b[12], b[13], b[14], b[15]);
-    if (chunk === "VP8X") return { width: le24(24) + 1, height: le24(27) + 1 };
-    if (chunk === "VP8 ") return { width: le16(26) & 0x3fff, height: le16(28) & 0x3fff };
-    if (chunk === "VP8L") {
-      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
-      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
-    }
-  }
+  if (mime === "image/png") return { width: u32(b, 16), height: u32(b, 20) };
+  if (mime === "image/jpeg") return jpegSize(b);
+  if (mime === "image/webp") return webpSize(b);
   return null;
 }
 
@@ -246,8 +251,11 @@ export async function deleteAllMedia(slug: string) {
   const keys = results
     .flatMap((r) => [r.r2_key, r.r2_key_4k])
     .filter((k): k is string => Boolean(k) && k !== KEPT_ORIGINAL);
-  const b = keys.length ? await bucket() : null;
-  for (let i = 0; i < keys.length; i += 1000) await b!.delete(keys.slice(i, i + 1000));
+  if (!keys.length) return;
+  const b = await bucket();
+  const batches: string[][] = [];
+  for (let i = 0; i < keys.length; i += 1000) batches.push(keys.slice(i, i + 1000));
+  await Promise.all(batches.map((batch) => b.delete(batch)));
 }
 
 export type MediaFile = {
@@ -313,6 +321,13 @@ export async function findMedia(
 }
 
 /** Serve an R2 file, with Range support so videos stream and seek on iPhone and Android. */
+/** The first and last byte of a "bytes=from-to" range ("bytes=-n" is the last n bytes). */
+function byteRange(from: string, to: string, size: number) {
+  if (!from) return { start: Math.max(0, size - Number(to)), end: size - 1 };
+  const last = to ? Math.min(Number(to), size - 1) : size - 1;
+  return { start: Number(from), end: last };
+}
+
 export async function serveR2(key: string, req: Request, mime: string): Promise<Response> {
   const b = await bucket();
   const range = req.headers.get("range");
@@ -326,14 +341,7 @@ export async function serveR2(key: string, req: Request, mime: string): Promise<
     const head = await b.head(key);
     if (!head) return new Response("Not found", { status: 404 });
     const size = head.size;
-    let start: number, end: number;
-    if (m[1]) {
-      start = Number(m[1]);
-      end = m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-    } else {
-      start = Math.max(0, size - Number(m[2]));
-      end = size - 1;
-    }
+    const { start, end } = byteRange(m[1], m[2], size);
     if (start >= size || start > end)
       return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
     const obj = await b.get(key, { range: { offset: start, length: end - start + 1 } });

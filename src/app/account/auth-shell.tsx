@@ -4,11 +4,11 @@ export function AuthShell({
   title,
   subtitle,
   children,
-}: {
+}: Readonly<{
   title: string;
   subtitle: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="container-x grid max-w-5xl gap-8 pt-8 lg:grid-cols-2 lg:pt-14">
       <div className="hidden flex-col justify-between rounded-[2rem] bg-ink p-10 text-white lg:flex">

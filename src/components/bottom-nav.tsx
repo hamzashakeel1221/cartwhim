@@ -49,7 +49,7 @@ export function BottomNav() {
   );
 }
 
-function Dot({ n }: { n: number }) {
+function Dot({ n }: Readonly<{ n: number }>) {
   return (
     <span className="absolute top-1 left-1/2 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white">
       {n}

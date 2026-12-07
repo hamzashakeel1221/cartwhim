@@ -44,7 +44,7 @@ type CartState = {
 const CartContext = createContext<CartState | null>(null);
 const KEY = "cartwhim-cart-v1";
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const { getProduct, loaded } = useCatalog();
   const router = useRouter();
   const [raw, setRaw] = useState<CartLine[]>([]);
@@ -95,8 +95,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const max = variant?.stock ?? p.stock;
       const key = lineKey(slug, variant?.id);
       setRaw((prev) => {
-        const existing = prev.find((l) => keyOf(l) === key);
-        if (existing)
+        if (prev.some((l) => keyOf(l) === key))
           return prev.map((l) =>
             keyOf(l) === key
               ? { ...l, variant: variant ?? l.variant, qty: Math.min(l.qty + qty, max) }
@@ -105,7 +104,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return [...prev, { slug, qty: Math.min(qty, max), ...(variant ? { variant } : {}) }];
       });
       if (opts?.openDrawer) setDrawerOpen(true);
-      else setToast(`${p.name}${variant ? ` (${variant.name})` : ""} added to cart`);
+      else {
+        const option = variant ? ` (${variant.name})` : "";
+        setToast(`${p.name}${option} added to cart`);
+      }
     },
     [getProduct, loaded, router],
   );

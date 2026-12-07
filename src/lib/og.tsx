@@ -1,7 +1,7 @@
 // Shared artwork for social share images (WhatsApp, Facebook, X previews).
 export const ogSize = { width: 1200, height: 630 };
 
-export function CartIcon({ size }: { size: number }) {
+export function CartIcon({ size }: Readonly<{ size: number }>) {
   return (
     <svg
       aria-hidden="true"

@@ -15,16 +15,22 @@ const popular = ["tummy trimmer", "lcd tablet", "luggage scale", "trimmer", "bus
 export function SearchBox({
   className = "",
   autoFocus,
-}: {
+}: Readonly<{
   className?: string;
   autoFocus?: boolean;
-}) {
+}>) {
   const router = useRouter();
   const { products } = useCatalog();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  // Focus from an effect rather than the autoFocus attribute, so it only happens where a page asks for it.
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -46,6 +52,9 @@ export function SearchBox({
     return n ? categories.filter((c) => c.name.toLowerCase().includes(n)).slice(0, 2) : [];
   }, [q]);
 
+  const typed = q.trim() !== "";
+  const hasMatches = results.length > 0 || cats.length > 0;
+
   function go(term: string) {
     setOpen(false);
     router.push(term.trim() ? `/products?q=${encodeURIComponent(term.trim())}` : "/products");
@@ -62,8 +71,8 @@ export function SearchBox({
       >
         <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-stone-400" />
         <input
+          ref={input}
           value={q}
-          autoFocus={autoFocus}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
             setQ(e.target.value);
@@ -88,7 +97,7 @@ export function SearchBox({
 
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-line">
-          {!q.trim() ? (
+          {!typed && (
             <div className="p-4">
               <p className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
                 Popular searches
@@ -105,7 +114,8 @@ export function SearchBox({
                 ))}
               </div>
             </div>
-          ) : results.length || cats.length ? (
+          )}
+          {typed && hasMatches && (
             <ul className="py-2">
               {cats.map((c) => (
                 <li key={c.slug}>
@@ -160,7 +170,8 @@ export function SearchBox({
                 </button>
               </li>
             </ul>
-          ) : (
+          )}
+          {typed && !hasMatches && (
             <p className="p-4 text-sm text-stone-500">
               No matches for &ldquo;{q}&rdquo;. Try another word.
             </p>

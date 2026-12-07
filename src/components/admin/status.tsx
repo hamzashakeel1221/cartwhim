@@ -21,7 +21,7 @@ export const statusMeta: Record<OrderStatus, { label: string; badge: string; bar
   },
 };
 
-export function StatusBadge({ status }: { status: OrderStatus }) {
+export function StatusBadge({ status }: Readonly<{ status: OrderStatus }>) {
   const m = statusMeta[status];
   return (
     <span
@@ -41,7 +41,7 @@ const pushMeta: Record<HhcPush, { label: string; cls: string }> = {
   held: { label: "Waiting for advance", cls: "bg-violet-50 text-violet-800 ring-violet-200" },
 };
 
-export function HhcBadge({ push, orderId }: { push: HhcPush; orderId?: number }) {
+export function HhcBadge({ push, orderId }: Readonly<{ push: HhcPush; orderId?: number }>) {
   const m = pushMeta[push];
   return (
     <span

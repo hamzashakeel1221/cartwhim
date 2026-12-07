@@ -46,7 +46,7 @@ const map: Record<string, LucideIcon> = {
   watch: Watch,
 };
 
-export function Icon({ name, className }: { name: string; className?: string }) {
+export function Icon({ name, className }: Readonly<{ name: string; className?: string }>) {
   const C = map[name] ?? Package;
   return <C className={className} aria-hidden />;
 }

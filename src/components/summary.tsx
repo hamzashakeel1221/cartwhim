@@ -4,11 +4,11 @@ export function Summary({
   subtotal,
   shipping,
   total,
-}: {
+}: Readonly<{
   subtotal: number;
   shipping: number;
   total: number;
-}) {
+}>) {
   return (
     <dl className="mt-4 space-y-3 text-sm">
       <div className="flex justify-between">

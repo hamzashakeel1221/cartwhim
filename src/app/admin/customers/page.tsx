@@ -12,9 +12,9 @@ type Sort = "recent" | "orders" | "spent" | "returns";
 
 export default async function AdminCustomers({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ q?: string; sort?: string }>;
-}) {
+}>) {
   const sp = await searchParams;
   const sort: Sort = (["recent", "orders", "spent", "returns"] as const).includes(sp.sort as Sort)
     ? (sp.sort as Sort)
@@ -40,9 +40,10 @@ export default async function AdminCustomers({
   const spent = all.reduce((s, c) => s + c.spent, 0);
   const dt = (iso: string) =>
     new Date(iso).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium" });
+  const searchQuery = sp.q ? `&q=${encodeURIComponent(sp.q)}` : "";
   const sortLink = (s: Sort, label: string) => (
     <Link
-      href={`/admin/customers?sort=${s}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}`}
+      href={`/admin/customers?sort=${s}${searchQuery}`}
       className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${sort === s ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"}`}
     >
       {label}
@@ -160,7 +161,7 @@ export default async function AdminCustomers({
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint }: Readonly<{ label: string; value: string; hint?: string }>) {
   return (
     <div className="rounded-3xl bg-white p-4 ring-1 ring-stone-200/70">
       <p className="text-xs font-semibold tracking-wider text-stone-500 uppercase">{label}</p>

@@ -116,7 +116,7 @@ export async function hit(key: string, limit: Limit) {
   // Nothing is limited over more than a day: keep the table small.
   await d
     .delete(loginAttempts)
-    .where(lt(loginAttempts.at, new Date(Date.now() - 86400_000).toISOString()))
+    .where(lt(loginAttempts.at, new Date(Date.now() - 86_400_000).toISOString()))
     .run()
     .catch(() => {});
 }

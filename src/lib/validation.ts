@@ -13,7 +13,7 @@ export const pkPhone = z
 export const checkoutSchema = z.object({
   name: z.string().trim().min(3, "Please enter your full name").max(80),
   phone: pkPhone,
-  email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
+  email: z.string().trim().pipe(z.email("Enter a valid email")).optional().or(z.literal("")),
   city: z.string({ error: "Please choose your city" }).trim().min(2, "Please choose your city"),
   address: z
     .string()
@@ -50,7 +50,7 @@ const password = z.string().min(8, "Use at least 8 characters").max(100);
 
 export const registerSchema = z.object({
   name: z.string().trim().min(3, "Please enter your full name").max(80),
-  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")),
   phone: pkPhone,
   password,
 });

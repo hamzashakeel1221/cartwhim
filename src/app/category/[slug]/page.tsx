@@ -39,10 +39,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function CategoryPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Params;
   searchParams: Promise<{ page?: string }>;
-}) {
+}>) {
   const c = getCategory((await params).slug);
   if (!c) notFound();
   const all = await productsInCategory(c.slug);

@@ -41,9 +41,9 @@ async function remove(form: FormData) {
 
 export default async function AdminReviews({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<{ status?: string }>;
-}) {
+}>) {
   const sp = await searchParams;
   const status: ReviewStatus = tabs.some(([s]) => s === sp.status)
     ? (sp.status as ReviewStatus)

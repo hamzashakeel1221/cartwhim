@@ -9,7 +9,9 @@ import { getAdminProduct, listPhotos } from "@/lib/product-store";
 export const metadata = { title: "Edit product (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function EditProduct({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EditProduct({
+  params,
+}: Readonly<{ params: Promise<{ slug: string }> }>) {
   const { slug } = await params;
   const base = builtIn.find((p) => p.slug === slug);
   const mine = base ? null : await getAdminProduct(slug).catch(() => null);

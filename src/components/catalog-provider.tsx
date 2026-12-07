@@ -14,7 +14,7 @@ const CatalogContext = createContext<CatalogState | null>(null);
 // Gives client components (cart, search, wishlist...) the full catalog: built-in products plus the ones added in the admin.
 // The admin products are fetched from /api/catalog after the page loads rather than embedded in every page:
 // with about 1,000 products that made each page too slow to render on the Workers free plan.
-export function CatalogProvider({ children }: { children: React.ReactNode }) {
+export function CatalogProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const [overlay, setOverlay] = useState<CatalogOverlay>(emptyOverlay);
   const [loaded, setLoaded] = useState(false);
 

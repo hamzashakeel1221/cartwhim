@@ -69,7 +69,11 @@ function ShoppingBag() {
   );
 }
 
-function GiftBox({ color, ribbon, size = 0.6 }: { color: string; ribbon: string; size?: number }) {
+function GiftBox({
+  color,
+  ribbon,
+  size = 0.6,
+}: Readonly<{ color: string; ribbon: string; size?: number }>) {
   return (
     <group>
       <RoundedBox args={[size, size, size]} radius={0.06} smoothness={4}>
@@ -107,7 +111,7 @@ function Coin() {
 }
 
 // Gently turns the whole scene toward the pointer.
-function Parallax({ children }: { children: React.ReactNode }) {
+function Parallax({ children }: Readonly<{ children: React.ReactNode }>) {
   const ref = useRef<Group>(null);
   useFrame(({ pointer }, dt) => {
     if (!ref.current) return;
@@ -117,7 +121,7 @@ function Parallax({ children }: { children: React.ReactNode }) {
   return <group ref={ref}>{children}</group>;
 }
 
-function Spin({ children, speed = 0.4 }: { children: React.ReactNode; speed?: number }) {
+function Spin({ children, speed = 0.4 }: Readonly<{ children: React.ReactNode; speed?: number }>) {
   const ref = useRef<Group>(null);
   useFrame((_, dt) => {
     if (ref.current) ref.current.rotation.y += dt * speed;
@@ -128,10 +132,10 @@ function Spin({ children, speed = 0.4 }: { children: React.ReactNode; speed?: nu
 export default function HeroScene({
   active = true,
   compact = false,
-}: {
+}: Readonly<{
   active?: boolean;
   compact?: boolean;
-}) {
+}>) {
   return (
     <Canvas
       frameloop={active ? "always" : "never"}

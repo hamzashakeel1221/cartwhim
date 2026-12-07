@@ -10,15 +10,25 @@ import { useCart } from "./cart-provider";
 
 // Round "+" that morphs into an "Added" pill for a moment, so the shopper sees the tap worked.
 // options: the product has sizes or colours, so the tap opens the product page to choose one instead.
+function quickAddLabel(done: boolean, options?: boolean) {
+  if (done) return "Added to cart";
+  return options ? "Choose size or colour" : "Add to cart";
+}
+
+function stockLabel(left: number) {
+  if (left <= 0) return "Sold out";
+  return left < 20 ? `Hurry, only ${left} left` : "In stock, ships in 24 hours";
+}
+
 export function QuickAdd({
   slug,
   options,
   className = "",
-}: {
+}: Readonly<{
   slug: string;
   options?: boolean;
   className?: string;
-}) {
+}>) {
   const { add } = useCart();
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -36,7 +46,7 @@ export function QuickAdd({
         if (!options) setDone(true);
       }}
       className={`flex h-9 items-center justify-center gap-1 overflow-hidden rounded-full text-white shadow-lift transition-all duration-300 ease-[cubic-bezier(.2,.8,.2,1)] active:scale-95 ${done ? "w-[84px] bg-mint" : "w-9 bg-ink hover:bg-brand-600"} ${className}`}
-      aria-label={done ? "Added to cart" : options ? "Choose size or colour" : "Add to cart"}
+      aria-label={quickAddLabel(done, options)}
     >
       {done ? (
         <>
@@ -55,12 +65,12 @@ export function QtyStepper({
   onChange,
   max,
   small,
-}: {
+}: Readonly<{
   value: number;
   onChange: (n: number) => void;
   max: number;
   small?: boolean;
-}) {
+}>) {
   const pad = small ? "p-1.5" : "p-2.5";
   return (
     <div className="inline-flex items-center rounded-full border border-line bg-white">
@@ -90,12 +100,12 @@ export function BuyBox({
   stock,
   price,
   variants,
-}: {
+}: Readonly<{
   slug: string;
   stock: number;
   price: number;
   variants?: Variant[];
-}) {
+}>) {
   const { add } = useCart();
   const router = useRouter();
   const [qty, setQty] = useState(1);
@@ -144,18 +154,7 @@ export function BuyBox({
         {options && !chosen ? (
           <span className="text-sm font-medium text-stone-500">{pickPrompt(options)}</span>
         ) : (
-          <span
-            className={`flex items-center gap-1.5 text-sm font-medium ${left < 20 ? "text-brand-600" : "text-emerald-600"}`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${left < 20 ? "animate-pulse bg-brand-500" : "bg-emerald-500"}`}
-            />
-            {left <= 0
-              ? "Sold out"
-              : left < 20
-                ? `Hurry, only ${left} left`
-                : "In stock, ships in 24 hours"}
-          </span>
+          <StockStatus left={left} />
         )}
       </div>
       <div className="hidden gap-3 sm:grid sm:grid-cols-2">
@@ -168,29 +167,63 @@ export function BuyBox({
       </div>
 
       {/* Sticky buy bar on phones */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden">
-        <div className="flex items-center gap-2">
-          <div className="mr-1 min-w-0">
-            <p className="truncate text-[11px] font-medium text-stone-500">
-              {chosen && options ? variantLabel(chosen) : "Total"}
-            </p>
-            <p className="price text-base leading-tight font-extrabold">
-              {formatPKR(unitPrice * qty)}
-            </p>
-          </div>
-          <button
-            className="btn btn-ghost ml-auto h-12 w-12 shrink-0 p-0"
-            onClick={addToCart}
-            aria-label="Add to cart"
-          >
-            <ShoppingCart className="h-5 w-5" />
-          </button>
-          <button className="btn btn-primary h-12 flex-1 px-4 text-[15px]" onClick={buyNow}>
-            {ready ? "Buy now" : pickPrompt(options ?? [])}
-          </button>
+      <StickyBuyBar
+        label={chosen && options ? variantLabel(chosen) : "Total"}
+        total={unitPrice * qty}
+        buyText={ready ? "Buy now" : pickPrompt(options ?? [])}
+        onAdd={addToCart}
+        onBuy={buyNow}
+      />
+    </div>
+  );
+}
+
+function StickyBuyBar({
+  label,
+  total,
+  buyText,
+  onAdd,
+  onBuy,
+}: Readonly<{
+  label: string;
+  total: number;
+  buyText: string;
+  onAdd: () => void;
+  onBuy: () => void;
+}>) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden">
+      <div className="flex items-center gap-2">
+        <div className="mr-1 min-w-0">
+          <p className="truncate text-[11px] font-medium text-stone-500">{label}</p>
+          <p className="price text-base leading-tight font-extrabold">{formatPKR(total)}</p>
         </div>
+        <button
+          className="btn btn-ghost ml-auto h-12 w-12 shrink-0 p-0"
+          onClick={onAdd}
+          aria-label="Add to cart"
+        >
+          <ShoppingCart className="h-5 w-5" />
+        </button>
+        <button className="btn btn-primary h-12 flex-1 px-4 text-[15px]" onClick={onBuy}>
+          {buyText}
+        </button>
       </div>
     </div>
+  );
+}
+
+function StockStatus({ left }: Readonly<{ left: number }>) {
+  const low = left < 20;
+  return (
+    <span
+      className={`flex items-center gap-1.5 text-sm font-medium ${low ? "text-brand-600" : "text-emerald-600"}`}
+    >
+      <span
+        className={`h-2 w-2 rounded-full ${low ? "animate-pulse bg-brand-500" : "bg-emerald-500"}`}
+      />
+      {stockLabel(left)}
+    </span>
   );
 }
 
@@ -209,12 +242,12 @@ export function VariantPicker({
   chosen,
   onChange,
   nudge,
-}: {
+}: Readonly<{
   variants: Variant[];
   chosen: Variant | null;
   onChange: (v: Variant | null) => void;
   nudge?: boolean;
-}) {
+}>) {
   const axes = optionAxes(variants);
   const [color, setColor] = useState<string | undefined>(
     chosen?.color ??
@@ -268,6 +301,12 @@ export function VariantPicker({
         same(v.size, s) && v.stock > 0 && (!color || !axes.colors.length || same(v.color, color)),
     );
   const colorImage = (c: string) => variants.find((v) => same(v.color, c) && v.image)?.image;
+  // Keeps the chosen size when the new colour has it in stock; picks the only size when there is just one.
+  const sizeForColour = (c: string) => {
+    if (size && variants.some((v) => same(v.color, c) && same(v.size, size) && v.stock > 0))
+      return size;
+    return axes.sizes.length === 1 ? axes.sizes[0] : undefined;
+  };
 
   return (
     <div id="product-options" className={`space-y-4 ${ring}`}>
@@ -282,17 +321,7 @@ export function VariantPicker({
                 key={c}
                 active={same(color, c)}
                 disabled={!colorOk(c) && !same(color, c)}
-                onClick={() =>
-                  pick(
-                    c,
-                    size &&
-                      variants.some((v) => same(v.color, c) && same(v.size, size) && v.stock > 0)
-                      ? size
-                      : axes.sizes.length === 1
-                        ? axes.sizes[0]
-                        : undefined,
-                  )
-                }
+                onClick={() => pick(c, sizeForColour(c))}
                 image={colorImage(c)}
               >
                 {c}
@@ -335,13 +364,13 @@ function Chip({
   onClick,
   image,
   children,
-}: {
+}: Readonly<{
   active: boolean;
   disabled: boolean;
   onClick: () => void;
   image?: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <button
       type="button"

@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
 
-export function ShareButton({ title, className = "" }: { title: string; className?: string }) {
+export function ShareButton({
+  title,
+  className = "",
+}: Readonly<{ title: string; className?: string }>) {
   const [copied, setCopied] = useState(false);
   async function share() {
     const url = window.location.href;

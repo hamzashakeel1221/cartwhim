@@ -152,11 +152,11 @@ export function faqLd(faqs: { q: string; a: string }[]) {
   };
 }
 
-export function JsonLd({ data }: { data: object | object[] }) {
+export function JsonLd({ data }: Readonly<{ data: object | object[] }>) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, String.raw`\u003c`) }}
     />
   );
 }

@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 
 type Filters = { status?: string; hhc?: string; city?: string; q?: string };
 
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<Filters> }) {
+export default async function AdminOrders({
+  searchParams,
+}: Readonly<{ searchParams: Promise<Filters> }>) {
   const f = await searchParams;
   const all = await ordersSince(null, 2000);
   const q = f.q?.trim().toLowerCase();
@@ -35,7 +37,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     const qs = new URLSearchParams(
       Object.entries(next).filter(([, v]) => v) as [string, string][],
     ).toString();
-    return `/admin/orders${qs ? `?${qs}` : ""}`;
+    return qs ? `/admin/orders?${qs}` : "/admin/orders";
   };
   const chip = (on: boolean) =>
     `shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${on ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-ink"}`;

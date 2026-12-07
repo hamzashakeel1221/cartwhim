@@ -15,10 +15,10 @@ export function TrackView({ slug }: { slug: string }) {
 export function RecentlyViewed({
   exclude,
   title = "Recently viewed",
-}: {
+}: Readonly<{
   exclude?: string;
   title?: string;
-}) {
+}>) {
   const { recent, ready } = useWishlist();
   const { getProduct } = useCatalog();
   if (!ready) return null;

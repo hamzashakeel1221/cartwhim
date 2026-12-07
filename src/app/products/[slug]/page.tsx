@@ -37,7 +37,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return {};
   const off = discountPercent(p.price, p.compareAt);
   const title = `${p.name} Price in Pakistan`;
-  const description = `Buy ${p.name} online in Pakistan for ${formatPKR(p.price)}${off ? ` (${off}% off)` : ""}. ${p.highlights.slice(0, 2).join(", ")}. Cash on Delivery, fast delivery, ${store.returnDays} day returns.`;
+  const offText = off ? ` (${off}% off)` : "";
+  const description = `Buy ${p.name} online in Pakistan for ${formatPKR(p.price)}${offText}. ${p.highlights.slice(0, 2).join(", ")}. Cash on Delivery, fast delivery, ${store.returnDays} day returns.`;
   return {
     title,
     description,
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function ProductPage({ params }: { params: Params }) {
+export default async function ProductPage({ params }: Readonly<{ params: Params }>) {
   const found = await findProduct((await params).slug);
   if (!found) notFound();
   // Stars and the review count come from approved customer reviews only.
@@ -65,13 +66,15 @@ export default async function ProductPage({ params }: { params: Params }) {
   const more = products.filter(
     (p) => p.category !== product.category && p.tags?.includes("trending"),
   );
+  const productUrl = `https://${store.domain}/products/${product.slug}`;
   const waText = encodeURIComponent(
-    `Hi CartWhim, I want to order: ${product.name} (${formatPKR(product.price)})\n${`https://${store.domain}/products/${product.slug}`}`,
+    `Hi CartWhim, I want to order: ${product.name} (${formatPKR(product.price)})\n${productUrl}`,
   );
+  const wasText = product.compareAt ? `, down from ${formatPKR(product.compareAt)}` : "";
   const faqs = [
     {
       q: `What is the price of ${product.name} in Pakistan?`,
-      a: `The price of ${product.name} at ${store.name} is ${formatPKR(product.price)}${product.compareAt ? `, down from ${formatPKR(product.compareAt)}` : ""}.`,
+      a: `The price of ${product.name} at ${store.name} is ${formatPKR(product.price)}${wasText}.`,
     },
     {
       q: "Is Cash on Delivery available?",
@@ -288,11 +291,11 @@ function Section({
   title,
   children,
   open,
-}: {
+}: Readonly<{
   title: string;
   children: React.ReactNode;
   open?: boolean;
-}) {
+}>) {
   return (
     <details open={open} className="group">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden">

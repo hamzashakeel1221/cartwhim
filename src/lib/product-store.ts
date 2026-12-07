@@ -98,19 +98,22 @@ type PhotoRow = {
 
 // Supplier hosts that next/image may load from (next.config.ts → images.remotePatterns). Other links go through
 // /api/photo, which redirects to them.
-const DIRECT_HOSTS = /^https:\/\/hhcnewapp\.blr1\.cdn\.digitaloceanspaces\.com\/uploads\//;
+const DIRECT_PREFIX = "https://hhcnewapp.blr1.cdn.digitaloceanspaces.com/uploads/";
 
 function buildPhotoMap(rows: PhotoRow[]): CatalogOverlay["photos"] {
   const map: CatalogOverlay["photos"] = {};
   for (const row of rows) {
     const p = {
       ...row,
-      link: row.link && (row.kind === "video" || DIRECT_HOSTS.test(row.link)) ? row.link : null,
+      link:
+        row.link && (row.kind === "video" || row.link.startsWith(DIRECT_PREFIX)) ? row.link : null,
     };
     const entry = (map[p.product_slug] ??= { images: [], thumbs: [] });
     // Files still on the supplier's server are used straight from there (resized by next/image like other HHC photos).
-    if (p.kind === "video") (entry.videos ??= []).push(p.link ?? productVideoUrl(p.id));
-    else {
+    if (p.kind === "video") {
+      entry.videos ??= [];
+      entry.videos.push(p.link ?? productVideoUrl(p.id));
+    } else {
       entry.images.push(p.link ?? productPhotoUrl(p.id));
       entry.thumbs.push(p.link ?? productPhotoUrl(p.id, true));
     }
@@ -293,13 +296,16 @@ export async function listAdminProducts({ onlyCustomization = false } = {}): Pro
 }> {
   try {
     const d = await db();
-    const flagged = `SELECT slug FROM products WHERE needs_customization = 1`;
+    const productFilter = onlyCustomization ? "WHERE needs_customization = 1" : "";
+    const photoFilter = onlyCustomization
+      ? "WHERE product_slug IN (SELECT slug FROM products WHERE needs_customization = 1)"
+      : "";
     const [prods, photos] = await d.batch([
       d.prepare(
-        `SELECT ${ADMIN_LIST_COLUMNS} FROM products ${onlyCustomization ? "WHERE needs_customization = 1" : ""} ORDER BY created_at DESC`,
+        `SELECT ${ADMIN_LIST_COLUMNS} FROM products ${productFilter} ORDER BY created_at DESC`,
       ),
       d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos
-        ${onlyCustomization ? `WHERE product_slug IN (${flagged})` : ""} ORDER BY product_slug, position, created_at`),
+        ${photoFilter} ORDER BY product_slug, position, created_at`),
     ]);
     const photoMap = buildPhotoMap(photos.results as PhotoRow[]);
     const attach = (p: Product, published: boolean, needsCustomization: boolean): AdminProduct => {
@@ -476,7 +482,7 @@ export async function updateProduct(slug: string, input: ProductInput): Promise<
       JSON.stringify(input.tags),
       input.scroll3d ? 1 : 0,
       input.published ? 1 : 0,
-      input.needsCustomization === undefined ? null : input.needsCustomization ? 1 : 0,
+      input.needsCustomization === undefined ? null : Number(input.needsCustomization),
       new Date().toISOString(),
       slug,
     )

@@ -277,7 +277,7 @@ export default async function Home() {
   );
 }
 
-function HeroPicks({ picks }: { picks: Product[] }) {
+function HeroPicks({ picks }: Readonly<{ picks: Product[] }>) {
   const [a, b, c] = picks;
   const tile = (p: Product, big: boolean, priority = false) => (
     <Link
@@ -321,7 +321,7 @@ function HeroPicks({ picks }: { picks: Product[] }) {
   );
 }
 
-function SectionHead({ title, href }: { title: string; href: string }) {
+function SectionHead({ title, href }: Readonly<{ title: string; href: string }>) {
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
       <h2 className="text-2xl font-bold sm:text-4xl">{title}</h2>
@@ -341,13 +341,13 @@ function Collection({
   price,
   items,
   tone,
-}: {
+}: Readonly<{
   href: string;
   title: string;
   price: number;
   items: Product[];
   tone: string;
-}) {
+}>) {
   const shots = items.slice(0, 2);
   return (
     <Link

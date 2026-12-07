@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink, Send } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { HhcBadge, StatusBadge, statusMeta } from "@/components/admin/status";
 import { orderProfit, pct } from "@/lib/analytics";
-import { formatPKR } from "@/lib/format";
+import { formatPKR, plural } from "@/lib/format";
 import { pushOrderToHhc } from "@/lib/hhc-orders";
 import {
   codAmount,
@@ -14,6 +14,7 @@ import {
   ordersByPhone,
   setAdvanceStatus,
   setOrderStatus,
+  type Order,
 } from "@/lib/orders";
 import {
   adminAdvanceForm,
@@ -61,13 +62,13 @@ const dt = (iso: string) =>
     timeStyle: "short",
   });
 
-export default async function AdminOrder({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminOrder({
+  params,
+}: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
   const history = (await ordersByPhone(order.customer.phone)).filter((o) => o.id !== order.id);
-  const delivered = history.filter((o) => o.status === "delivered").length;
-  const returned = history.filter((o) => o.status === "returned").length;
   const profit = orderProfit(order);
   const canSend =
     order.hhc &&
@@ -153,152 +154,12 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
                 ))}
               </tbody>
             </table>
-            <dl className="mt-4 space-y-1 border-t border-stone-100 pt-3 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-stone-500">Subtotal</dt>
-                <dd className="tabular-nums">{formatPKR(order.subtotal)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-stone-500">Delivery charged to customer</dt>
-                <dd className="tabular-nums">
-                  {order.shipping ? formatPKR(order.shipping) : "Free"}
-                </dd>
-              </div>
-              {order.advance && (
-                <div className="flex justify-between">
-                  <dt className="text-stone-500">
-                    Advance (
-                    {order.advance.status === "paid"
-                      ? "received"
-                      : order.advance.status === "rejected"
-                        ? "rejected"
-                        : "not checked yet"}
-                    )
-                  </dt>
-                  <dd className="tabular-nums">{formatPKR(order.advance.amount)}</dd>
-                </div>
-              )}
-              <div className="flex justify-between font-bold">
-                <dt>Cash to collect</dt>
-                <dd className="tabular-nums">{formatPKR(codAmount(order))}</dd>
-              </div>
-              {order.hhc?.cost != null && (
-                <div className="flex justify-between">
-                  <dt className="text-stone-500">HHC charges you</dt>
-                  <dd className="tabular-nums">{formatPKR(order.hhc.cost)}</dd>
-                </div>
-              )}
-              {profit != null && (
-                <div className="flex justify-between font-semibold text-emerald-700">
-                  <dt>
-                    {order.hhc?.profit != null ? "Your profit (from HHC)" : "Estimated profit"}
-                  </dt>
-                  <dd className="tabular-nums">{formatPKR(profit)}</dd>
-                </div>
-              )}
-            </dl>
+            <Totals order={order} profit={profit} />
           </section>
 
-          {order.advance && (
-            <section
-              className={`rounded-3xl p-5 ring-1 ${order.advance.status === "awaiting" ? "bg-violet-50 ring-violet-200" : "bg-white ring-stone-200/70"}`}
-            >
-              <h2 className="font-bold">Advance payment</h2>
-              <p className="mt-2 text-sm text-stone-600">
-                This customer returned an order before, so they were asked to pay{" "}
-                <b className="text-ink">{formatPKR(order.advance.amount)}</b> in advance (the full
-                order). Transaction ID:{" "}
-                <b className="font-mono text-ink">{order.advance.ref ?? "–"}</b>
-              </p>
-              {order.advance.status === "awaiting" ? (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <form action={decideAdvance}>
-                    <input type="hidden" name="id" value={order.id} />
-                    <input type="hidden" name="decision" value="paid" />
-                    <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
-                      I received it, send to HHC
-                    </button>
-                  </form>
-                  <form action={decideAdvance}>
-                    <input type="hidden" name="id" value={order.id} />
-                    <input type="hidden" name="decision" value="rejected" />
-                    <button type="submit" className="btn btn-ghost px-5 py-2.5 text-sm">
-                      Not received, cancel order
-                    </button>
-                  </form>
-                </div>
-              ) : (
-                <p className="mt-2 text-sm font-semibold">
-                  {order.advance.status === "paid"
-                    ? codAmount(order) > 0
-                      ? "Received. The rider collects the rest."
-                      : "Received. Fully paid, the rider collects nothing."
-                    : "Rejected. The order was cancelled."}
-                </p>
-              )}
-            </section>
-          )}
+          {order.advance && <AdvanceSection order={order} />}
 
-          <section className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
-            <h2 className="font-bold">HHC fulfilment</h2>
-            {order.hhc?.orderId ? (
-              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                <Info label="HHC order number" value={`#${order.hhc.orderId}`} />
-                <Info label="HHC status" value={order.hhc.status ?? "–"} />
-                <Info label="Courier" value={order.hhc.courier ?? "–"} />
-                <Info label="Tracking number" value={order.hhc.tracking ?? "Not booked yet"} mono />
-                <a
-                  href="https://member.hhcdropshipping.com/en/orders"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 sm:col-span-2"
-                >
-                  Open my orders on HHC <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </dl>
-            ) : (
-              <div className="mt-3 text-sm">
-                {order.hhc?.push === "failed" && order.hhc.error && (
-                  <p className="rounded-2xl bg-red-50 px-4 py-3 text-red-800">{order.hhc.error}</p>
-                )}
-                {(order.hhc?.push === "pending" || order.hhc?.push === "sending") && (
-                  <p className="text-stone-600">This order is being sent to HHC.</p>
-                )}
-                {order.hhc?.push === "skipped" && (
-                  <p className="text-stone-600">
-                    This order has no HHC products, or was not sent automatically.
-                  </p>
-                )}
-                {order.hhc?.push === "held" && (
-                  <p className="text-stone-600">
-                    Waiting for the advance payment. Confirm it above and the order goes to HHC.
-                  </p>
-                )}
-                {canSend && (
-                  <form action={sendToHhc} className="mt-4 flex flex-wrap items-end gap-2">
-                    <input type="hidden" name="id" value={order.id} />
-                    <label className="text-xs font-semibold text-stone-500">
-                      City for the courier
-                      <input
-                        name="city"
-                        defaultValue={c.city === "Other" ? "" : c.city}
-                        placeholder="e.g. Okara"
-                        className="input mt-1 block w-56"
-                      />
-                    </label>
-                    <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
-                      <Send className="h-4 w-4" /> Send to HHC
-                    </button>
-                  </form>
-                )}
-                {order.hhc && order.hhc.attempts > 0 && (
-                  <p className="mt-3 text-xs text-stone-500">
-                    Tried {order.hhc.attempts} time{order.hhc.attempts === 1 ? "" : "s"}.
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
+          <HhcSection order={order} canSend={Boolean(canSend)} />
         </div>
 
         <div className="space-y-4">
@@ -327,48 +188,211 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
             </div>
           </section>
 
-          <section className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
-            <h2 className="font-bold">Order history</h2>
-            {history.length ? (
-              <>
-                <p className="mt-1 text-sm text-stone-500">
-                  {history.length} other order{history.length === 1 ? "" : "s"} · {delivered}{" "}
-                  delivered · {returned} returned
-                  {delivered + returned > 0 && (
-                    <>
-                      {" "}
-                      ·{" "}
-                      <b className={returned / (delivered + returned) > 0.3 ? "text-rose-700" : ""}>
-                        {pct(returned / (delivered + returned))} returns
-                      </b>
-                    </>
-                  )}
-                </p>
-                <ul className="mt-3 space-y-2 text-sm">
-                  {history.slice(0, 8).map((o) => (
-                    <li key={o.id} className="flex items-center justify-between gap-2">
-                      <Link href={`/admin/orders/${o.id}`} className="font-semibold text-brand-600">
-                        {o.id}
-                      </Link>
-                      <span className="flex items-center gap-2">
-                        <span className="text-stone-600 tabular-nums">{formatPKR(o.total)}</span>
-                        <StatusBadge status={o.status} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <p className="mt-1 text-sm text-stone-500">First order from this phone number.</p>
-            )}
-          </section>
+          <OrderHistory history={history} />
         </div>
       </div>
     </div>
   );
 }
 
-function Info({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+const ADVANCE_WORD: Partial<Record<string, string>> = { paid: "received", rejected: "rejected" };
+
+function advanceOutcome(order: Order) {
+  if (order.advance?.status !== "paid") return "Rejected. The order was cancelled.";
+  return codAmount(order) > 0
+    ? "Received. The rider collects the rest."
+    : "Received. Fully paid, the rider collects nothing.";
+}
+
+function Totals({ order, profit }: Readonly<{ order: Order; profit: number | null }>) {
+  return (
+    <dl className="mt-4 space-y-1 border-t border-stone-100 pt-3 text-sm">
+      <div className="flex justify-between">
+        <dt className="text-stone-500">Subtotal</dt>
+        <dd className="tabular-nums">{formatPKR(order.subtotal)}</dd>
+      </div>
+      <div className="flex justify-between">
+        <dt className="text-stone-500">Delivery charged to customer</dt>
+        <dd className="tabular-nums">{order.shipping ? formatPKR(order.shipping) : "Free"}</dd>
+      </div>
+      {order.advance && (
+        <div className="flex justify-between">
+          <dt className="text-stone-500">
+            Advance ({ADVANCE_WORD[order.advance.status] ?? "not checked yet"})
+          </dt>
+          <dd className="tabular-nums">{formatPKR(order.advance.amount)}</dd>
+        </div>
+      )}
+      <div className="flex justify-between font-bold">
+        <dt>Cash to collect</dt>
+        <dd className="tabular-nums">{formatPKR(codAmount(order))}</dd>
+      </div>
+      {order.hhc?.cost != null && (
+        <div className="flex justify-between">
+          <dt className="text-stone-500">HHC charges you</dt>
+          <dd className="tabular-nums">{formatPKR(order.hhc.cost)}</dd>
+        </div>
+      )}
+      {profit != null && (
+        <div className="flex justify-between font-semibold text-emerald-700">
+          <dt>{order.hhc?.profit != null ? "Your profit (from HHC)" : "Estimated profit"}</dt>
+          <dd className="tabular-nums">{formatPKR(profit)}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function AdvanceSection({ order }: Readonly<{ order: Order }>) {
+  const advance = order.advance!;
+  return (
+    <section
+      className={`rounded-3xl p-5 ring-1 ${advance.status === "awaiting" ? "bg-violet-50 ring-violet-200" : "bg-white ring-stone-200/70"}`}
+    >
+      <h2 className="font-bold">Advance payment</h2>
+      <p className="mt-2 text-sm text-stone-600">
+        This customer returned an order before, so they were asked to pay{" "}
+        <b className="text-ink">{formatPKR(advance.amount)}</b> in advance (the full order).
+        Transaction ID: <b className="font-mono text-ink">{advance.ref ?? "–"}</b>
+      </p>
+      {advance.status === "awaiting" ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <form action={decideAdvance}>
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="decision" value="paid" />
+            <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
+              I received it, send to HHC
+            </button>
+          </form>
+          <form action={decideAdvance}>
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="decision" value="rejected" />
+            <button type="submit" className="btn btn-ghost px-5 py-2.5 text-sm">
+              Not received, cancel order
+            </button>
+          </form>
+        </div>
+      ) : (
+        <p className="mt-2 text-sm font-semibold">{advanceOutcome(order)}</p>
+      )}
+    </section>
+  );
+}
+
+function HhcPending({ order, canSend }: Readonly<{ order: Order; canSend: boolean }>) {
+  const hhc = order.hhc;
+  const push = hhc?.push;
+  const c = order.customer;
+  return (
+    <div className="mt-3 text-sm">
+      {push === "failed" && hhc?.error && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 text-red-800">{hhc.error}</p>
+      )}
+      {(push === "pending" || push === "sending") && (
+        <p className="text-stone-600">This order is being sent to HHC.</p>
+      )}
+      {push === "skipped" && (
+        <p className="text-stone-600">
+          This order has no HHC products, or was not sent automatically.
+        </p>
+      )}
+      {push === "held" && (
+        <p className="text-stone-600">
+          Waiting for the advance payment. Confirm it above and the order goes to HHC.
+        </p>
+      )}
+      {canSend && (
+        <form action={sendToHhc} className="mt-4 flex flex-wrap items-end gap-2">
+          <input type="hidden" name="id" value={order.id} />
+          <label className="text-xs font-semibold text-stone-500">
+            City for the courier
+            <input
+              name="city"
+              defaultValue={c.city === "Other" ? "" : c.city}
+              placeholder="e.g. Okara"
+              className="input mt-1 block w-56"
+            />
+          </label>
+          <button type="submit" className="btn btn-primary px-5 py-2.5 text-sm">
+            <Send className="h-4 w-4" /> Send to HHC
+          </button>
+        </form>
+      )}
+      {order.hhc && order.hhc.attempts > 0 && (
+        <p className="mt-3 text-xs text-stone-500">Tried {plural(order.hhc.attempts, "time")}.</p>
+      )}
+    </div>
+  );
+}
+
+function HhcSection({ order, canSend }: Readonly<{ order: Order; canSend: boolean }>) {
+  return (
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
+      <h2 className="font-bold">HHC fulfilment</h2>
+      {order.hhc?.orderId ? (
+        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          <Info label="HHC order number" value={`#${order.hhc.orderId}`} />
+          <Info label="HHC status" value={order.hhc.status ?? "–"} />
+          <Info label="Courier" value={order.hhc.courier ?? "–"} />
+          <Info label="Tracking number" value={order.hhc.tracking ?? "Not booked yet"} mono />
+          <a
+            href="https://member.hhcdropshipping.com/en/orders"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 sm:col-span-2"
+          >
+            Open my orders on HHC <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </dl>
+      ) : (
+        <HhcPending order={order} canSend={canSend} />
+      )}
+    </section>
+  );
+}
+
+function OrderHistory({ history }: Readonly<{ history: Order[] }>) {
+  const delivered = history.filter((o) => o.status === "delivered").length;
+  const returned = history.filter((o) => o.status === "returned").length;
+  return (
+    <section className="rounded-3xl bg-white p-5 ring-1 ring-stone-200/70">
+      <h2 className="font-bold">Order history</h2>
+      {history.length ? (
+        <>
+          <p className="mt-1 text-sm text-stone-500">
+            {plural(history.length, "other order")} · {delivered} delivered · {returned} returned
+            {delivered + returned > 0 && (
+              <>
+                {" "}
+                ·{" "}
+                <b className={returned / (delivered + returned) > 0.3 ? "text-rose-700" : ""}>
+                  {pct(returned / (delivered + returned))} returns
+                </b>
+              </>
+            )}
+          </p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {history.slice(0, 8).map((o) => (
+              <li key={o.id} className="flex items-center justify-between gap-2">
+                <Link href={`/admin/orders/${o.id}`} className="font-semibold text-brand-600">
+                  {o.id}
+                </Link>
+                <span className="flex items-center gap-2">
+                  <span className="text-stone-600 tabular-nums">{formatPKR(o.total)}</span>
+                  <StatusBadge status={o.status} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="mt-1 text-sm text-stone-500">First order from this phone number.</p>
+      )}
+    </section>
+  );
+}
+
+function Info({ label, value, mono }: Readonly<{ label: string; value: string; mono?: boolean }>) {
   return (
     <div>
       <dt className="text-xs font-semibold tracking-wider text-stone-500 uppercase">{label}</dt>

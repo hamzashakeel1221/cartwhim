@@ -14,7 +14,7 @@ import { useCart } from "./cart-provider";
 // the sticky "Buy now" bar on phones, or the product's own text. Photos turn like a carousel: swipe on
 // phones, arrows or keys on desktop, and it advances by itself while it is on screen (pausing on touch/hover).
 
-export function ProductScroll3D({ product }: { product: Product }) {
+export function ProductScroll3D({ product }: Readonly<{ product: Product }>) {
   const photos = (product.images ?? []).slice(0, 8);
   const n = photos.length;
   const [active, setActive] = useState(0);
@@ -59,6 +59,18 @@ export function ProductScroll3D({ product }: { product: Product }) {
     return () => clearTimeout(t);
   }, [active, visible, paused, reduced, n, go]);
 
+  // Arrow keys move between photos while focus is inside the carousel.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(active + 1);
+      if (e.key === "ArrowLeft") go(active - 1);
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, [active, go, n]);
+
   if (n < 2) return null;
 
   const step = narrow ? 52 : 34; // % of the card width between neighbours
@@ -70,10 +82,6 @@ export function ProductScroll3D({ product }: { product: Product }) {
       aria-roledescription="carousel"
       aria-label={`${product.name} photos`}
       className="relative mt-12 overflow-hidden bg-ink py-10 text-white sm:mt-16 sm:py-14"
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") go(active + 1);
-        if (e.key === "ArrowLeft") go(active - 1);
-      }}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_55%_at_50%_55%,rgba(226,83,31,0.22),transparent_70%)]" />
       <div className="pointer-events-none absolute inset-0 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1.5px)] [background-size:46px_46px] opacity-50" />
@@ -110,6 +118,8 @@ export function ProductScroll3D({ product }: { product: Product }) {
             if (d < -n / 2) d += n;
             const a = Math.abs(d);
             const hidden = a > 2;
+            let opacity = a === 0 ? 1 : 0.75;
+            if (hidden) opacity = 0;
             return (
               <button
                 key={src}
@@ -121,7 +131,7 @@ export function ProductScroll3D({ product }: { product: Product }) {
                 className="absolute top-0 left-1/2 aspect-square h-full overflow-hidden rounded-3xl bg-white shadow-[0_30px_70px_rgba(0,0,0,0.5)] transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] [backface-visibility:hidden] motion-reduce:transition-none"
                 style={{
                   transform: `translateX(calc(-50% + ${d * step}%)) translateZ(${-a * 180}px) rotateY(${Math.max(-1, Math.min(1, d)) * -32}deg) scale(${1 - Math.min(a, 2) * 0.08})`,
-                  opacity: hidden ? 0 : a === 0 ? 1 : 0.75,
+                  opacity,
                   filter: a === 0 ? "none" : "brightness(0.7)",
                   zIndex: 10 - a,
                   pointerEvents: hidden ? "none" : "auto",
@@ -166,9 +176,9 @@ export function ProductScroll3D({ product }: { product: Product }) {
           {caption}
         </p>
         <div className="flex gap-1.5">
-          {photos.map((_, i) => (
+          {photos.map((src, i) => (
             <button
-              key={i}
+              key={src}
               type="button"
               onClick={() => go(i)}
               aria-label={`Photo ${i + 1}`}

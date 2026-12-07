@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus, Wrench } from "lucide-react";
 import { getCategory } from "@/lib/catalog";
-import { formatPKR } from "@/lib/format";
+import { formatPKR, plural } from "@/lib/format";
 import { listAdminProducts } from "@/lib/product-store";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { estimateProfit } from "@/lib/hhc-fees";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ customization?: string }> };
 
-export default async function AdminProducts({ searchParams }: Props) {
+export default async function AdminProducts({ searchParams }: Readonly<Props>) {
   const onlyCustomization = (await searchParams).customization === "1";
   const { ready, products } = await listAdminProducts({ onlyCustomization });
   const tab = (on: boolean) =>
@@ -88,8 +88,8 @@ export default async function AdminProducts({ searchParams }: Props) {
                     </span>
                   </>
                 )}{" "}
-                · {p.photoCount} photo{p.photoCount === 1 ? "" : "s"}
-                {p.videoCount ? ` · ${p.videoCount} video${p.videoCount === 1 ? "" : "s"}` : ""}
+                · {plural(p.photoCount, "photo")}
+                {p.videoCount ? ` · ${plural(p.videoCount, "video")}` : ""}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs font-semibold">

@@ -50,10 +50,10 @@ export function CartDrawer() {
         onClick={() => setDrawerOpen(false)}
         className={`absolute inset-0 cursor-default bg-ink/40 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
       />
-      <aside
-        role="dialog"
+      <dialog
+        open
         aria-label="Shopping cart"
-        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-stone-50 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${open ? "translate-x-0" : "translate-x-full"}`}
+        className={`absolute inset-y-0 right-0 left-auto m-0 flex h-full max-h-none w-full max-w-md flex-col bg-stone-50 p-0 text-inherit shadow-2xl transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${open ? "translate-x-0" : "translate-x-full"}`}
       >
         <div className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4">
           <h2 className="text-lg font-extrabold">
@@ -203,7 +203,7 @@ export function CartDrawer() {
             </div>
           </>
         )}
-      </aside>
+      </dialog>
     </div>
   );
 }

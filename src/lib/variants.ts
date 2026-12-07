@@ -145,9 +145,7 @@ export async function saveHhcVariants(
           price,
           compareAt ?? null,
           s,
-          v.product_thumbnail && /^https:\/\//.test(v.product_thumbnail)
-            ? v.product_thumbnail
-            : null,
+          v.product_thumbnail?.startsWith("https://") ? v.product_thumbnail : null,
           now,
         ),
     );

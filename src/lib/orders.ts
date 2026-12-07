@@ -127,11 +127,8 @@ export async function saveOrder(order: Order) {
   const d = await orm();
   const c = order.customer;
   const hasHhc = order.items.some((i) => i.supplier === "hhc");
-  const push: HhcPush = !hasHhc
-    ? "skipped"
-    : order.advance?.status === "awaiting"
-      ? "held"
-      : "pending";
+  let push: HhcPush = "skipped";
+  if (hasHhc) push = order.advance?.status === "awaiting" ? "held" : "pending";
   const adv = order.advance;
   // The order and its items are written in one batch: D1 runs a batch as a single transaction.
   await d.batch([
@@ -177,14 +174,16 @@ export async function saveOrder(order: Order) {
 async function withItems(rows: OrderRow[]): Promise<Order[]> {
   if (!rows.length) return [];
   const d = await orm();
-  const items: ItemRow[] = [];
-  // D1 allows up to 100 bound parameters per query.
-  for (let i = 0; i < rows.length; i += 90) {
-    const ids = rows.slice(i, i + 90).map((r) => r.id);
-    items.push(
-      ...(await d.select().from(orderItems).where(inArray(orderItems.orderId, ids)).all()),
-    );
-  }
+  // D1 allows up to 100 bound parameters per query, so the ids are read in chunks of 90, side by side.
+  const chunks: string[][] = [];
+  for (let i = 0; i < rows.length; i += 90) chunks.push(rows.slice(i, i + 90).map((r) => r.id));
+  const items: ItemRow[] = (
+    await Promise.all(
+      chunks.map((ids) =>
+        d.select().from(orderItems).where(inArray(orderItems.orderId, ids)).all(),
+      ),
+    )
+  ).flat();
   const byOrder = new Map<string, ItemRow[]>();
   for (const it of items) byOrder.set(it.orderId, [...(byOrder.get(it.orderId) ?? []), it]);
   return rows.map((r) => toOrder(r, byOrder.get(r.id) ?? []));

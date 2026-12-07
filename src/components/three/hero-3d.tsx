@@ -29,11 +29,11 @@ export function Hero3D({
   className = "",
   compact,
   fallback,
-}: {
+}: Readonly<{
   className?: string;
   compact?: boolean;
   fallback?: React.ReactNode;
-}) {
+}>) {
   const box = useRef<HTMLDivElement>(null);
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(true);

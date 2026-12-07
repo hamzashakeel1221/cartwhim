@@ -6,7 +6,7 @@ import { Star } from "lucide-react";
 
 const MAX_PHOTOS = 4;
 
-export function ReviewForm({ slug }: { slug: string }) {
+export function ReviewForm({ slug }: Readonly<{ slug: string }>) {
   const router = useRouter();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -14,7 +14,7 @@ export function ReviewForm({ slug }: { slug: string }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     if (!rating) return setError("Choose a star rating.");
