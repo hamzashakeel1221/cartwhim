@@ -63,15 +63,20 @@ export default async function Home() {
               anywhere in Pakistan. Open the parcel, check it, then pay the rider.
             </p>
             <div className="mt-7 flex gap-3">
-              <Link href="/products" className="btn btn-primary flex-1 py-3.5 sm:flex-none sm:px-8">
+              <Link
+                href="/products"
+                className="btn btn-primary flex-1 px-4 py-3.5 whitespace-nowrap sm:flex-none sm:px-8"
+              >
                 Shop now <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/products?tag=deal"
-                className="btn btn-ghost flex-1 py-3.5 sm:flex-none sm:px-6"
+                className="btn btn-ghost flex-1 px-4 py-3.5 whitespace-nowrap sm:flex-none sm:px-6"
               >
-                Deals
-                <span className="hidden sm:inline">{maxOff ? `, up to ${maxOff}% off` : ""}</span>
+                <span>
+                  Deals
+                  <span className="hidden sm:inline">{maxOff ? `, up to ${maxOff}% off` : ""}</span>
+                </span>
                 {maxOff ? (
                   <span className="price rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-white sm:hidden">
                     -{maxOff}%

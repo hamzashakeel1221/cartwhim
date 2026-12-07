@@ -3,6 +3,7 @@ import {
   cartDrawer,
   expect,
   gotoAndWaitForCatalog,
+  OPTIONS,
   SIMPLE,
   test,
 } from "./fixtures";
@@ -29,4 +30,29 @@ test("phone: home page has no sideways scrolling", async ({ page }) => {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("phone: form fields use 16px text so iOS Safari does not zoom in on focus", async ({
+  page,
+}) => {
+  await gotoAndWaitForCatalog(page, `/products/${OPTIONS.slug}`);
+  const sizes = await page.evaluate(() =>
+    [...document.querySelectorAll("input, select, textarea")]
+      .filter((el) => (el as HTMLElement).offsetParent !== null)
+      .filter((el) => !["checkbox", "radio", "hidden"].includes((el as HTMLInputElement).type))
+      .map((el) => parseFloat(getComputedStyle(el).fontSize)),
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16);
+});
+
+test("phone: the closed cart drawer casts no shadow and can't be tabbed into", async ({ page }) => {
+  await page.goto("/");
+  const drawer = page.locator("dialog[aria-label='Shopping cart']");
+  // Tailwind's shadow-none is a list of fully transparent shadows.
+  const shadow = await drawer.evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow.replaceAll("rgba(0, 0, 0, 0) 0px 0px 0px 0px", "").replaceAll(/[ ,]/g, "")).toBe(
+    "",
+  );
+  expect(await drawer.evaluate((el) => (el as HTMLElement).inert)).toBe(true);
 });

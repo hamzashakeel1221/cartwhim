@@ -45,17 +45,21 @@ export function QuickAdd({
         add(slug);
         if (!options) setDone(true);
       }}
-      className={`flex h-9 items-center justify-center gap-1 overflow-hidden rounded-full text-white shadow-lift transition-all duration-300 ease-[cubic-bezier(.2,.8,.2,1)] active:scale-95 ${done ? "w-[84px] bg-mint" : "w-9 bg-ink hover:bg-brand-600"} ${className}`}
+      className={`group/quick tap-44 rounded-full transition-transform active:scale-95 ${className}`}
       aria-label={quickAddLabel(done, options)}
     >
-      {done ? (
-        <>
-          <Check className="h-4 w-4 shrink-0" />
-          <span className="text-xs font-semibold">Added</span>
-        </>
-      ) : (
-        <Plus className="h-5 w-5 shrink-0" />
-      )}
+      <span
+        className={`flex h-9 items-center justify-center gap-1 overflow-hidden rounded-full text-white shadow-lift transition-all duration-300 ease-[cubic-bezier(.2,.8,.2,1)] ${done ? "w-[84px] bg-mint" : "w-9 bg-ink group-hover/quick:bg-brand-600"}`}
+      >
+        {done ? (
+          <>
+            <Check className="h-4 w-4 shrink-0" />
+            <span className="text-xs font-semibold">Added</span>
+          </>
+        ) : (
+          <Plus className="h-5 w-5 shrink-0" />
+        )}
+      </span>
     </button>
   );
 }
@@ -75,7 +79,7 @@ export function QtyStepper({
   return (
     <div className="inline-flex items-center rounded-full border border-line bg-white">
       <button
-        className={`${pad} disabled:opacity-30`}
+        className={`tap-44 relative ${pad} disabled:opacity-30`}
         onClick={() => onChange(value - 1)}
         disabled={value <= 1}
         aria-label="Decrease quantity"
@@ -84,7 +88,7 @@ export function QtyStepper({
       </button>
       <span className="w-8 text-center text-sm font-semibold tabular-nums">{value}</span>
       <button
-        className={`${pad} disabled:opacity-30`}
+        className={`tap-44 relative ${pad} disabled:opacity-30`}
         onClick={() => onChange(value + 1)}
         disabled={value >= max}
         aria-label="Increase quantity"
@@ -157,7 +161,7 @@ export function BuyBox({
           <StockStatus left={left} />
         )}
       </div>
-      <div className="hidden gap-3 sm:grid sm:grid-cols-2">
+      <div className="hidden gap-3 sm:grid sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         <button className="btn btn-ghost py-3.5" onClick={addToCart}>
           <ShoppingCart className="h-5 w-5" /> Add to cart
         </button>
@@ -171,6 +175,7 @@ export function BuyBox({
         label={chosen && options ? variantLabel(chosen) : "Total"}
         total={unitPrice * qty}
         buyText={ready ? "Buy now" : pickPrompt(options ?? [])}
+        shortBuyText={ready ? "Buy now" : "Choose options"}
         onAdd={addToCart}
         onBuy={buyNow}
       />
@@ -182,12 +187,15 @@ function StickyBuyBar({
   label,
   total,
   buyText,
+  shortBuyText,
   onAdd,
   onBuy,
 }: Readonly<{
   label: string;
   total: number;
   buyText: string;
+  /** Shown instead of buyText on the narrowest phones (under 360 px), where the long prompt would wrap. */
+  shortBuyText: string;
   onAdd: () => void;
   onBuy: () => void;
 }>) {
@@ -205,8 +213,12 @@ function StickyBuyBar({
         >
           <ShoppingCart className="h-5 w-5" />
         </button>
-        <button className="btn btn-primary h-12 flex-1 px-4 text-[15px]" onClick={onBuy}>
-          {buyText}
+        <button
+          className="btn btn-primary h-12 min-w-0 flex-1 px-4 text-[15px] whitespace-nowrap"
+          onClick={onBuy}
+        >
+          <span className="min-[360px]:hidden">{shortBuyText}</span>
+          <span className="hidden min-[360px]:inline">{buyText}</span>
         </button>
       </div>
     </div>
@@ -377,7 +389,7 @@ function Chip({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition lg:min-h-10 ${
         active
           ? "border-ink bg-ink text-white"
           : "border-line bg-white text-ink hover:border-stone-400"

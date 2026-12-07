@@ -16,7 +16,7 @@ export function SortSelect({
   return (
     <select
       aria-label="Sort products"
-      className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium outline-none focus:border-brand-500"
+      className="rounded-full border border-stone-200 bg-white px-4 py-2.5 text-base font-medium outline-none focus:border-brand-500 lg:py-2 lg:text-sm"
       value={params.get("sort") ?? "featured"}
       onChange={(e) => {
         const next = new URLSearchParams(params);

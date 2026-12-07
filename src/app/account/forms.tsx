@@ -36,7 +36,7 @@ function PasswordInput({ name, autoComplete }: Readonly<{ name: string; autoComp
       <button
         type="button"
         onClick={() => setShow(!show)}
-        className="absolute top-1/2 right-3 -translate-y-1/2 p-1 text-stone-400 hover:text-ink"
+        className="tap-44 absolute top-1/2 right-3 -translate-y-1/2 p-1 text-stone-400 hover:text-ink"
         aria-label={show ? "Hide password" : "Show password"}
       >
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
