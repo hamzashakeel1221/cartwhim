@@ -24,7 +24,7 @@ updates:
       # Major upgrades of the framework and React need a person to test the store first.
       - dependency-name: next
         update-types: [version-update:semver-major]
-      - dependency-name: eslint-config-next
+      - dependency-name: "@next/eslint-plugin-next"
         update-types: [version-update:semver-major]
       - dependency-name: react
         update-types: [version-update:semver-major]
