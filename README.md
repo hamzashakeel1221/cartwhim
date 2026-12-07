@@ -184,8 +184,8 @@ npm run format:check  # check formatting without changing files
 - TypeScript runs with `strict: true` (`tsconfig.json`).
 - Prettier settings are in `.prettierrc.json`. `prettier-plugin-tailwindcss` sorts the classes in
   `className` using the theme in `src/app/globals.css`.
-- ESLint uses `eslint-config-next` (`eslint.config.mjs`), with `eslint-config-prettier` so the two never
-  disagree about formatting.
+- ESLint 10 uses a flat config (`eslint.config.mjs`) with the same rules `next/core-web-vitals` and
+  `next/typescript` turn on, plus `eslint-config-prettier` so the two never disagree about formatting.
 - After `npm install`, Husky installs a pre-commit hook (`.husky/pre-commit`). Each `git commit` runs
   ESLint and Prettier on the staged files (lint-staged, config in `package.json`) and then
   `npm run typecheck`. A lint error or type error stops the commit. Skip it in an emergency with
