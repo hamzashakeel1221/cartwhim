@@ -34,14 +34,6 @@ updates:
       # typescript-eslint can't use it. Stay on 6.x until they support it.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
-      # eslint-config-next 15.x only accepts eslint up to 9, so ESLint 10 can't install
-      # until the store moves to Next.js 16. Revisit together with the Next major upgrade.
-      - dependency-name: eslint
-        update-types: [version-update:semver-major]
-      # CI and the build run on Node 22, so @types/node should stay on 22.x. Newer majors
-      # describe Node APIs that don't exist at runtime. Bump this together with node-version.
-      - dependency-name: "@types/node"
-        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
