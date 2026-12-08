@@ -1,25 +1,32 @@
-import Image from "next/image";
 import { isOwnPhoto, photoSrc } from "@/lib/photo-src";
 import { categoryHue, type Product } from "@/lib/catalog";
 import { Icon } from "./icon";
+import { SmartImage } from "./smart-image";
 
-// Shows the product photo when one exists, otherwise a branded placeholder.
+// Shows the product photo when one exists, otherwise a branded placeholder (also used if the photo fails to load).
+// hoverPhoto: on product cards, the second photo fades in under a mouse pointer.
 export function ProductArt({
   product,
   size = "md",
   priority,
+  hoverPhoto,
 }: Readonly<{
   product: Product;
   size?: "md" | "lg";
   priority?: boolean;
+  hoverPhoto?: boolean;
 }>) {
   // Cards use the small uploaded thumbnail; the big product view uses the full photo.
   const img = size === "lg" ? product.images?.[0] : (product.thumbs?.[0] ?? product.images?.[0]);
+  const second = hoverPhoto ? (product.thumbs?.[1] ?? product.images?.[1]) : undefined;
+  const placeholder = <Placeholder product={product} size={size} />;
   if (img) {
     return (
       <div className="relative aspect-square overflow-hidden bg-white">
-        <Image
+        <SmartImage
           src={photoSrc(img, 800)}
+          hoverSrc={second ? photoSrc(second, 800) : undefined}
+          fallback={placeholder}
           alt={product.name}
           fill
           priority={priority}
@@ -31,6 +38,10 @@ export function ProductArt({
       </div>
     );
   }
+  return placeholder;
+}
+
+function Placeholder({ product, size }: Readonly<{ product: Product; size: "md" | "lg" }>) {
   return (
     <div
       className={`relative grid place-items-center overflow-hidden rounded-2xl bg-gradient-to-br ${size === "lg" ? "aspect-[5/4] sm:aspect-square" : "aspect-square"} ${categoryHue(product.category)}`}

@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { BackToTop } from "@/components/back-to-top";
 import { BottomNav } from "@/components/bottom-nav";
 import { CartDrawer } from "@/components/cart-drawer";
 import { CartProvider } from "@/components/cart-provider";
 import { CatalogProvider } from "@/components/catalog-provider";
+import { Suspense } from "react";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { NavProgress } from "@/components/nav-progress";
+import { QuickViewProvider } from "@/components/quick-view";
 import { CartToast } from "@/components/toast";
 import { WishlistProvider } from "@/components/wishlist-provider";
 import { ErrorReporter } from "@/components/error-reporter";
@@ -88,20 +92,26 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CatalogProvider>
           <CartProvider>
             <WishlistProvider>
-              <a
-                href="#main"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2"
-              >
-                Skip to content
-              </a>
-              <Header />
-              <main id="main" className="min-h-[60vh]">
-                {children}
-              </main>
-              <Footer />
-              <CartDrawer />
-              <BottomNav />
-              <CartToast />
+              <QuickViewProvider>
+                <Suspense fallback={null}>
+                  <NavProgress />
+                </Suspense>
+                <a
+                  href="#main"
+                  className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2"
+                >
+                  Skip to content
+                </a>
+                <Header />
+                <main id="main" className="min-h-[60vh]">
+                  {children}
+                </main>
+                <Footer />
+                <CartDrawer />
+                <BottomNav />
+                <CartToast />
+                <BackToTop />
+              </QuickViewProvider>
             </WishlistProvider>
           </CartProvider>
         </CatalogProvider>

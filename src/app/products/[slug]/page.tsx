@@ -265,7 +265,7 @@ export default async function ProductPage({ params }: Readonly<{ params: Params 
       {hasScroll3d(product) && <ProductScroll3D product={product} />}
 
       <div className="container-x">
-        <section className="mt-14">
+        <section className="reveal mt-14">
           <h2 className="mb-5 text-2xl font-bold sm:text-3xl">You may also like</h2>
           <div className="snap-row">
             {[...related, ...more].slice(0, 8).map((p) => (
@@ -276,7 +276,7 @@ export default async function ProductPage({ params }: Readonly<{ params: Params 
 
         <Reviews slug={product.slug} data={reviewData} />
 
-        <section className="mt-14 max-w-3xl">
+        <section className="reveal mt-14 max-w-3xl">
           <h2 className="mb-4 text-2xl font-bold sm:text-3xl">Questions about this product</h2>
           <Faq items={faqs} boxed />
         </section>

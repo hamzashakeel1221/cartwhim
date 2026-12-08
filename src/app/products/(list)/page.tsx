@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SearchX } from "lucide-react";
+import { SearchX, X } from "lucide-react";
 import { ProductGrid } from "@/components/product-grid";
 import { Pager, pageOf } from "@/components/pager";
 import { SortSelect } from "@/components/sort-select";
@@ -88,8 +88,15 @@ export default async function ProductsPage({ searchParams }: Readonly<{ searchPa
     const s = next.toString();
     return s ? `/products?${s}` : "/products";
   };
-  const chip = (active: boolean) =>
-    `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${active ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-line hover:ring-stone-400"}`;
+  // The filters in use, each with a link that removes just that one.
+  const active = [
+    q && { label: `“${q}”`, href: link({ q: undefined }) },
+    cat && { label: cat.name, href: link({ category: undefined }) },
+    tag === "deal" && { label: "Deals", href: link({ tag: undefined }) },
+    band && { label: band.label, href: link({ price: undefined }) },
+  ].filter((f): f is { label: string; href: string } => Boolean(f));
+  const chip = (on: boolean) =>
+    `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${on ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-line hover:ring-stone-400"}`;
 
   return (
     <div className="container-x pt-6">
@@ -142,6 +149,28 @@ export default async function ProductsPage({ searchParams }: Readonly<{ searchPa
           </Link>
         ))}
       </div>
+
+      {active.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-stone-500">Filtered by</span>
+          {active.map((f) => (
+            <Link
+              key={f.label}
+              href={f.href}
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink/5 py-1.5 pr-2.5 pl-3.5 font-medium text-ink transition hover:bg-ink/10"
+              aria-label={`Remove filter: ${f.label}`}
+            >
+              {f.label} <X className="h-3.5 w-3.5 text-stone-500" />
+            </Link>
+          ))}
+          <Link
+            href={sort ? `/products?sort=${encodeURIComponent(sort)}` : "/products"}
+            className="ml-1 font-semibold text-brand-600 underline-offset-4 hover:underline"
+          >
+            Clear all
+          </Link>
+        </div>
+      )}
 
       {list.length ? (
         <div className="mt-6">

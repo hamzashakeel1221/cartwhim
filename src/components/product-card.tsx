@@ -4,6 +4,8 @@ import { discountPercent, formatPKR } from "@/lib/format";
 import { store } from "@/lib/store-config";
 import { QuickAdd } from "./add-to-cart";
 import { ProductArt } from "./product-art";
+import { toQuickProduct } from "@/lib/quick-product";
+import { QuickViewButton } from "./quick-view";
 import { Rating } from "./rating";
 import { WishlistButton } from "./wishlist-button";
 
@@ -21,7 +23,7 @@ export function ProductCard({
     >
       <div className="relative overflow-hidden rounded-2xl bg-white ring-1 ring-line transition-shadow duration-200 group-hover:shadow-float">
         <div className="transition duration-500 ease-out group-hover:scale-[1.03]">
-          <ProductArt product={product} />
+          <ProductArt product={product} hoverPhoto />
         </div>
         {off ? (
           <span className="price absolute top-2 left-2 rounded-md bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold text-white">
@@ -31,6 +33,10 @@ export function ProductCard({
         <WishlistButton
           slug={product.slug}
           className="tap-44 absolute top-1.5 right-1.5 h-8 w-8 rounded-full bg-white/90 shadow-sm backdrop-blur hover:bg-white sm:top-2 sm:right-2 sm:h-9 sm:w-9"
+        />
+        <QuickViewButton
+          product={toQuickProduct(product)}
+          className="absolute top-12 right-2 hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:grid"
         />
         {!soldOut && (
           <QuickAdd
