@@ -227,3 +227,116 @@ a {
 .photo-enhance {
   filter: brightness(1.04) contrast(1.06) saturate(1.08);
 }
+
+/* ---------- Polish layer: loading, motion and feedback. Same colours and type as above. ---------- */
+
+/* Soft shimmer for placeholders and photos that are still loading. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #ece7df;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Pages fade in on navigation. Opacity only: a transform here would break the fixed buy bar inside the page. */
+@keyframes pageIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-in {
+  animation: pageIn 0.28s ease-out both;
+}
+
+/* Sections rise in as they scroll into view (browsers with scroll-driven animations; others just show them). */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop {
+  animation: pop 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-slide-up {
+  animation: slideUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-zoom-in {
+  animation: zoomIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Thin brand-coloured bar at the top of the window while the next page loads. */
+@keyframes navProgress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.85);
+  }
+}
+.nav-progress {
+  transform-origin: left;
+  animation: navProgress 2.4s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .page-in {
+    animation: none !important;
+  }
+}

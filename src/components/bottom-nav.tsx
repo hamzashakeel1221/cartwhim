@@ -14,7 +14,7 @@ export function BottomNav() {
   if (path.startsWith("/checkout") || path.startsWith("/products/")) return null;
 
   const item = (active: boolean) =>
-    `relative flex flex-1 flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold transition ${active ? "text-brand-600" : "text-stone-500"}`;
+    `relative flex flex-1 flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold transition ${active ? "text-brand-600 after:absolute after:top-0 after:left-1/2 after:h-[3px] after:w-8 after:-translate-x-1/2 after:rounded-b-full after:bg-brand-600" : "text-stone-500 active:text-ink"}`;
 
   return (
     <nav
@@ -51,7 +51,10 @@ export function BottomNav() {
 
 function Dot({ n }: Readonly<{ n: number }>) {
   return (
-    <span className="absolute top-1 left-1/2 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white">
+    <span
+      key={n}
+      className="animate-pop absolute top-1 left-1/2 ml-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white"
+    >
       {n}
     </span>
   );

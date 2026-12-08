@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { isOwnPhoto, photoSrc } from "@/lib/photo-src";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Banknote, MessageCircle, RotateCcw, Truck } from "lucide-react";
@@ -6,6 +5,7 @@ import { Countdown } from "@/components/countdown";
 import { Faq } from "@/components/faq";
 import { ProductCard } from "@/components/product-card";
 import { RecentlyViewed } from "@/components/recently-viewed";
+import { SmartImage } from "@/components/smart-image";
 import { categories, type Product } from "@/lib/catalog";
 import { getCatalog } from "@/lib/product-store";
 import { storeFaqs } from "@/lib/faqs";
@@ -90,7 +90,7 @@ export default async function Home() {
       </section>
 
       {/* Promises: one quiet band, not four boxes */}
-      <section className="container-x mt-10 sm:mt-14" aria-label="Why shop with us">
+      <section className="reveal container-x mt-10 sm:mt-14" aria-label="Why shop with us">
         <ul className="-mx-4 flex scrollbar-none overflow-x-auto border-y border-line px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
           {perks.map(({ icon: I, title, text }, i) => (
             <li
@@ -108,7 +108,7 @@ export default async function Home() {
       </section>
 
       {/* Categories, shown with a real product from each */}
-      <section className="container-x mt-12 sm:mt-16">
+      <section className="reveal container-x mt-12 sm:mt-16">
         <SectionHead title="Shop by category" href="/categories" />
         <div className="-mx-4 flex scrollbar-none gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
           {cats.map((c) => (
@@ -119,7 +119,7 @@ export default async function Home() {
             >
               <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
                 {photo(c.items[0]) && (
-                  <Image
+                  <SmartImage
                     src={photoSrc(photo(c.items[0])!, 600)}
                     unoptimized={isOwnPhoto(photo(c.items[0])!)}
                     alt={c.items[0].name}
@@ -139,7 +139,7 @@ export default async function Home() {
       </section>
 
       {/* Today's deals */}
-      <section className="container-x mt-12 sm:mt-16">
+      <section className="reveal container-x mt-12 sm:mt-16">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold sm:text-4xl">Today&apos;s deals</h2>
@@ -155,7 +155,7 @@ export default async function Home() {
       </section>
 
       {/* Trending */}
-      <section className="container-x mt-12 sm:mt-16">
+      <section className="reveal container-x mt-12 sm:mt-16">
         <SectionHead title="Trending in Pakistan" href="/products?sort=popular" />
         <div className="snap-row">
           {trending.map((p) => (
@@ -165,7 +165,7 @@ export default async function Home() {
       </section>
 
       {/* Two collections */}
-      <section className="container-x mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 sm:gap-4">
+      <section className="reveal container-x mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 sm:gap-4">
         <Collection
           href="/category/home-kitchen"
           title="Organise your home"
@@ -183,7 +183,7 @@ export default async function Home() {
       </section>
 
       {/* New arrivals */}
-      <section className="container-x mt-12 sm:mt-16">
+      <section className="reveal container-x mt-12 sm:mt-16">
         <SectionHead title="Just landed" href="/products?sort=new" />
         <div className="snap-row">
           {fresh.map((p) => (
@@ -197,7 +197,7 @@ export default async function Home() {
       </div>
 
       {/* Cash on Delivery + WhatsApp */}
-      <section className="container-x mt-14 sm:mt-20">
+      <section className="reveal container-x mt-14 sm:mt-20">
         <div className="overflow-hidden rounded-[1.75rem] bg-ink px-6 py-9 text-white sm:px-12 sm:py-14">
           <div className="grid items-end gap-8 lg:grid-cols-[1.4fr_1fr]">
             <div>
@@ -238,7 +238,7 @@ export default async function Home() {
       </section>
 
       {/* FAQ: title and store story on the left, answers on the right */}
-      <section className="container-x mt-14 sm:mt-20">
+      <section className="reveal container-x mt-14 sm:mt-20">
         <div className="grid border-y border-dashed border-line lg:grid-cols-12 lg:border-x">
           <div className="border-b border-dashed border-line py-8 lg:col-span-5 lg:border-r lg:border-b-0 lg:p-12">
             <h2 className="text-3xl leading-tight font-bold sm:text-5xl">Questions, answered</h2>
@@ -291,7 +291,7 @@ function HeroPicks({ picks }: Readonly<{ picks: Product[] }>) {
     >
       <div className="relative aspect-square">
         {photo(p) && (
-          <Image
+          <SmartImage
             src={photoSrc(big ? p.images![0] : photo(p)!, big ? 1200 : 600)}
             unoptimized={isOwnPhoto(big ? p.images![0] : photo(p)!)}
             alt={p.name}
@@ -375,7 +375,7 @@ function Collection({
                 className={`relative w-[5.5rem] overflow-hidden rounded-2xl bg-white shadow-float sm:w-36 ${i ? "translate-y-6 rotate-3" : "-rotate-3"} transition duration-500 group-hover:rotate-0`}
               >
                 <div className="relative aspect-square">
-                  <Image
+                  <SmartImage
                     src={photoSrc(photo(p)!, 400)}
                     unoptimized={isOwnPhoto(photo(p)!)}
                     alt={p.name}

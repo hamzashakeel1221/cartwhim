@@ -128,7 +128,10 @@ export function Header() {
 
 function Badge({ n }: Readonly<{ n: number }>) {
   return (
-    <span className="absolute top-0.5 right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white ring-2 ring-paper">
+    <span
+      key={n}
+      className="animate-pop absolute top-0.5 right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white ring-2 ring-paper"
+    >
       {n > 99 ? "99+" : n}
     </span>
   );

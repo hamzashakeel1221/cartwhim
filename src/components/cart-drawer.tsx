@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Plus, ShoppingBag, Trash2, Truck, X } from "lucide-react";
 import { formatPKR } from "@/lib/format";
 import { store } from "@/lib/store-config";
@@ -26,7 +26,18 @@ export function CartDrawer() {
   const path = usePathname();
   const { products } = useCatalog();
 
+  const closeBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => setDrawerOpen(false), [path, setDrawerOpen]);
+  // Keyboard and screen reader users land inside the cart when it opens, and back where they were when it closes.
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => closeBtn.current?.focus({ preventScroll: true }), 60);
+    return () => {
+      clearTimeout(t);
+      before?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
@@ -64,6 +75,7 @@ export function CartDrawer() {
             )}
           </h2>
           <button
+            ref={closeBtn}
             onClick={() => setDrawerOpen(false)}
             className="tap-44 relative rounded-full p-2 hover:bg-stone-100"
             aria-label="Close cart"
@@ -107,7 +119,10 @@ export function CartDrawer() {
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
               {lines.map(({ key, product, qty, variantName }) => (
-                <div key={key} className="flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-line">
+                <div
+                  key={key}
+                  className="animate-slide-up flex gap-3 rounded-2xl bg-white p-3 ring-1 ring-line"
+                >
                   <Link
                     href={`/products/${product.slug}`}
                     className="w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-line"
