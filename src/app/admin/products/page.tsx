@@ -1,19 +1,34 @@
 import Link from "next/link";
-import { Plus, Wrench } from "lucide-react";
+import { Plus, Star, Wrench } from "lucide-react";
 import { getCategory } from "@/lib/catalog";
 import { formatPKR, plural } from "@/lib/format";
-import { listAdminProducts } from "@/lib/product-store";
+import { listAdminProducts, type AdminProductFilter } from "@/lib/product-store";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { estimateProfit } from "@/lib/hhc-fees";
 
 export const metadata = { title: "Products (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ customization?: string }> };
+type Props = { searchParams: Promise<{ customization?: string; shortlist?: string }> };
+
+/** What each filter tab says above the list, and when nothing matches it. */
+const FILTERS: Record<AdminProductFilter, { summary: string; flag: string }> = {
+  customization: { summary: "products need customization.", flag: "Customization needed" },
+  shortlisted: { summary: "products shortlisted.", flag: "Shortlisted" },
+};
+
+function pickFilter(q: {
+  customization?: string;
+  shortlist?: string;
+}): AdminProductFilter | undefined {
+  if (q.customization === "1") return "customization";
+  if (q.shortlist === "1") return "shortlisted";
+  return undefined;
+}
 
 export default async function AdminProducts({ searchParams }: Readonly<Props>) {
-  const onlyCustomization = (await searchParams).customization === "1";
-  const { ready, products } = await listAdminProducts({ onlyCustomization });
+  const filter = pickFilter(await searchParams);
+  const { ready, products } = await listAdminProducts({ filter });
   const tab = (on: boolean) =>
     `rounded-full px-3.5 py-1.5 text-sm font-semibold ${on ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-ink"}`;
   return (
@@ -23,8 +38,8 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Products</h1>
           <p className="mt-1 text-sm text-stone-500">
-            {products.length} {onlyCustomization ? "products need customization." : "products."} Add
-            photos to any product; with 3 or more, its page gets the 3D scroll animation.
+            {products.length} {filter ? FILTERS[filter].summary : "products."} Add photos to any
+            product; with 3 or more, its page gets the 3D scroll animation.
           </p>
         </div>
         {ready && (
@@ -35,18 +50,22 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
       </div>
       {ready && (
         <div className="mt-5 flex flex-wrap gap-2" aria-label="Filter products">
-          <Link href="/admin/products" className={tab(!onlyCustomization)}>
+          <Link href="/admin/products" className={tab(!filter)}>
             All products
           </Link>
-          <Link href="/admin/products?customization=1" className={tab(onlyCustomization)}>
+          <Link href="/admin/products?customization=1" className={tab(filter === "customization")}>
             <Wrench className="mr-1 inline h-4 w-4" />
             Customization needed
           </Link>
+          <Link href="/admin/products?shortlist=1" className={tab(filter === "shortlisted")}>
+            <Star className="mr-1 inline h-4 w-4" />
+            Shortlist
+          </Link>
         </div>
       )}
-      {onlyCustomization && ready && products.length === 0 && (
+      {filter && ready && products.length === 0 && (
         <p className="mt-6 rounded-2xl bg-white px-4 py-3 text-sm text-stone-500 ring-1 ring-stone-200/70">
-          No products are marked. Tick <b>Customization needed</b> when you edit a product and it
+          No products are marked. Tick <b>{FILTERS[filter].flag}</b> when you edit a product and it
           shows up here.
         </p>
       )}
@@ -104,6 +123,11 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
               {p.needsCustomization && (
                 <span className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-800">
                   Customization needed
+                </span>
+              )}
+              {p.shortlisted && (
+                <span className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-800">
+                  Shortlisted
                 </span>
               )}
               {!p.published && (

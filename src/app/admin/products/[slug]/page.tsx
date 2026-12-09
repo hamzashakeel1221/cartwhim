@@ -63,6 +63,7 @@ export default async function EditProduct({
               scroll3d: mine!.scroll3d !== false,
               published: mine!.published,
               needsCustomization: mine!.needsCustomization,
+              shortlisted: mine!.shortlisted,
             }}
           />
         </div>

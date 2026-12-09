@@ -95,6 +95,7 @@ export const productInputSchema = z.object({
   scroll3d: z.boolean(),
   published: z.boolean(),
   needsCustomization: z.boolean().optional(),
+  shortlisted: z.boolean().optional(),
 });
 
 // ───────────── shared pieces for API routes, server actions and URL parameters ─────────────

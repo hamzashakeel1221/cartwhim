@@ -25,6 +25,7 @@ type Initial = {
   scroll3d: boolean;
   published: boolean;
   needsCustomization: boolean;
+  shortlisted: boolean;
 };
 
 export const blankProduct: Initial = {
@@ -44,6 +45,7 @@ export const blankProduct: Initial = {
   scroll3d: true,
   published: true,
   needsCustomization: false,
+  shortlisted: false,
 };
 
 const field =
@@ -86,6 +88,7 @@ export function ProductEditor({
       scroll3d: v.scroll3d,
       published: v.published,
       needsCustomization: v.needsCustomization,
+      shortlisted: v.shortlisted,
     };
     const res = await fetch(slug ? `/admin/api/products/${slug}` : "/admin/api/products", {
       method: slug ? "PUT" : "POST",
@@ -343,6 +346,21 @@ export function ProductEditor({
           <span className="font-semibold">
             Customization needed
             <span className="block text-xs font-normal text-violet-700">
+              Only for you. Customers never see this, and it does not change the store, cart or
+              checkout.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-sm text-sky-900 sm:col-span-2">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={v.shortlisted}
+            onChange={(e) => set("shortlisted", e.target.checked)}
+          />
+          <span className="font-semibold">
+            Shortlisted
+            <span className="block text-xs font-normal text-sky-700">
               Only for you. Customers never see this, and it does not change the store, cart or
               checkout.
             </span>

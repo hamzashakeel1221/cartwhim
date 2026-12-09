@@ -79,6 +79,17 @@ describe("creating and editing products", () => {
     expect((await getAdminProduct(slug))!.needsCustomization).toBe(false);
     expect(await updateProduct("missing", input())).toBe(false);
   });
+  it("keeps the shortlist flag unless it is sent", async () => {
+    const slug = await createProduct(input({ shortlisted: true }));
+    expect(await getAdminProduct(slug)).toMatchObject({
+      shortlisted: true,
+      needsCustomization: false,
+    });
+    await updateProduct(slug, input({ price: 1209 }));
+    expect((await getAdminProduct(slug))!.shortlisted).toBe(true);
+    await updateProduct(slug, input({ shortlisted: false }));
+    expect((await getAdminProduct(slug))!.shortlisted).toBe(false);
+  });
   it("deletes a product with its photos, files and options", async () => {
     const slug = await createProduct(input());
     await addImage(slug, jpeg(10, 10).slice().buffer);
@@ -205,8 +216,26 @@ describe("photos in the admin", () => {
       published: true,
     });
     expect(all.products.find((p) => p.name === "Draft")!.published).toBe(false);
-    const flagged = await listAdminProducts({ onlyCustomization: true });
+    const flagged = await listAdminProducts({ filter: "customization" });
     expect(flagged.products.map((p) => p.slug)).toEqual([a]);
+  });
+  it("admin list shows the shortlist flag and the shortlist filter", async () => {
+    const a = await createProduct(input({ shortlisted: true }));
+    const b = await createProduct(input({ name: "Wrench", needsCustomization: true }));
+    await addImage(a, jpeg(10, 10).slice().buffer);
+    const all = await listAdminProducts();
+    expect(all.products.find((p) => p.slug === a)).toMatchObject({
+      shortlisted: true,
+      needsCustomization: false,
+      photoCount: 1,
+    });
+    expect(all.products.find((p) => p.slug === b)!.shortlisted).toBe(false);
+    expect(all.products.filter((p) => !p.fromAdmin).every((p) => !p.shortlisted)).toBe(true);
+    const shortlist = await listAdminProducts({ filter: "shortlisted" });
+    expect(shortlist.products.map((p) => p.slug)).toEqual([a]);
+    expect(shortlist.products[0].photoCount).toBe(1);
+    const custom = await listAdminProducts({ filter: "customization" });
+    expect(custom.products.map((p) => p.slug)).toEqual([b]);
   });
 });
 

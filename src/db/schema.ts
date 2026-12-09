@@ -135,7 +135,7 @@ export const loginAttempts = sqliteTable(
   (t) => [index("idx_login_attempts_key").on(t.key, t.at)],
 );
 
-// ───────────── products and media (0003, 0006, 0009, 0010) ─────────────
+// ───────────── products and media (0003, 0006, 0009, 0010, 0011) ─────────────
 
 export const products = sqliteTable(
   "products",
@@ -157,6 +157,7 @@ export const products = sqliteTable(
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     needsCustomization: integer("needs_customization").notNull().default(0),
+    shortlisted: integer("shortlisted").notNull().default(0),
   },
   (t) => [
     index("idx_products_created").on(t.createdAt),
@@ -164,6 +165,9 @@ export const products = sqliteTable(
     index("idx_products_customization")
       .on(t.createdAt)
       .where(sql`needs_customization = 1`),
+    index("idx_products_shortlisted")
+      .on(t.createdAt)
+      .where(sql`shortlisted = 1`),
   ],
 );
 
