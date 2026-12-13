@@ -4,12 +4,16 @@ import { getCategory } from "@/lib/catalog";
 import { formatPKR, plural } from "@/lib/format";
 import { listAdminProducts, type AdminProductFilter } from "@/lib/product-store";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterTab, ProductSearchList } from "@/components/admin/product-search";
 import { estimateProfit } from "@/lib/hhc-fees";
+import { productSearchText } from "@/lib/admin-search";
 
 export const metadata = { title: "Products (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ customization?: string; shortlist?: string }> };
+type Props = {
+  searchParams: Promise<{ customization?: string; shortlist?: string; q?: string }>;
+};
 
 /** What each filter tab says above the list, and when nothing matches it. */
 const FILTERS: Record<AdminProductFilter, { summary: string; flag: string }> = {
@@ -27,7 +31,8 @@ function pickFilter(q: {
 }
 
 export default async function AdminProducts({ searchParams }: Readonly<Props>) {
-  const filter = pickFilter(await searchParams);
+  const params = await searchParams;
+  const filter = pickFilter(params);
   const { ready, products } = await listAdminProducts({ filter });
   const tab = (on: boolean) =>
     `rounded-full px-3.5 py-1.5 text-sm font-semibold ${on ? "bg-ink text-white" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-ink"}`;
@@ -50,17 +55,25 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
       </div>
       {ready && (
         <div className="mt-5 flex flex-wrap gap-2" aria-label="Filter products">
-          <Link href="/admin/products" className={tab(!filter)}>
+          <FilterTab params="" active={!filter} className={tab(!filter)}>
             All products
-          </Link>
-          <Link href="/admin/products?customization=1" className={tab(filter === "customization")}>
+          </FilterTab>
+          <FilterTab
+            params="customization=1"
+            active={filter === "customization"}
+            className={tab(filter === "customization")}
+          >
             <Wrench className="mr-1 inline h-4 w-4" />
             Customization needed
-          </Link>
-          <Link href="/admin/products?shortlist=1" className={tab(filter === "shortlisted")}>
+          </FilterTab>
+          <FilterTab
+            params="shortlist=1"
+            active={filter === "shortlisted"}
+            className={tab(filter === "shortlisted")}
+          >
             <Star className="mr-1 inline h-4 w-4" />
             Shortlist
-          </Link>
+          </FilterTab>
         </div>
       )}
       {filter && ready && products.length === 0 && (
@@ -76,79 +89,88 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
           then reload this page.
         </p>
       )}
-      <div className="mt-6 divide-y divide-stone-200 overflow-hidden rounded-3xl bg-white ring-1 ring-stone-200/70">
-        {products.map((p) => (
-          <div key={p.slug} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-            {p.thumbs?.[0] || p.images?.[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={p.thumbs?.[0] ?? p.images![0]}
-                alt=""
-                loading="lazy"
-                className="h-12 w-12 rounded-lg object-contain ring-1 ring-stone-200"
-              />
-            ) : (
-              <span className="grid h-12 w-12 place-items-center rounded-lg bg-stone-100 text-xs text-stone-400">
-                No photo
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{p.name}</p>
-              <p className="text-xs text-stone-500">
-                {getCategory(p.category)?.name} · {formatPKR(p.price)}
-                {finalProfit(p) != null && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <span
-                      className={`font-semibold ${finalProfit(p)! > 0 ? "text-emerald-700" : "text-red-600"}`}
-                    >
-                      Final profit {formatPKR(finalProfit(p)!)}
+      {(ready || products.length > 0) && (
+        <ProductSearchList
+          initialQuery={params.q ?? ""}
+          rows={products.map((p) => ({
+            key: p.slug,
+            text: productSearchText({ ...p, category: getCategory(p.category)?.name }),
+            node: (
+              <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                {p.thumbs?.[0] || p.images?.[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={p.thumbs?.[0] ?? p.images![0]}
+                    alt=""
+                    loading="lazy"
+                    className="h-12 w-12 rounded-lg object-contain ring-1 ring-stone-200"
+                  />
+                ) : (
+                  <span className="grid h-12 w-12 place-items-center rounded-lg bg-stone-100 text-xs text-stone-400">
+                    No photo
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{p.name}</p>
+                  <p className="text-xs text-stone-500">
+                    {getCategory(p.category)?.name} · {formatPKR(p.price)}
+                    {finalProfit(p) != null && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span
+                          className={`font-semibold ${finalProfit(p)! > 0 ? "text-emerald-700" : "text-red-600"}`}
+                        >
+                          Final profit {formatPKR(finalProfit(p)!)}
+                        </span>
+                      </>
+                    )}{" "}
+                    · {plural(p.photoCount, "photo")}
+                    {p.videoCount ? ` · ${plural(p.videoCount, "video")}` : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+                  <span
+                    className={`rounded-full px-2.5 py-1 ${p.fromAdmin ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-600"}`}
+                  >
+                    {p.fromAdmin ? "Added here" : "Built-in"}
+                  </span>
+                  {p.photoCount >= 3 && p.scroll3d !== false && (
+                    <span className="rounded-full bg-ink px-2.5 py-1 text-white">3D</span>
+                  )}
+                  {p.needsCustomization && (
+                    <span className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-800">
+                      Customization needed
                     </span>
-                  </>
-                )}{" "}
-                · {plural(p.photoCount, "photo")}
-                {p.videoCount ? ` · ${plural(p.videoCount, "video")}` : ""}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
-              <span
-                className={`rounded-full px-2.5 py-1 ${p.fromAdmin ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-600"}`}
-              >
-                {p.fromAdmin ? "Added here" : "Built-in"}
-              </span>
-              {p.photoCount >= 3 && p.scroll3d !== false && (
-                <span className="rounded-full bg-ink px-2.5 py-1 text-white">3D</span>
-              )}
-              {p.needsCustomization && (
-                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-800">
-                  Customization needed
-                </span>
-              )}
-              {p.shortlisted && (
-                <span className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-800">
-                  Shortlisted
-                </span>
-              )}
-              {!p.published && (
-                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">Hidden</span>
-              )}
-            </div>
-            <div className="flex gap-3 text-sm font-semibold">
-              {ready && (
-                <Link href={`/admin/products/${p.slug}`} className="text-brand-600">
-                  {p.fromAdmin ? "Edit" : "Photos & videos"}
-                </Link>
-              )}
-              {p.published && (
-                <Link href={`/products/${p.slug}`} className="text-stone-500">
-                  View
-                </Link>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+                  )}
+                  {p.shortlisted && (
+                    <span className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-800">
+                      Shortlisted
+                    </span>
+                  )}
+                  {!p.published && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">
+                      Hidden
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-3 text-sm font-semibold">
+                  {ready && (
+                    <Link href={`/admin/products/${p.slug}`} className="text-brand-600">
+                      {p.fromAdmin ? "Edit" : "Photos & videos"}
+                    </Link>
+                  )}
+                  {p.published && (
+                    <Link href={`/products/${p.slug}`} className="text-stone-500">
+                      View
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ),
+          }))}
+        />
+      )}
     </div>
   );
 }

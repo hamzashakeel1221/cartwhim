@@ -1,4 +1,4 @@
-import { ADMIN_PASSWORD, expect, test } from "./fixtures";
+import { ADMIN_PASSWORD, OPTIONS, SIMPLE, expect, test } from "./fixtures";
 
 test("admin is locked without the password", async ({ request }) => {
   expect((await request.get("/admin")).status()).toBe(401);
@@ -54,5 +54,36 @@ test.describe("logged in as admin", () => {
 
     await page.goto(`/products/${slug}`);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  });
+  test("products list has a live search that keeps working with the filter tabs", async ({
+    page,
+  }) => {
+    await page.goto("/admin/products");
+    const search = page.getByRole("searchbox", { name: "Search products" });
+    const row = (name: string) => page.getByText(name, { exact: true });
+    await expect(row(SIMPLE.name)).toBeVisible();
+
+    await search.fill("e2e cotton");
+    await expect(row(OPTIONS.name)).toBeVisible();
+    await expect(row(SIMPLE.name)).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]q=e2e\+cotton/);
+
+    await search.fill("E2E-TEE");
+    await expect(row(OPTIONS.name)).toBeVisible();
+
+    await search.fill("no product is called this");
+    await expect(page.getByText("No products match")).toBeVisible();
+    await page.getByRole("button", { name: "Clear search" }).first().click();
+    await expect(row(SIMPLE.name)).toBeVisible();
+
+    // The query rides along when switching tabs, and survives a reload.
+    await search.fill("tee");
+    await page.getByRole("link", { name: "Shortlist" }).click();
+    await expect(page).toHaveURL(/shortlist=1.*q=tee|q=tee.*shortlist=1/);
+    await expect(search).toHaveValue("tee");
+    await page.goto("/admin/products?q=tee");
+    await expect(search).toHaveValue("tee");
+    await expect(row(OPTIONS.name)).toBeVisible();
+    await expect(row(SIMPLE.name)).toHaveCount(0);
   });
 });
