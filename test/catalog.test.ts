@@ -49,11 +49,17 @@ describe("built-in catalog", () => {
 });
 
 describe("mergeCatalog", () => {
-  it("is the built-in catalog when nothing was added", () => {
-    expect(mergeCatalog(emptyOverlay)).toEqual(products);
+  it("is empty when nothing is approved", () => {
+    expect(mergeCatalog(emptyOverlay)).toEqual([]);
+    expect(mergeCatalog({ added: [], photos: {}, approved: [] })).toEqual([]);
+  });
+  it("shows only the approved built-in products", () => {
+    const out = mergeCatalog({ added: [], photos: {}, approved: [products[1].slug, "unknown"] });
+    expect(out).toEqual([products[1]]);
   });
   it("puts admin products first", () => {
-    const out = mergeCatalog({ added: [admin("a1")], photos: {} });
+    const all = products.map((p) => p.slug);
+    const out = mergeCatalog({ added: [admin("a1")], photos: {}, approved: all });
     expect(out[0].slug).toBe("a1");
     expect(out).toHaveLength(products.length + 1);
   });
@@ -61,6 +67,7 @@ describe("mergeCatalog", () => {
     const builtIn = products[0].slug;
     const out = mergeCatalog({
       added: [admin("a1")],
+      approved: [builtIn],
       photos: {
         a1: {
           images: ["/api/photo/1"],
@@ -78,7 +85,11 @@ describe("mergeCatalog", () => {
   });
   it("keeps a product's own photos when its photo entry is empty", () => {
     const p = products.find((x) => x.images?.length)!;
-    const out = mergeCatalog({ added: [], photos: { [p.slug]: { images: [], thumbs: [] } } });
+    const out = mergeCatalog({
+      added: [],
+      photos: { [p.slug]: { images: [], thumbs: [] } },
+      approved: [p.slug],
+    });
     expect(out.find((x) => x.slug === p.slug)!.images).toEqual(p.images);
   });
 });
@@ -101,6 +112,10 @@ describe("liteOverlay (what the browser gets)", () => {
     expect(p.description).toBe("");
     expect(p.highlights).toEqual([]);
     expect(JSON.stringify(lite)).not.toContain("long text");
+  });
+  it("passes on which built-in products are approved", () => {
+    expect(lite.approved).toEqual([]);
+    expect(liteOverlay({ added: [], photos: {}, approved: ["x"] }).approved).toEqual(["x"]);
   });
   it("sends only the first photo and no videos", () => {
     expect(lite.photos.a1).toEqual({ images: ["/api/photo/1"], thumbs: ["/api/photo/1?s=thumb"] });

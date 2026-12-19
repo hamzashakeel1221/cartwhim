@@ -41,6 +41,7 @@ beforeEach(() => {
   catalogResponse = {
     added: [adminProduct, withOptions],
     photos: { "admin-thing": { images: ["/api/photo/1"], thumbs: ["/api/photo/1?s=thumb"] } },
+    approved: [builtIn.slug],
   };
   vi.stubGlobal(
     "fetch",
@@ -75,16 +76,20 @@ function mount() {
 }
 
 describe("catalog in the browser", () => {
-  it("starts with the built-in products and adds the admin products from /api/catalog", async () => {
+  it("starts empty and shows only the approved products from /api/catalog", async () => {
     const api = mount();
-    expect(api.catalog.getProduct(builtIn.slug)).toBeTruthy();
+    expect(api.catalog.products).toEqual([]);
     expect(api.catalog.loaded).toBe(false);
     await waitFor(() => expect(api.catalog.loaded).toBe(true));
     expect(fetch).toHaveBeenCalledWith("/api/catalog");
     expect(api.catalog.getProduct("admin-thing")!.images).toEqual(["/api/photo/1"]);
     expect(api.catalog.products[0].slug).toBe("admin-thing");
+    expect(api.catalog.getProduct(builtIn.slug)).toBeTruthy();
+    const other = products.find((p) => p.slug !== builtIn.slug)!;
+    expect(api.catalog.getProduct(other.slug)).toBeUndefined(); // built-in but not approved
+    expect(api.catalog.products).toHaveLength(3);
   });
-  it("still works with built-in products if /api/catalog fails", async () => {
+  it("shows no products if /api/catalog fails", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("error", { status: 503 })),
@@ -92,7 +97,7 @@ describe("catalog in the browser", () => {
     const api = mount();
     await waitFor(() => expect(api.catalog.loaded).toBe(true));
     expect(api.catalog.getProduct("admin-thing")).toBeUndefined();
-    expect(api.catalog.getProduct(builtIn.slug)).toBeTruthy();
+    expect(api.catalog.getProduct(builtIn.slug)).toBeUndefined();
   });
 });
 

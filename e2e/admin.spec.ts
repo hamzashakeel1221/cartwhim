@@ -38,7 +38,7 @@ test.describe("logged in as admin", () => {
     });
   }
 
-  test("admin adds a product and shoppers can see it", async ({ page }) => {
+  test("admin adds a product, approves it, and only then shoppers can see it", async ({ page }) => {
     const name = `E2E Water Bottle ${Date.now()}`;
     await page.goto("/admin/products/new");
     await page.getByLabel("Product name").fill(name);
@@ -51,6 +51,15 @@ test.describe("logged in as admin", () => {
     await page.getByRole("button", { name: "Create product" }).click();
     await expect(page).toHaveURL(/\/admin\/products\/e2e-water-bottle/);
     const slug = new URL(page.url()).pathname.split("/").pop()!;
+
+    // New products start unapproved: not in the store yet.
+    expect((await page.goto(`/products/${slug}`))?.status()).toBe(404);
+
+    await page.goto(`/admin/products?approval=unapproved&q=${encodeURIComponent(name)}`);
+    await page.getByRole("button", { name: `Approve ${name}` }).click();
+    await expect(page.getByText(name, { exact: true })).toHaveCount(0); // left the "Not approved" tab
+    await page.goto(`/admin/products?approval=approved&q=${encodeURIComponent(name)}`);
+    await expect(page.getByRole("button", { name: `Unapprove ${name}` })).toBeVisible();
 
     await page.goto(`/products/${slug}`);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();

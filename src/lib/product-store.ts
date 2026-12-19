@@ -16,8 +16,8 @@ import {
 } from "./catalog";
 
 // Products and photos added in /admin/products live in Cloudflare D1 (migrations/0003_products.sql).
-// Every read falls back to the built-in catalog if the tables are missing (for example in the short gap between
-// a deploy and its migration), so the storefront never breaks because of this feature.
+// The store shows only products approved in the admin (migrations/0012_product_approvals.sql), built-in ones included.
+// If the tables can't be read the store shows no products rather than unapproved ones; the pages still load.
 
 export type ProductInput = {
   name: string;
@@ -140,7 +140,8 @@ const ADMIN_LIST_COLUMNS = `${LIST_COLUMNS}, needs_customization, shortlisted`;
 let memo: { at: number; value: CatalogOverlay } | null = null;
 const MEMO_MS = 5 * 60_000;
 const SNAPSHOT_MS = 30 * 60_000;
-const SNAPSHOT_KEY = "cache/catalog-overlay-v1.json";
+// v2: approval filtering. A new key so an older snapshot (with unapproved products in it) is never served.
+const SNAPSHOT_KEY = "cache/catalog-overlay-v2.json";
 
 async function snapshotBucket(): Promise<R2Bucket | null> {
   try {
@@ -203,40 +204,56 @@ async function loadOverlay(): Promise<CatalogOverlay> {
   return value;
 }
 
+// Only approved products reach the store. Reading through product_approvals also means the store reads just the
+// approved products and their photos, not every row.
+const APPROVED = `(SELECT slug FROM product_approvals)`;
+const STORE_PRODUCTS = `SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 AND slug IN ${APPROVED} ORDER BY created_at DESC`;
+
+const builtInSlugs = new Set(builtIn.map((p) => p.slug));
+
+function approvedBuiltIns(rows: { slug: string }[]): string[] {
+  return rows.map((r) => r.slug).filter((slug) => builtInSlugs.has(slug));
+}
+
 async function loadOverlayFromDb(): Promise<CatalogOverlay> {
   try {
     const d = await db();
-    const [prods, photos] = await d.batch([
+    const [prods, photos, approvals] = await d.batch([
+      d.prepare(STORE_PRODUCTS),
       d.prepare(
-        `SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`,
+        `SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos
+        WHERE product_slug IN ${APPROVED} ORDER BY product_slug, position, created_at`,
       ),
-      d.prepare(
-        `SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos ORDER BY product_slug, position, created_at`,
-      ),
+      d.prepare(`SELECT slug FROM product_approvals`),
     ]);
     const withOptions = await slugsWithVariants();
     const added = (prods.results as ProductRow[])
       .map(rowToProduct)
       .map((p) => (withOptions.has(p.slug) ? { ...p, hasOptions: true } : p));
-    return { added, photos: buildPhotoMap(photos.results as PhotoRow[]) };
+    return {
+      added,
+      photos: buildPhotoMap(photos.results as PhotoRow[]),
+      approved: approvedBuiltIns(approvals.results as { slug: string }[]),
+    };
   } catch (e) {
     // Before migration 0006 the kind column does not exist yet: fall back to photos only.
     try {
       const d = await db();
-      const [prods, photos] = await d.batch([
+      const [prods, photos, approvals] = await d.batch([
+        d.prepare(STORE_PRODUCTS),
         d.prepare(
-          `SELECT ${LIST_COLUMNS} FROM products WHERE published = 1 ORDER BY created_at DESC`,
+          `SELECT id, product_slug, NULL AS kind FROM product_photos WHERE product_slug IN ${APPROVED} ORDER BY product_slug, position, created_at`,
         ),
-        d.prepare(
-          `SELECT id, product_slug, NULL AS kind FROM product_photos ORDER BY product_slug, position, created_at`,
-        ),
+        d.prepare(`SELECT slug FROM product_approvals`),
       ]);
       return {
         added: (prods.results as ProductRow[]).map(rowToProduct),
         photos: buildPhotoMap(photos.results as PhotoRow[]),
+        approved: approvedBuiltIns(approvals.results as { slug: string }[]),
       };
     } catch {
-      console.error("Could not load admin products (is migration 0003 applied?)", e);
+      // Nothing can be checked for approval, so nothing is shown (emptyOverlay lists no approved products).
+      console.error("Could not load the store's products (is migration 0012 applied?)", e);
       return emptyOverlay;
     }
   }
@@ -245,7 +262,7 @@ async function loadOverlayFromDb(): Promise<CatalogOverlay> {
 /** Admin products + uploaded photos and videos, cached for the length of one request (and a minute in memory). */
 export const getOverlay = cache(loadOverlay);
 
-/** Every product shown in the store: admin products first, then the built-in catalog. */
+/** Every product shown in the store (approved ones only): admin products first, then the built-in catalog. */
 export const getCatalog = cache(async (): Promise<Product[]> => mergeCatalog(await getOverlay()));
 
 /** One product with everything (including the full description), for its own page. */
@@ -288,14 +305,19 @@ export type AdminProduct = Product & {
   videoCount: number;
   needsCustomization: boolean;
   shortlisted: boolean;
+  /** Approved for the store. Only approved (and published) products are shown to customers. */
+  approved: boolean;
 };
 
-/** Which admin-only flag the admin list is narrowed to, and the column that holds it. */
-export type AdminProductFilter = "customization" | "shortlisted";
-const FILTER_COLUMN: Record<AdminProductFilter, string> = {
+/** What the admin list is narrowed to: an admin-only flag, or the products that are (not) approved for the store. */
+export type AdminProductFilter = "customization" | "shortlisted" | "approved" | "unapproved";
+type FlagFilter = "customization" | "shortlisted";
+const FILTER_COLUMN: Record<FlagFilter, string> = {
   customization: "needs_customization",
   shortlisted: "shortlisted",
 };
+const isFlagFilter = (f?: AdminProductFilter): f is FlagFilter =>
+  f === "customization" || f === "shortlisted";
 
 /**
  * Everything, including hidden admin products, for the admin list. Returns `ready: false` if the tables are missing.
@@ -308,19 +330,21 @@ export async function listAdminProducts({ filter }: { filter?: AdminProductFilte
 }> {
   try {
     const d = await db();
-    const column = filter ? FILTER_COLUMN[filter] : null;
+    const column = isFlagFilter(filter) ? FILTER_COLUMN[filter] : null;
     const productFilter = column ? `WHERE ${column} = 1` : "";
     const photoFilter = column
       ? `WHERE product_slug IN (SELECT slug FROM products WHERE ${column} = 1)`
       : "";
-    const [prods, photos] = await d.batch([
+    const [prods, photos, approvals] = await d.batch([
       d.prepare(
         `SELECT ${ADMIN_LIST_COLUMNS} FROM products ${productFilter} ORDER BY created_at DESC`,
       ),
       d.prepare(`SELECT id, product_slug, kind, CASE WHEN r2_key IS NULL THEN source_url END AS link FROM product_photos
         ${photoFilter} ORDER BY product_slug, position, created_at`),
+      d.prepare(`SELECT slug FROM product_approvals`),
     ]);
     const photoMap = buildPhotoMap(photos.results as PhotoRow[]);
+    const approvedSet = new Set((approvals.results as { slug: string }[]).map((r) => r.slug));
     const attach = (
       p: Product,
       published: boolean,
@@ -334,25 +358,27 @@ export async function listAdminProducts({ filter }: { filter?: AdminProductFilte
         published,
         needsCustomization,
         shortlisted,
+        approved: approvedSet.has(p.slug),
         photoCount: merged.images?.length ?? 0,
         videoCount: ph?.videos?.length ?? (p.video ? 1 : 0),
       };
     };
-    return {
-      ready: true,
-      products: [
-        ...(prods.results as ProductRow[]).map((r) =>
-          attach(
-            rowToProduct(r),
-            r.published === 1,
-            r.needs_customization === 1,
-            r.shortlisted === 1,
-          ),
+    const all = [
+      ...(prods.results as ProductRow[]).map((r) =>
+        attach(
+          rowToProduct(r),
+          r.published === 1,
+          r.needs_customization === 1,
+          r.shortlisted === 1,
         ),
-        // Built-in products live in catalog.ts and cannot be flagged.
-        ...(filter ? [] : builtIn.map((p) => attach(p, true, false, false))),
-      ],
-    };
+      ),
+      // Built-in products live in catalog.ts and cannot be flagged (but can be approved).
+      ...(column ? [] : builtIn.map((p) => attach(p, true, false, false))),
+    ];
+    let products = all;
+    if (filter === "approved") products = all.filter((p) => p.approved);
+    else if (filter === "unapproved") products = all.filter((p) => !p.approved);
+    return { ready: true, products };
   } catch (e) {
     console.error("Admin products unavailable", e);
     return {
@@ -362,6 +388,7 @@ export async function listAdminProducts({ filter }: { filter?: AdminProductFilte
         published: true,
         needsCustomization: false,
         shortlisted: false,
+        approved: false,
         photoCount: p.images?.length ?? 0,
         videoCount: p.video ? 1 : 0,
       })),
@@ -528,6 +555,7 @@ export async function deleteProduct(slug: string): Promise<boolean> {
   const [, res] = await d.batch([
     d.prepare(`DELETE FROM product_photos WHERE product_slug = ?`).bind(slug),
     d.prepare(`DELETE FROM products WHERE slug = ?`).bind(slug),
+    d.prepare(`DELETE FROM product_approvals WHERE slug = ?`).bind(slug),
   ]);
   await d
     .prepare(`DELETE FROM product_variants WHERE product_slug = ?`)
@@ -535,6 +563,29 @@ export async function deleteProduct(slug: string): Promise<boolean> {
     .run()
     .catch(() => {});
   return (res.meta.changes ?? 0) > 0;
+}
+
+// ───────────── approval ─────────────
+
+/**
+ * Approve a product for the store, or take it back out. Works for admin products and built-in ones.
+ * Returns false if there is no such product.
+ */
+export async function setApproval(slug: string, approved: boolean): Promise<boolean> {
+  const d = await db();
+  if (!builtInSlugs.has(slug)) {
+    const hit = await d.prepare(`SELECT 1 AS x FROM products WHERE slug = ?`).bind(slug).first();
+    if (!hit) return false;
+  }
+  await (
+    approved
+      ? d
+          .prepare(`INSERT OR IGNORE INTO product_approvals (slug, approved_at) VALUES (?, ?)`)
+          .bind(slug, new Date().toISOString())
+      : d.prepare(`DELETE FROM product_approvals WHERE slug = ?`).bind(slug)
+  ).run();
+  invalidateCatalog();
+  return true;
 }
 
 // ───────────── photos ─────────────

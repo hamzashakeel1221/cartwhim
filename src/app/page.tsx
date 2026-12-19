@@ -6,6 +6,7 @@ import { Faq } from "@/components/faq";
 import { ProductCard } from "@/components/product-card";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { SmartImage } from "@/components/smart-image";
+import { StoreEmpty } from "@/components/store-empty";
 import { categories, type Product } from "@/lib/catalog";
 import { getCatalog } from "@/lib/product-store";
 import { storeFaqs } from "@/lib/faqs";
@@ -107,90 +108,99 @@ export default async function Home() {
         </ul>
       </section>
 
-      {/* Categories, shown with a real product from each */}
-      <section className="reveal container-x mt-12 sm:mt-16">
-        <SectionHead title="Shop by category" href="/categories" />
-        <div className="-mx-4 flex scrollbar-none gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
-          {cats.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/category/${c.slug}`}
-              className="group w-[38%] shrink-0 sm:w-auto"
-            >
-              <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-                {photo(c.items[0]) && (
-                  <SmartImage
-                    src={photoSrc(photo(c.items[0])!, 600)}
-                    unoptimized={isOwnPhoto(photo(c.items[0])!)}
-                    alt={c.items[0].name}
-                    fill
-                    sizes="(max-width: 640px) 40vw, 16vw"
-                    className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]"
-                  />
-                )}
+      {products.length === 0 ? (
+        // Nothing approved for the store yet (see /admin/products): a friendly note instead of empty rows.
+        <section className="container-x mt-12 sm:mt-16" aria-label="Products">
+          <StoreEmpty />
+        </section>
+      ) : (
+        <>
+          {/* Categories, shown with a real product from each */}
+          <section className="reveal container-x mt-12 sm:mt-16">
+            <SectionHead title="Shop by category" href="/categories" />
+            <div className="-mx-4 flex scrollbar-none gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
+              {cats.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={`/category/${c.slug}`}
+                  className="group w-[38%] shrink-0 sm:w-auto"
+                >
+                  <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+                    {photo(c.items[0]) && (
+                      <SmartImage
+                        src={photoSrc(photo(c.items[0])!, 600)}
+                        unoptimized={isOwnPhoto(photo(c.items[0])!)}
+                        alt={c.items[0].name}
+                        fill
+                        sizes="(max-width: 640px) 40vw, 16vw"
+                        className="photo-enhance object-cover transition duration-500 group-hover:scale-[1.04]"
+                      />
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm leading-tight font-semibold">{c.name}</p>
+                  <p className="text-xs text-stone-500">
+                    {c.items.length} product{c.items.length === 1 ? "" : "s"}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          {/* Today's deals */}
+          <section className="reveal container-x mt-12 sm:mt-16">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-bold sm:text-4xl">Today&apos;s deals</h2>
+                <p className="mt-1 text-sm text-stone-500">Prices reset at midnight</p>
               </div>
-              <p className="mt-2 text-sm leading-tight font-semibold">{c.name}</p>
-              <p className="text-xs text-stone-500">
-                {c.items.length} product{c.items.length === 1 ? "" : "s"}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
+              <Countdown />
+            </div>
+            <div className="snap-row">
+              {deals.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          </section>
 
-      {/* Today's deals */}
-      <section className="reveal container-x mt-12 sm:mt-16">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold sm:text-4xl">Today&apos;s deals</h2>
-            <p className="mt-1 text-sm text-stone-500">Prices reset at midnight</p>
-          </div>
-          <Countdown />
-        </div>
-        <div className="snap-row">
-          {deals.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
-      </section>
+          {/* Trending */}
+          <section className="reveal container-x mt-12 sm:mt-16">
+            <SectionHead title="Trending in Pakistan" href="/products?sort=popular" />
+            <div className="snap-row">
+              {trending.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          </section>
 
-      {/* Trending */}
-      <section className="reveal container-x mt-12 sm:mt-16">
-        <SectionHead title="Trending in Pakistan" href="/products?sort=popular" />
-        <div className="snap-row">
-          {trending.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
-      </section>
+          {/* Two collections */}
+          <section className="reveal container-x mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 sm:gap-4">
+            <Collection
+              href="/category/home-kitchen"
+              title="Organise your home"
+              price={fromPrice("home-kitchen")}
+              items={inCat("home-kitchen")}
+              tone="bg-[#efe6da]"
+            />
+            <Collection
+              href="/category/kids-toys"
+              title="Screen-free learning toys"
+              price={fromPrice("kids-toys")}
+              items={inCat("kids-toys")}
+              tone="bg-[#e3ebe1]"
+            />
+          </section>
 
-      {/* Two collections */}
-      <section className="reveal container-x mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 sm:gap-4">
-        <Collection
-          href="/category/home-kitchen"
-          title="Organise your home"
-          price={fromPrice("home-kitchen")}
-          items={inCat("home-kitchen")}
-          tone="bg-[#efe6da]"
-        />
-        <Collection
-          href="/category/kids-toys"
-          title="Screen-free learning toys"
-          price={fromPrice("kids-toys")}
-          items={inCat("kids-toys")}
-          tone="bg-[#e3ebe1]"
-        />
-      </section>
-
-      {/* New arrivals */}
-      <section className="reveal container-x mt-12 sm:mt-16">
-        <SectionHead title="Just landed" href="/products?sort=new" />
-        <div className="snap-row">
-          {fresh.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
-      </section>
+          {/* New arrivals */}
+          <section className="reveal container-x mt-12 sm:mt-16">
+            <SectionHead title="Just landed" href="/products?sort=new" />
+            <div className="snap-row">
+              {fresh.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
 
       <div className="container-x">
         <RecentlyViewed />

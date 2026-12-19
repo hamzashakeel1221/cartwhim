@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getCategory, products } from "@/lib/catalog";
+import { getCategory } from "@/lib/catalog";
 import { findProduct } from "@/lib/product-store";
 import { discountPercent, formatPKR } from "@/lib/format";
 import { Brand, ogSize } from "@/lib/og";
@@ -8,9 +8,8 @@ export const size = ogSize;
 export const contentType = "image/png";
 export const alt = "Product on CartWhim";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
+// Drawn on request (not at build time), so it reflects whether the product is approved for the store.
+export const dynamic = "force-dynamic";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const p = await findProduct((await params).slug);
