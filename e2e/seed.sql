@@ -10,3 +10,27 @@ INSERT INTO product_variants (product_slug, id, position, name, size, color, sup
   ('e2e-test-tee', 'v2', 1, 'Black / L', 'L', 'Black', 'E2E-TEE-BL', 400, 1099, 1499, 5, 1, '2026-01-01T00:00:00.000Z'),
   ('e2e-test-tee', 'v3', 2, 'White / M', 'M', 'White', 'E2E-TEE-WM', 400, 999, 1499, 5, 1, '2026-01-01T00:00:00.000Z'),
   ('e2e-test-tee', 'v4', 3, 'White / L', 'L', 'White', 'E2E-TEE-WL', 400, 1099, 1499, 0, 1, '2026-01-01T00:00:00.000Z');
+
+-- Products must be approved before the store shows them (migration 0012). The shopping tests need products,
+-- so the test database approves every built-in product and the test tee.
+INSERT INTO product_approvals (slug, approved_at) VALUES
+  ('tummy-trimmer-single-spring', '2026-01-01T00:00:00.000Z'),
+  ('kids-lcd-writing-tablet-8-5', '2026-01-01T00:00:00.000Z'),
+  ('sank-magic-practice-books-4', '2026-01-01T00:00:00.000Z'),
+  ('magic-water-drawing-book', '2026-01-01T00:00:00.000Z'),
+  ('montessori-busy-book', '2026-01-01T00:00:00.000Z'),
+  ('kids-projection-flashlight', '2026-01-01T00:00:00.000Z'),
+  ('waterproof-bike-cover', '2026-01-01T00:00:00.000Z'),
+  ('digital-kitchen-scale-10kg', '2026-01-01T00:00:00.000Z'),
+  ('digital-luggage-scale-50kg', '2026-01-01T00:00:00.000Z'),
+  ('bathroom-corner-storage-rack', '2026-01-01T00:00:00.000Z'),
+  ('crystal-aroma-gel-air-freshener', '2026-01-01T00:00:00.000Z'),
+  ('knee-warmers-pair', '2026-01-01T00:00:00.000Z'),
+  ('t9-hair-trimmer', '2026-01-01T00:00:00.000Z'),
+  ('c-shape-side-table', '2026-01-01T00:00:00.000Z'),
+  ('half-face-bike-mask', '2026-01-01T00:00:00.000Z'),
+  ('folding-pedal-exerciser', '2026-01-01T00:00:00.000Z'),
+  ('ac-cover-1-5-ton', '2026-01-01T00:00:00.000Z'),
+  ('tulip-stainless-steel-bracelet', '2026-01-01T00:00:00.000Z'),
+  ('24-cell-drawer-organizer', '2026-01-01T00:00:00.000Z'),
+  ('e2e-test-tee', '2026-01-01T00:00:00.000Z');

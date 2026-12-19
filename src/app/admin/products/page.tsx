@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Plus, Star, Wrench } from "lucide-react";
+import { CircleCheck, CircleDashed, Plus, Star, Wrench } from "lucide-react";
 import { getCategory } from "@/lib/catalog";
 import { formatPKR, plural } from "@/lib/format";
 import { listAdminProducts, type AdminProductFilter } from "@/lib/product-store";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ApproveButton } from "@/components/admin/approve-button";
 import { FilterTab, ProductSearchList } from "@/components/admin/product-search";
 import { estimateProfit } from "@/lib/hhc-fees";
 import { productSearchText } from "@/lib/admin-search";
@@ -12,21 +13,58 @@ export const metadata = { title: "Products (admin)", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 type Props = {
-  searchParams: Promise<{ customization?: string; shortlist?: string; q?: string }>;
+  searchParams: Promise<{
+    customization?: string;
+    shortlist?: string;
+    approval?: string;
+    q?: string;
+  }>;
 };
 
 /** What each filter tab says above the list, and when nothing matches it. */
-const FILTERS: Record<AdminProductFilter, { summary: string; flag: string }> = {
-  customization: { summary: "products need customization.", flag: "Customization needed" },
-  shortlisted: { summary: "products shortlisted.", flag: "Shortlisted" },
+const FILTERS: Record<AdminProductFilter, { summary: string; empty: React.ReactNode }> = {
+  customization: {
+    summary: "products need customization.",
+    empty: (
+      <>
+        No products are marked. Tick <b>Customization needed</b> when you edit a product and it
+        shows up here.
+      </>
+    ),
+  },
+  shortlisted: {
+    summary: "products shortlisted.",
+    empty: (
+      <>
+        No products are marked. Tick <b>Shortlisted</b> when you edit a product and it shows up
+        here.
+      </>
+    ),
+  },
+  approved: {
+    summary: "products approved for the store.",
+    empty: (
+      <>
+        No products are approved yet, so the store shows no products. Press <b>Approve</b> on a
+        product to show it in the store.
+      </>
+    ),
+  },
+  unapproved: {
+    summary: "products not approved (hidden from the store).",
+    empty: <>Every product is approved.</>,
+  },
 };
 
 function pickFilter(q: {
   customization?: string;
   shortlist?: string;
+  approval?: string;
 }): AdminProductFilter | undefined {
   if (q.customization === "1") return "customization";
   if (q.shortlist === "1") return "shortlisted";
+  if (q.approval === "approved") return "approved";
+  if (q.approval === "unapproved") return "unapproved";
   return undefined;
 }
 
@@ -43,8 +81,11 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Products</h1>
           <p className="mt-1 text-sm text-stone-500">
-            {products.length} {filter ? FILTERS[filter].summary : "products."} Add photos to any
-            product; with 3 or more, its page gets the 3D scroll animation.
+            {products.length} {filter ? FILTERS[filter].summary : "products."}
+            {!filter &&
+              ` ${products.filter((p) => p.approved).length} approved for the store.`}{" "}
+            Only approved products are shown to customers. Add photos to any product; with 3 or
+            more, its page gets the 3D scroll animation.
           </p>
         </div>
         {ready && (
@@ -74,12 +115,27 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
             <Star className="mr-1 inline h-4 w-4" />
             Shortlist
           </FilterTab>
+          <FilterTab
+            params="approval=approved"
+            active={filter === "approved"}
+            className={tab(filter === "approved")}
+          >
+            <CircleCheck className="mr-1 inline h-4 w-4" />
+            Approved (in store)
+          </FilterTab>
+          <FilterTab
+            params="approval=unapproved"
+            active={filter === "unapproved"}
+            className={tab(filter === "unapproved")}
+          >
+            <CircleDashed className="mr-1 inline h-4 w-4" />
+            Not approved
+          </FilterTab>
         </div>
       )}
       {filter && ready && products.length === 0 && (
         <p className="mt-6 rounded-2xl bg-white px-4 py-3 text-sm text-stone-500 ring-1 ring-stone-200/70">
-          No products are marked. Tick <b>{FILTERS[filter].flag}</b> when you edit a product and it
-          shows up here.
+          {FILTERS[filter].empty}
         </p>
       )}
       {!ready && (
@@ -130,6 +186,15 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+                  {p.approved ? (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">
+                      In store
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-stone-200 px-2.5 py-1 text-stone-700">
+                      Not approved
+                    </span>
+                  )}
                   <span
                     className={`rounded-full px-2.5 py-1 ${p.fromAdmin ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-600"}`}
                   >
@@ -154,13 +219,14 @@ export default async function AdminProducts({ searchParams }: Readonly<Props>) {
                     </span>
                   )}
                 </div>
-                <div className="flex gap-3 text-sm font-semibold">
+                <div className="flex items-center gap-3 text-sm font-semibold">
+                  {ready && <ApproveButton slug={p.slug} name={p.name} approved={p.approved} />}
                   {ready && (
                     <Link href={`/admin/products/${p.slug}`} className="text-brand-600">
                       {p.fromAdmin ? "Edit" : "Photos & videos"}
                     </Link>
                   )}
-                  {p.published && (
+                  {p.published && p.approved && (
                     <Link href={`/products/${p.slug}`} className="text-stone-500">
                       View
                     </Link>

@@ -6,7 +6,17 @@ vi.mock("@/lib/hhc-orders", () => ({ autoSendEnabled: async () => true, pushOrde
 
 const { POST } = await import("@/app/api/orders/route");
 const { getOrder, saveOrder, setOrderStatus } = await import("@/lib/orders");
-const { createProduct, invalidateCatalog } = await import("@/lib/product-store");
+const {
+  createProduct: createDraft,
+  invalidateCatalog,
+  setApproval,
+} = await import("@/lib/product-store");
+// Only approved products can be ordered, so every product these tests add is approved straight away.
+const createProduct = async (...args: Parameters<typeof createDraft>) => {
+  const slug = await createDraft(...args);
+  await setApproval(slug, true);
+  return slug;
+};
 const { saveHhcVariants } = await import("@/lib/variants");
 const { createSession } = await import("@/lib/auth");
 const { products } = await import("@/lib/catalog");
@@ -37,9 +47,10 @@ const post = async (body: unknown, ip = "9.9.9.9") => {
   return { status: res.status, body: (await res.json()) as any };
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   resetCloudflare();
   invalidateCatalog();
+  await setApproval(builtIn.slug, true);
   cookieJar.clear();
   pushOrderToHhc.mockClear();
 });
@@ -67,6 +78,23 @@ describe("placing an order", () => {
     expect(status).toBe(400);
     expect(Object.keys(body.fields).sort()).toEqual(["address", "phone"]);
     expect((await post("not json")).status).toBe(400);
+  });
+  it("refuses products that are not approved for the store", async () => {
+    await setApproval(builtIn.slug, false);
+    expect((await post(form())).status).toBe(400);
+    const draft = await createDraft({
+      name: "Waiting For Approval",
+      category: "home-kitchen",
+      supplier: "hhc",
+      price: 999,
+      stock: 5,
+      description: "Not approved yet.",
+      highlights: [],
+      tags: [],
+      scroll3d: false,
+      published: true,
+    });
+    expect((await post(form({ items: [{ slug: draft, qty: 1 }] }))).status).toBe(400);
   });
   it("refuses products that do not exist or are sold out", async () => {
     expect((await post(form({ items: [{ slug: "no-such-product", qty: 1 }] }))).status).toBe(400);

@@ -5,6 +5,7 @@ import { SearchX, X } from "lucide-react";
 import { ProductGrid } from "@/components/product-grid";
 import { Pager, pageOf } from "@/components/pager";
 import { SortSelect } from "@/components/sort-select";
+import { StoreEmpty } from "@/components/store-empty";
 import { categories, getCategory } from "@/lib/catalog";
 import { getCatalog } from "@/lib/product-store";
 import { sortProducts } from "@/lib/sorting";
@@ -172,7 +173,12 @@ export default async function ProductsPage({ searchParams }: Readonly<{ searchPa
         </div>
       )}
 
-      {list.length ? (
+      {products.length === 0 && (
+        <div className="mt-6">
+          <StoreEmpty showHome />
+        </div>
+      )}
+      {products.length > 0 && list.length > 0 && (
         <div className="mt-6">
           <ProductGrid list={paged.items} />
           <Pager
@@ -181,7 +187,8 @@ export default async function ProductsPage({ searchParams }: Readonly<{ searchPa
             href={(n) => link({ page: n > 1 ? String(n) : undefined })}
           />
         </div>
-      ) : (
+      )}
+      {products.length > 0 && list.length === 0 && (
         <div className="mt-16 flex flex-col items-center text-center">
           <SearchX className="h-12 w-12 text-stone-300" />
           <p className="mt-4 text-lg font-semibold">No products found</p>

@@ -122,22 +122,29 @@ export const categories: Category[] = [
 export const products: Product[] = [...hhcProducts];
 
 // Products created in /admin/products, and photos uploaded there. Loaded from the database by lib/product-store.ts.
+// `added` holds only the approved admin products; `approved` lists the built-in products (this file) approved for the
+// store. A built-in product that is not listed there is not shown, so with nothing approved the store is empty.
 export type CatalogOverlay = {
   added: Product[];
   photos: Record<string, { images: string[]; thumbs: string[]; videos?: string[] }>; // keyed by product slug, also for products in this file
+  approved?: string[];
 };
 
 export const emptyOverlay: CatalogOverlay = { added: [], photos: {} };
 
-// Built-in products plus whatever was added in the admin. Uploaded photos replace the built-in `images`.
+// Approved admin products plus the approved built-in products. Uploaded photos replace the built-in `images`.
 export function mergeCatalog(overlay: CatalogOverlay): Product[] {
+  const approved = new Set(overlay.approved ?? []);
   const withPhotos = (p: Product): Product => {
     const ph = overlay.photos[p.slug];
     if (!ph) return p;
     const withImages = ph.images.length ? { ...p, images: ph.images, thumbs: ph.thumbs } : p;
     return ph.videos?.length ? { ...withImages, videos: ph.videos } : withImages;
   };
-  return [...overlay.added.map(withPhotos), ...products.map(withPhotos)];
+  return [
+    ...overlay.added.map(withPhotos),
+    ...products.filter((p) => approved.has(p.slug)).map(withPhotos),
+  ];
 }
 
 /**
@@ -167,6 +174,7 @@ export function liteOverlay(overlay: CatalogOverlay): CatalogOverlay {
       hasOptions: p.hasOptions,
     })),
     photos,
+    approved: overlay.approved ?? [],
   };
 }
 

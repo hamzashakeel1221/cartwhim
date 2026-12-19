@@ -171,6 +171,12 @@ export const products = sqliteTable(
   ],
 );
 
+// Products approved for the store (migrations/0012_product_approvals.sql). No row = not shown in the store.
+export const productApprovals = sqliteTable("product_approvals", {
+  slug: text("slug").primaryKey(),
+  approvedAt: text("approved_at").notNull(),
+});
+
 export const productPhotos = sqliteTable(
   "product_photos",
   {

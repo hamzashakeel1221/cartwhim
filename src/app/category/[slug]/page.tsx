@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { ProductGrid } from "@/components/product-grid";
 import { Pager, pageOf } from "@/components/pager";
 import { SortSelect } from "@/components/sort-select";
+import { StoreEmpty } from "@/components/store-empty";
 import { categories, getCategory } from "@/lib/catalog";
 import { productsInCategory } from "@/lib/product-store";
 import { formatPKR } from "@/lib/format";
@@ -24,9 +25,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const c = getCategory((await params).slug);
   if (!c) return {};
   const list = await productsInCategory(c.slug);
-  const min = Math.min(...list.map((p) => p.price));
   const title = `${c.name}: Buy Online in Pakistan`;
-  const description = `Shop ${c.name.toLowerCase()} online in Pakistan from ${formatPKR(min)}. ${list.length} products, Cash on Delivery, fast delivery and ${store.returnDays} day returns.`;
+  const description = list.length
+    ? `Shop ${c.name.toLowerCase()} online in Pakistan from ${formatPKR(Math.min(...list.map((p) => p.price)))}. ${list.length} products, Cash on Delivery, fast delivery and ${store.returnDays} day returns.`
+    : `Shop ${c.name.toLowerCase()} online in Pakistan with Cash on Delivery, fast delivery and ${store.returnDays} day returns.`;
   return {
     title,
     description,
@@ -52,7 +54,9 @@ export default async function CategoryPage({
   const faqs = [
     {
       q: `What is the price of ${c.name.toLowerCase()} at ${store.name}?`,
-      a: `Prices start from ${formatPKR(min)}. Every product page shows the final price in PKR, including the discount.`,
+      a: all.length
+        ? `Prices start from ${formatPKR(min)}. Every product page shows the final price in PKR, including the discount.`
+        : `New ${c.name.toLowerCase()} products are being added soon. Every product page shows the final price in PKR, including the discount.`,
     },
     {
       q: `Can I order ${c.name.toLowerCase()} with Cash on Delivery?`,
@@ -116,6 +120,13 @@ export default async function CategoryPage({
         </Suspense>
       </div>
       <div className="mt-4">
+        {all.length === 0 && (
+          <StoreEmpty
+            title={`New ${c.name.toLowerCase()} products are on the way`}
+            text="We are hand-picking every product for quality. Check back soon, or message us on WhatsApp and we will tell you when they land."
+            showHome
+          />
+        )}
         <ProductGrid list={paged.items} />
         <Pager
           current={paged.current}
